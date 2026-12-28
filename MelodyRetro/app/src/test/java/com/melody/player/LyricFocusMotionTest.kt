@@ -4,9 +4,9 @@ import com.melody.player.ui.components.LYRIC_ALPHA_FLOOR
 import com.melody.player.ui.components.LYRIC_ALPHA_NEAR
 import com.melody.player.ui.components.LyricRowSpring
 import com.melody.player.ui.components.lyricFocusOffsetPx
+import com.melody.player.ui.components.lyricBottomPaddingPx
 import com.melody.player.ui.components.lyricLineAlpha
 import com.melody.player.ui.components.lyricLineBlurDp
-import com.melody.player.ui.components.lyricTrailingPaddingPx
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -126,30 +126,10 @@ class LyricFocusMotionTest {
     }
 
     @Test
-    fun `trailing padding lets the last line reach the focus offset`() {
-        assertEquals(
-            660f,
-            lyricTrailingPaddingPx(
-                viewportPx = 1000f,
-                focusOffsetPx = 240f,
-                trailingLinePx = 100f,
-                minBottomPx = 100f,
-            ),
-            0.01f,
-        )
-    }
-
-    @Test
-    fun `trailing padding keeps its minimum for short lists`() {
-        assertEquals(
-            100f,
-            lyricTrailingPaddingPx(
-                viewportPx = 300f,
-                focusOffsetPx = 240f,
-                trailingLinePx = 100f,
-                minBottomPx = 100f,
-            ),
-            0.01f,
-        )
+    fun `bottom padding only keeps the minimum so the tail never leaves a blank page`() {
+        // 大幅上滑到末尾时会滚进尾部内边距。如果这里算成「视口高 - 焦点位 - 行高」，
+        // 末尾就会露出大半屏空白，像歌词消失；只保留最小底部留白即可避免。
+        assertEquals(56f, lyricBottomPaddingPx(minBottomPx = 56f), 0.01f)
+        assertEquals(0f, lyricBottomPaddingPx(minBottomPx = -10f), 0.01f)
     }
 }

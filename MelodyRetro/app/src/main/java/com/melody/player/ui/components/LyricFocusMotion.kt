@@ -109,7 +109,7 @@ internal class LyricAutoScrollShift {
  * 弹簧把它慢慢收到 0，视觉上就是平滑滑过去。
  *
  * @param targetY 该行当前的布局位置（由 LazyColumn 的 visibleItemsInfo 提供）
- * @param enabled 手动拖动时为 false，此时直接跟随布局，不插值
+ * @param enabled 手动拖动或惯性滑动时为 false，此时直接跟随布局，不插值
  * @param distance 与焦点行的行距，决定错峰启动的延迟
  * @param maxTravelPx 超过这个位移量就不做动画（换歌、跳转），避免整页乱飞
  */
@@ -212,10 +212,13 @@ internal fun lyricFocusOffsetPx(
     ratio: Float = LYRIC_FOCUS_OFFSET_RATIO,
 ): Float = maxOf(minTopPx, viewportPx * ratio.coerceIn(0f, 1f))
 
-/** 尾部内边距：留够空间让最后一行也能顶到焦点位置，否则它会卡在底部上不来。 */
-internal fun lyricTrailingPaddingPx(
-    viewportPx: Float,
-    focusOffsetPx: Float,
-    trailingLinePx: Float,
-    minBottomPx: Float,
-): Float = maxOf(minBottomPx, viewportPx - focusOffsetPx - trailingLinePx)
+/**
+ * 歌词列表底部内边距。
+ *
+ * 以前这里会预留 `viewportPx - focusOffsetPx - trailingLinePx`（约四分之三屏），
+ * 好让最后一行也能顶到 24% 的焦点位。但这同时让列表末尾存在一大片纯空白：
+ * 大幅上滑/甩动时列表会冲进空白区，屏幕上只剩一两行歌词（甚至全空），
+ * 松手两秒后自动回正才重新出现。现在只保留最小底部留白，末尾几行停在底部附近；
+ * 上方正常行仍照旧定位到焦点位，换行的错峰弹簧也不受影响。
+ */
+internal fun lyricBottomPaddingPx(minBottomPx: Float): Float = maxOf(0f, minBottomPx)

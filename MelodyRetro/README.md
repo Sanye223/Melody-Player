@@ -4,7 +4,7 @@
 **视觉层完全按 [RetroMusicPlayer](https://github.com/RetroMusicPlayer/RetroMusicPlayer) 的设计语言重做**：
 配色由当前歌曲封面决定、整屏竖向渐变、通栏迷你播放器、紧凑网格。
 
-- 包名 `com.melody.player`，应用名「Melody Player」，版本 **2.14.2**，目录 `MelodyRetro/`
+- 包名 `com.melody.player`，应用名「Melody Player」，版本 **2.14.3**，目录 `MelodyRetro/`
 - 最低支持 **Android 7.0（API 24）**，目标 **Android 15（API 35）**
 - 这是项目当前**唯一**的版本。早期基于 Material Design 3 动态取色的「旋律」曾使用
   `com.melody.player`，1.6.2 版已移除；2.12 起 **Melody Player** 重新使用这个 applicationId。
@@ -596,7 +596,7 @@ app/src/main/java/com/melody/player/          # applicationId 与 namespace 都�
 │       └── RetroColors.kt       # ★ 封面取色：accent / 渐变 / 迷你播放器底色
 └── util/                        # AudioPermission、Format（时长格式化）
 
-app/src/test/java/com/melody/player/          # 共 334 项，见第 9 节
+app/src/test/java/com/melody/player/          # 共 333 项，见第 9 节
 ├── LyricsLogicTest.kt           # LRC 解析 / 定位 / 在线候选排序（12 项）
 ├── QqMusicLogicTest.kt          # QQ 联想搜索 / 单曲详情 JSON / 实体还原 / 选歌（14 项）
 ├── QueryTextTest.kt             # 搜索词清洗与精简候选（7 项）
@@ -641,7 +641,7 @@ tools/
 
 ### 9.1 已完成的自动化验证
 
-全部用例：**334 项通过 / 0 失败 / 0 跳过**（25 个测试类，含真实联网冒烟；断网时联网用例会自动跳过）。
+全部用例：**333 项通过 / 0 失败 / 0 跳过**（25 个测试类，含真实联网冒烟；断网时联网用例会自动跳过）。
 
 | 项目 | 命令 | 结果 |
 | --- | --- | --- |

@@ -98,7 +98,7 @@ import com.melody.player.ui.components.lyricFocusOffsetPx
 import com.melody.player.ui.components.lyricLineAlpha
 import com.melody.player.ui.components.lyricLineBlurDp
 import com.melody.player.ui.components.lyricRowMotion
-import com.melody.player.ui.components.lyricTrailingPaddingPx
+import com.melody.player.ui.components.lyricBottomPaddingPx
 import com.melody.player.ui.components.nowplaying.CoverTransitions
 import com.melody.player.ui.components.nowplaying.PlaybackThemedScreen
 import com.melody.player.ui.components.nowplaying.PlaybackThemes
@@ -134,9 +134,6 @@ private val LYRIC_MIN_TOP_PADDING = 56.dp
 
 /** 视口底部至少留出这么多。 */
 private val LYRIC_MIN_BOTTOM_PADDING = 56.dp
-
-/** 估算最后一行占用的高度，用来算尾部内边距，让末行也能顶到焦点位置。 */
-private val LYRIC_TRAILING_LINE_HEIGHT = 72.dp
 
 // ------------------------------------------------------------------ 进度条尺寸
 
@@ -380,6 +377,10 @@ private fun LyricsContent(
 
     val listState = rememberLazyListState()
     val userDragging by listState.interactionSource.collectIsDraggedAsState()
+    // 手指松开后的惯性滑动也属于「用户正在翻歌词」：这段时间布局每帧都在动，
+    // 若还让每行弹簧去追上一帧的位置，行会被画到彼此重叠、错位的地方，看起来像
+    // 歌词整片糊掉/消失。等滚动真正停下后再恢复弹簧动效。
+    val isScrollInProgress = listState.isScrollInProgress
     val autoScrollShift = remember(listState) { LyricAutoScrollShift() }
     // 换歌后重新做一次「不带动画的定位」，否则会从上一首的位置滑过去
     var hasPositioned by remember(lyrics) { mutableStateOf(false) }
@@ -409,13 +410,10 @@ private fun LyricsContent(
             val minTopPx = with(density) { LYRIC_MIN_TOP_PADDING.toPx() }
             val focusOffsetPx = lyricFocusOffsetPx(viewportPx, minTopPx)
             val focusOffsetDp = with(density) { focusOffsetPx.toDp() }
-            val trailingPaddingDp = with(density) {
-                lyricTrailingPaddingPx(
-                    viewportPx = viewportPx,
-                    focusOffsetPx = focusOffsetPx,
-                    trailingLinePx = with(density) { LYRIC_TRAILING_LINE_HEIGHT.toPx() },
-                    minBottomPx = with(density) { LYRIC_MIN_BOTTOM_PADDING.toPx() },
-                ).toDp()
+            // 尾部只保留最小留白：不再预留足以让末行顶到焦点位的四分之三屏空白，
+            // 否则大幅上滑/甩动会滚进空白区，看起来像歌词整屏消失、两秒后回正才回来。
+            val bottomPaddingDp = with(density) {
+                lyricBottomPaddingPx(LYRIC_MIN_BOTTOM_PADDING.toPx()).toDp()
             }
 
             // 焦点行停在视口 24% 处，不是正中。
@@ -462,7 +460,7 @@ private fun LyricsContent(
                     start = 24.dp,
                     end = 24.dp,
                     top = focusOffsetDp,
-                    bottom = trailingPaddingDp,
+                    bottom = bottomPaddingDp,
                 ),
             ) {
                 itemsIndexed(
@@ -517,7 +515,7 @@ private fun LyricsContent(
                                         .firstOrNull { it.key == "lyric-$index-${line.timeMs}" }
                                         ?.offset?.toFloat()
                                 },
-                                enabled = hasTimeline && !userDragging,
+                                enabled = hasTimeline && !userDragging && !isScrollInProgress,
                                 distance = distance,
                                 maxTravelPx = viewportPx,
                                 enterShift = autoScrollShift,
