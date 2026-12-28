@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_big_label">Portada completa</string>
+    <string name="widget_card_label">Tarjeta</string>
+    <string name="widget_circle_label">Portada circular</string>
+    <string name="widget_classic_label">Clásico</string>
+    <string name="widget_md3_label">Tarjeta MD3</string>
+    <string name="widget_small_label">Pequeño</string>
+    <string name="widget_text_label">Solo texto</string>
+    <string name="widget_big_description">Portada completa del álbum con información arriba y controles de reproducción abajo.</string>
+    <string name="widget_card_description">Tarjeta clara redondeada con portada, información de la canción y controles de reproducción.</string>
+    <string name="widget_circle_description">Portada circular del álbum con controles flotantes abajo.</string>
+    <string name="widget_classic_description">Barra clara clásica: portada a la izquierda, información y controles a la derecha.</string>
+    <string name="widget_md3_description">Tarjeta oscura Material 3 con botones circulares.</string>
+    <string name="widget_small_description">Estilo compacto de una fila: portada pequeña, información y controles.</string>
+    <string name="widget_text_description">Solo texto: título, artista y controles, sin portada.</string>
+    <string name="widget_prev">Anterior</string>
+    <string name="widget_next">Siguiente</string>
+    <string name="widget_play_pause">Reproducir o pausar</string>
+    <string name="widget_play">Reproducir</string>
+    <string name="widget_pause">Pausar</string>
+    <string name="widget_not_playing">Sin reproducción</string>
+    <string name="widget_open_app">Abrir Melody Player</string>
+    <string name="widget_placeholder_hint">Toca para abrir la aplicación</string>
+    <string name="widget_unknown_title">Canción desconocida</string>
+    <string name="widget_artwork_desc">Portada del álbum</string>
+</resources>

@@ -1,6 +1,7 @@
 package com.melody.player.ui.theme
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -55,7 +56,7 @@ fun rememberRetroColors(albumId: Long): RetroColors {
     LaunchedEffect(albumId, dark) {
         extracted = null
         if (albumId <= 0L) return@LaunchedEffect
-        extracted = withContext(Dispatchers.IO) { extractAccent(context, albumId) }
+        extracted = withContext(Dispatchers.IO) { extractArtworkAccent(context, albumId) }
     }
 
     val raw = extracted ?: return fallback
@@ -98,34 +99,58 @@ private fun onColorFor(background: Color): Color = if (background.luminance() > 
     Color.White
 }
 
-/** 在小尺寸位图上跑 Palette，取「鲜艳 → 柔和 → 主色」的第一命中。 */
-private fun extractAccent(context: Context, albumId: Long): Color? {
+/**
+ * 封面取色（播放页 RetroColors 与「全应用封面取色」共用）：
+ * 读取专辑封面字节 → 缩放解码 → Palette 提取强调色。
+ *
+ * 只做取色、不涉及主题；调用方需在 IO 线程执行，失败返回 null 由调用方回退。
+ * albumId 允许为负数（无标签文件的合成专辑 id = -trackId），仅 0 表示无封面。
+ */
+internal fun extractArtworkAccent(context: Context, albumId: Long): Color? {
+    if (albumId == 0L) return null
     val bytes = ArtworkStore.artworkBytes(context, albumId) ?: return null
+    return extractPaletteAccent(bytes, minWidth = 96)
+}
 
+/**
+ * 用 Palette 从图片字节提取强调色（壁纸取色复用同一套取色规则）。
+ *
+ * minWidth 是解码时的最小宽度阈值：尺寸小于它的图保持原分辨率，避免小图被过度缩小。
+ */
+internal fun extractPaletteAccent(bytes: ByteArray, minWidth: Int = 96): Color? {
+    if (bytes.isEmpty()) return null
+    val bitmap = decodeSampledBitmap(bytes, minWidth) ?: return null
+    return try {
+        paletteAccent(bitmap)
+    } finally {
+        bitmap.recycle()
+    }
+}
+
+/** 在小尺寸位图上跑 Palette，取「鲜艳 → 柔和 → 主色」的第一命中。 */
+internal fun paletteAccent(bitmap: Bitmap): Color? {
+    val palette = Palette.from(bitmap)
+        .clearFilters()
+        .maximumColorCount(24)
+        .generate()
+    val swatch = palette.vibrantSwatch
+        ?: palette.mutedSwatch
+        ?: palette.dominantSwatch
+        ?: palette.lightVibrantSwatch
+        ?: palette.darkMutedSwatch
+    return swatch?.let { Color(it.rgb) }
+}
+
+/** 按 `inSampleSize` 采样解码，得到不超过约 minWidth 宽度的位图。 */
+private fun decodeSampledBitmap(bytes: ByteArray, minWidth: Int): Bitmap? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
     var sample = 1
-    while (bounds.outWidth > 0 && bounds.outWidth / (sample * 2) >= 96) sample *= 2
-
-    val bitmap = BitmapFactory.decodeByteArray(
+    while (bounds.outWidth > 0 && bounds.outWidth / (sample * 2) >= minWidth) sample *= 2
+    return BitmapFactory.decodeByteArray(
         bytes,
         0,
         bytes.size,
         BitmapFactory.Options().apply { inSampleSize = sample },
-    ) ?: return null
-
-    return try {
-        val palette = Palette.from(bitmap)
-            .clearFilters()
-            .maximumColorCount(24)
-            .generate()
-        val swatch = palette.vibrantSwatch
-            ?: palette.mutedSwatch
-            ?: palette.dominantSwatch
-            ?: palette.lightVibrantSwatch
-            ?: palette.darkMutedSwatch
-        swatch?.let { Color(it.rgb) }
-    } finally {
-        bitmap.recycle()
-    }
+    )
 }

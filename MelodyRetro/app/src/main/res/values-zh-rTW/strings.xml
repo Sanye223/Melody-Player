@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 繁體中文資源（系統語言回退用） -->
+    <string name="app_name">Melody Player</string>
+    <string name="tab_songs">歌曲</string>
+    <string name="tab_albums">專輯</string>
+    <string name="tab_artists">藝人</string>
+    <string name="settings">設定</string>
+    <string name="search_hint">搜尋歌曲、專輯或藝人</string>
+    <string name="play_all">全部播放</string>
+    <string name="shuffle_all">隨機播放全部</string>
+    <string name="now_playing">正在播放</string>
+    <string name="lyrics">歌詞</string>
+    <string name="no_lyrics">暫無歌詞</string>
+    <string name="no_lyrics_hint">把與歌曲同名的 .lrc 檔案放到歌曲所在目錄，\n即可顯示捲動歌詞。</string>
+    <string name="permission_title">需要音樂存取權限</string>
+    <string name="permission_body">為了掃描並播放你裝置上的本機音樂，請授予音訊讀取權限。</string>
+    <string name="grant_permission">授予權限</string>
+    <string name="open_settings">前往系統設定</string>
+    <string name="empty_library">還沒有找到音樂</string>
+    <string name="empty_library_hint">請把 MP3、FLAC 等音訊檔案放入裝置儲存空間，然後重新掃描。</string>
+    <string name="rescan">重新掃描</string>
+    <string name="unknown_artist">未知藝人</string>
+    <string name="unknown_album">未知專輯</string>
+</resources>

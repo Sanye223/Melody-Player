@@ -13,9 +13,9 @@ online lyric and cover-art lookups.
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202024.10-4285F4?logo=jetpackcompose&logoColor=white)
 ![Media3](https://img.shields.io/badge/Media3-1.4.1-FF6F00)
-![Version](https://img.shields.io/badge/version-2.13.0-1f6feb)
+![Version](https://img.shields.io/badge/version-2.14.2-1f6feb)
 [![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
-![Tests](https://img.shields.io/badge/tests-235%20passed-2ea043)
+![Tests](https://img.shields.io/badge/tests-334%20passed-2ea043)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 
 [简体中文](README.md) | **English** | [日本語](README.ja.md)
@@ -32,7 +32,7 @@ online lyric and cover-art lookups.
 | **Why** | Half your library has no lyrics, no cover art, no tags. This one goes and gets them. |
 | **How** | `MediaStore` + Media3/ExoPlayer, Compose UI, zero backend, no account |
 | **Stack** | Kotlin 2.0.21 · `compileSdk 35` · `minSdk 24` |
-| **State** | 235 unit tests green, including live endpoint smoke tests |
+| **State** | 334 unit tests green, including live endpoint smoke tests |
 
 No telemetry. Two network switches, both off = zero requests.
 
@@ -56,34 +56,42 @@ exist or don't scroll. Three things here are deliberately different:
    The mini player actually *lives on top of the panel* — the whole thing just translates, no scaling
    or squashing, so the mini player rides up with your finger and fades out on the way. Distance +
    velocity decide where it lands; playback never stops. When collapsed, swipe left / right on the
-   mini player to skip to the next / previous track.
+   mini player to skip tracks: the next track's art and title follow your finger in from the right
+   (the previous track from the left) and settle in the centre. Past the threshold it switches;
+   otherwise it springs back.
 
 ## Features
 
 | | |
 | --- | --- |
 | **Scan** | `MediaStore` sweep over every audio file (MP3 / FLAC / M4A / OGG / WAV / AIFF); configurable minimum length and excluded folders; sort by title / date added / artist / album / duration / year |
-| **Browse** | Song list with a sticky top bar, live search, now-playing highlight, adaptive album grid, circular artist list, user playlists, detail screens for all |
-| **Playback** | Play / pause / prev / next / seek / shuffle / repeat-one / repeat-all; swipe horizontally on the mini player to switch tracks |
-| **Queue** | See the real playback order, tap to jump, reorder by long-press drag or up/down buttons, remove items; song-row menu with “Play next” / “Add to queue”; shuffle reorders the real queue without repeats in a round |
-| **Playlists** | Create / rename / delete playlists, add or remove tracks, move tracks up / down, play a playlist in order |
+| **Browse** | Song list with a sticky top bar, live search, now-playing highlight, user playlists and detail screens; **each page's top-right ⋮ menu adjusts display options**: four independent grid styles (home artist / home album: 5 styles; list artist / list album: 6 styles), song-list sorting, and playlist “card list / two-column grid” |
+| **Playback** | Play / pause / prev / next / seek / shuffle / repeat-one / repeat-all; swipe horizontally on the mini player to switch tracks (three-page, finger-following carousel: next enters from the right, previous from the left) |
+| **Queue** | The rightmost button in the player's bottom control row opens the queue (replacing the old shuffle button); the shuffle toggle now lives in the queue sheet header. See the real playback order, tap to jump, reorder by long-press drag or up/down buttons, remove items; song-row menu with “Play next” / “Add to queue”; shuffle reorders the real queue without repeats in a round |
+| **Playlists** | Create / rename / delete playlists, add or remove tracks, move tracks up / down, play a playlist in order; top-right ⋮ menu switches between card list and two-column grid |
 | **Background** | `MediaSessionService` + ExoPlayer: notification and lock-screen controls, audio focus, pause on headphone unplug, keeps playing screen-off |
 | **Sleep timer** | Pause after 15 / 30 / 60 minutes, or when the current track ends; available from Settings and the player |
-| **Lyrics** | Manual `.lrc` import → sidecar `.lrc` → tags embedded in the file → QQ Music → LRCLIB. Per-row wave scroll, tap-to-seek, disk cache, ±5s timing offset |
+| **Lyrics** | Manual `.lrc` import (offered only while a track has no lyrics) → sidecar `.lrc` → tags embedded in the file → QQ Music → LRCLIB. Existing lyrics hide the local-import icon; manually imported lyrics can still be removed. Per-row wave scroll, tap-to-seek, disk cache, ±5s timing offset |
 | **Cover art** | Embedded art first; otherwise queried by title / album / artist, scored, validated, cached |
 | **Track info** | One small line under the artist: `FLAC • 24-bit • 1411 kb/s • 48 kHz`. Toggleable |
 | **Looks** | Artwork-driven palette, light / dark / system, `NavigationBar` on phones and `NavigationRail` on tablets |
-| **Settings** | Lyric font scale 0.8–1.5× (default 1.2×), line spacing 2–24dp (default 4dp, live preview), lyric timing offset, track-info toggle, two network toggles, sleep timer, scan settings. All persisted via DataStore |
+| **Settings** | Lyric font scale 0.8–1.5× (default 1.2×), line spacing 2–24dp (default 4dp, live preview), lyric timing offset, track-info toggle, two network toggles, sleep timer, scan settings. All persisted via DataStore; grid styles and song sorting now live in each page's top-right ⋮ menu |
+
+> **New in 2.14.0**: independent grid styles for home and lists, a complete song menu (play next, queue, add to playlist, details, jump to album/artist, share, ringtone, delete) with a song-details dialog, 18 player themes / 6 cover styles / 8 cover transitions / carousel / snowfall / blur, AMOLED black, Manrope font, custom accent / wallpaper accent / dark desaturation / app-wide artwork colors, 7 home-screen widgets, and 8 languages (简体中文, 繁體中文, English, 日本語, 한국어, Español, Français, Deutsch). “Swipe anywhere on the cover to skip” and full-screen immersive mode are intentionally not included.
+> **2.14.1 / 2.14.2**: fixed lyrics disappearing while dragging and hid the sleep/favourite buttons and page dots on the lyrics page; grid styles and song sorting moved from Settings to each page's top-right ⋮ menu, and the playlists page gained a card-list / two-column-grid style switch.
 
 ## Under the hood: the two pipelines
 
-**Lyrics.** Sidecar first, then whatever the file already carries in its tags, and only then the
-network. Remote is best-effort; a total miss degrades to a placeholder — never an error dialog.
+**Lyrics.** Manually imported `.lrc` first, then sidecar, then whatever the file already carries in
+its tags, and only then the network. Remote is best-effort; a total miss degrades to a
+placeholder — never an error dialog.
 Tagged lyrics are usually timed, so plenty of tracks scroll without a single request.
 
 ```mermaid
 flowchart LR
-    A[Track starts] --> B{"Sidecar .lrc?"}
+    A[Track starts] --> M{"Manually imported .lrc?"}
+    M -->|yes| MM["Manual lyrics<br/>label: imported"]
+    M -->|no| B{"Sidecar .lrc?"}
     B -->|yes| C["Local lyrics<br/>source label: local file"]
     B -->|no| K{"Lyrics in the tags?"}
     K -->|yes, timed| L["Embedded lyrics<br/>label: embedded<br/>offline, no request"]
@@ -96,6 +104,9 @@ flowchart LR
     H -->|miss| E
     G --> I["Cache to cacheDir/lyrics/"]
     I --> J[Per-row spring wave + focus hierarchy]
+    MM --> J
+    C --> J
+    L --> J
 ```
 
 > Plain text with no timestamps still shows, but it won't scroll — the source label says so.
@@ -146,7 +157,7 @@ cd MelodyRetro
 Ship it to a device (grant the audio permission on first launch):
 
 ```bash
-adb install -r MelodyRetro/dist/Melody-Player-2.13.0-release.apk
+adb install -r MelodyRetro/dist/Melody-Player-2.14.2-release.apk
 ```
 
 > Heads up: the release variant is **signed with the debug keystore** on purpose, so you can just
@@ -154,7 +165,7 @@ adb install -r MelodyRetro/dist/Melody-Player-2.13.0-release.apk
 > Since 2.12 the application ID is `com.melody.player`; it is a separate app from the old
 > `com.melody.retro` build and does not migrate the old app's data.
 
-Tests — 235 cases, including live-endpoint smoke tests that `assumeTrue`-skip when offline:
+Tests — 334 cases, including live-endpoint smoke tests that `assumeTrue`-skip when offline:
 
 ```bash
 ./gradlew.bat testDebugUnitTest
@@ -169,7 +180,7 @@ Tests — 235 cases, including live-endpoint smoke tests that `assumeTrue`-skip 
 │   │   ├── data/       # MediaStore scan, artwork, lyrics, track info, DataStore
 │   │   ├── playback/   # MediaSessionService + PlayerManager
 │   │   └── ui/         # Compose. theme/RetroColors.kt is the artwork color extraction
-│   ├── app/src/test/   # 235 unit tests, incl. live smoke tests
+│   ├── app/src/test/   # 334 unit tests, incl. live smoke tests
 │   ├── tools/          # on-device verification script + sample audio
 │   └── dist/           # prebuilt APKs
 ├── tools/              # toolchain bootstrap + share-package builder
@@ -197,6 +208,7 @@ Tests — 235 cases, including live-endpoint smoke tests that `assumeTrue`-skip 
 | `POST_NOTIFICATIONS` (13+) | Media notification |
 | `FOREGROUND_SERVICE(_MEDIA_PLAYBACK)` | Background playback |
 | `WAKE_LOCK` | Keep playing with the screen off |
+| `WRITE_SETTINGS` | Only for “Set as ringtone”; requires allowing “Modify system settings” first |
 | `INTERNET` | Online lyrics and cover art only. Both toggles off = no requests at all |
 
 Online requests carry **title / artist / album / duration** and nothing else — no device ID, no
@@ -204,8 +216,11 @@ account, no listening history. Audio, artwork and playlists never leave the devi
 
 ## Known limits
 
-- No EQ, no tag editor, no home-screen widget, no playback speed control, no M3U import/export and
-  no cross-device backup. Playlists and settings live only in the local DataStore.
+- No EQ, no tag editor, no playback speed/pitch, no M3U import/export, no cross-device backup,
+  no Android Auto and no full-screen immersive mode. Playlists and settings live only in the local DataStore.
+- Home-screen widget controls need a live app playback session; after the process is killed a widget
+  still shows the last snapshot, but its buttons can only try to reopen the app.
+- App language covers in-app text and widget labels; system notification strings follow the system language.
 - The online features lean on undocumented public endpoints (QQ Music / iTunes / LRCLIB). **They will
   break eventually**, and there's no API key to fall back on. The endpoints and every gotcha we hit
   are documented in [`HANDOFF.md`](HANDOFF.md) (Chinese) §3–4, so the next person doesn't have to
@@ -220,7 +235,7 @@ Shamelessly built on the design work of
 
 | What | Where it came from |
 | --- | --- |
-| Control order `repeat → previous → playPause → next → shuffle`, FAB play button | `fragment_adaptive_player_playback_controls.xml` |
+| Control order `repeat → previous → playPause → next → queue` (shuffle moved into the queue sheet), FAB play button | `fragment_adaptive_player_playback_controls.xml` |
 | One timestamp on each side of the seek bar | same |
 | Mini player at 56dp with 40dp art and a single title line | `fragment_mini_player.xml` |
 | Track info as one ` • `-separated line of small type | `getSongInfo()` |
@@ -267,6 +282,6 @@ source included. Full text in [`LICENSE`](LICENSE).
 
 <div align="center">
 
-<sub><code>com.melody.player</code> · versionCode 36 · 2.13.0</sub>
+<sub><code>com.melody.player</code> · versionCode 42 · 2.14.2</sub>
 
 </div>

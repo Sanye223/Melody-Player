@@ -47,7 +47,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import com.melody.player.ui.i18n.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -70,6 +70,7 @@ import com.melody.player.data.model.Track
 import com.melody.player.ui.LocalPlayerState
 import com.melody.player.ui.NoInsets
 import com.melody.player.ui.components.AlbumArt
+import com.melody.player.ui.components.SongMenuButton
 import com.melody.player.util.formatDuration
 import com.melody.player.util.formatSummary
 
@@ -438,7 +439,7 @@ private fun PlaylistDetailContent(
             }
             item(key = "footer_tip") {
                 Text(
-                    text = "点歌曲从这首开始播放 · 右侧按钮可上移、下移或移出歌单",
+                    text = "点歌曲从这首开始播放 · 右侧按钮可上移、下移、移出歌单或打开更多操作",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
                     textAlign = TextAlign.Center,
@@ -520,6 +521,12 @@ private fun PlaylistTrackRow(
             contentDescription = "从歌单移除",
             enabled = true,
             onClick = onRemove,
+        )
+        // 歌曲「更多」菜单入口：复用列表页同一套 SongMenu（播放队列 / 收藏 / 详情 / 分享 / 删除…）
+        SongMenuButton(
+            track = track,
+            buttonSize = 32.dp,
+            iconSize = 18.dp,
         )
     }
 }

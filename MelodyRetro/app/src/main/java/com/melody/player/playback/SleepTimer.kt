@@ -73,7 +73,7 @@ class SleepTimerController {
 
 /** 睡眠定时里的可选文案。 */
 fun sleepTimerModeLabel(mode: SleepTimerMode): String = when (mode) {
-    SleepTimerMode.OFF -> "关闭"
+    SleepTimerMode.OFF -> "未开启"
     SleepTimerMode.MINUTES_15 -> "15 分钟后"
     SleepTimerMode.MINUTES_30 -> "30 分钟后"
     SleepTimerMode.MINUTES_60 -> "60 分钟后"

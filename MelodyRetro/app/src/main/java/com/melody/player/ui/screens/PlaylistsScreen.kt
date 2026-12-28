@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,6 +17,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -38,7 +44,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import com.melody.player.ui.i18n.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
@@ -58,8 +64,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.melody.player.data.Playlist
 import com.melody.player.data.model.Track
+import com.melody.player.ui.LocalDisplayPreferences
 import com.melody.player.ui.NoInsets
 import com.melody.player.ui.components.AlbumArt
+import com.melody.player.ui.components.DisplayMenuSection
+import com.melody.player.ui.components.DisplayOptionsMenuButton
+import com.melody.player.ui.theme.AppearanceOptions
 import com.melody.player.util.formatSummary
 
 /**
@@ -86,10 +96,12 @@ fun PlaylistsScreen(
     onCreatePlaylist: (String) -> Unit,
     onRenamePlaylist: (Long, String) -> Unit,
     onDeletePlaylist: (Long) -> Unit,
+    onPlaylistStyle: (Int) -> Unit = {},
     modifier: Modifier = Modifier,
     loading: Boolean = false,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    val playlistStyle = LocalDisplayPreferences.current.playlistStyle.coerceIn(0, 1)
 
     var showCreateDialog by remember { mutableStateOf(false) }
     var renameTarget by remember { mutableStateOf<Playlist?>(null) }
@@ -104,6 +116,18 @@ fun PlaylistsScreen(
         topBar = {
             LargeTopAppBar(
                 title = { Text("歌单") },
+                actions = {
+                    DisplayOptionsMenuButton(
+                        sections = listOf(
+                            DisplayMenuSection(
+                                title = "歌单样式",
+                                options = AppearanceOptions.playlistStyles,
+                                selectedId = playlistStyle,
+                                onSelect = onPlaylistStyle,
+                            ),
+                        ),
+                    )
+                },
                 scrollBehavior = scrollBehavior,
             )
         },
@@ -129,6 +153,29 @@ fun PlaylistsScreen(
 
             playlists.isEmpty() -> PlaylistsEmptyState(Modifier.padding(padding))
 
+            playlistStyle == 1 -> LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                modifier = Modifier
+                    .padding(padding)
+                    .fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 112.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
+                    PlaylistsCountHeader(playlists.size)
+                }
+                gridItems(playlists, key = { it.id }) { playlist ->
+                    PlaylistGridCard(
+                        playlist = playlist,
+                        tracksById = tracksById,
+                        onClick = { onOpenPlaylist(playlist.id) },
+                        onRename = { renameTarget = playlist },
+                        onDelete = { deleteTarget = playlist },
+                    )
+                }
+            }
+
             else -> LazyColumn(
                 modifier = Modifier
                     .padding(padding)
@@ -137,12 +184,7 @@ fun PlaylistsScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 item(key = "header") {
-                    Text(
-                        text = "共 ${playlists.size} 个歌单",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 2.dp),
-                    )
+                    PlaylistsCountHeader(playlists.size)
                 }
                 items(playlists, key = { it.id }) { playlist ->
                     PlaylistCard(
@@ -196,6 +238,16 @@ fun PlaylistsScreen(
 }
 
 @Composable
+private fun PlaylistsCountHeader(count: Int) {
+    Text(
+        text = "共 $count 个歌单",
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 2.dp),
+    )
+}
+
+@Composable
 private fun PlaylistsEmptyState(modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
@@ -226,6 +278,66 @@ private fun PlaylistsEmptyState(modifier: Modifier = Modifier) {
     }
 }
 
+/** 歌单卡片的有效曲目数 / 总时长摘要（列表与网格样式共用）。 */
+private data class PlaylistCardInfo(
+    val validTracks: List<Track>,
+    val summary: String,
+)
+
+private fun playlistCardInfo(playlist: Playlist, tracksById: Map<Long, Track>): PlaylistCardInfo {
+    // 只统计有效曲目（媒体库中还能找到的），时长用它们的真实时长求和
+    val validTracks = playlist.trackIds.mapNotNull { tracksById[it] }
+    val totalDurationMs = validTracks.sumOf { it.durationMs }
+    val summary = buildString {
+        append(formatSummary(validTracks.size, totalDurationMs))
+        if (validTracks.isEmpty()) {
+            append(" · 空歌单")
+        } else {
+            val missing = playlist.trackIds.size - validTracks.size
+            if (missing > 0) append(" · $missing 首已失效")
+        }
+    }
+    return PlaylistCardInfo(validTracks, summary)
+}
+
+/** 歌单卡片右上角的更多操作（重命名 / 删除）。 */
+@Composable
+private fun PlaylistCardOverflowMenu(
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { menuOpen = true }) {
+            Icon(Icons.Rounded.MoreVert, contentDescription = "歌单更多操作")
+        }
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            DropdownMenuItem(
+                text = { Text("重命名") },
+                leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
+                onClick = {
+                    menuOpen = false
+                    onRename()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text("删除歌单", color = MaterialTheme.colorScheme.error) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Rounded.DeleteOutline,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                    )
+                },
+                onClick = {
+                    menuOpen = false
+                    onDelete()
+                },
+            )
+        }
+    }
+}
+
 @Composable
 private fun PlaylistCard(
     playlist: Playlist,
@@ -234,23 +346,9 @@ private fun PlaylistCard(
     onRename: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    // 只统计有效曲目（媒体库中还能找到的），时长用它们的真实时长求和
-    val validTracks = remember(playlist.trackIds, tracksById) {
-        playlist.trackIds.mapNotNull { tracksById[it] }
+    val info = remember(playlist.trackIds, tracksById) {
+        playlistCardInfo(playlist, tracksById)
     }
-    val totalDurationMs = remember(validTracks) { validTracks.sumOf { it.durationMs } }
-    val summary = remember(validTracks, playlist.trackIds) {
-        buildString {
-            append(formatSummary(validTracks.size, totalDurationMs))
-            if (validTracks.isEmpty()) {
-                append(" · 空歌单")
-            } else {
-                val missing = playlist.trackIds.size - validTracks.size
-                if (missing > 0) append(" · $missing 首已失效")
-            }
-        }
-    }
-    var menuOpen by remember { mutableStateOf(false) }
 
     Surface(
         modifier = Modifier
@@ -266,7 +364,7 @@ private fun PlaylistCard(
                 .padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val coverTrack = validTracks.firstOrNull()
+            val coverTrack = info.validTracks.firstOrNull()
             if (coverTrack != null) {
                 AlbumArt(
                     albumId = coverTrack.albumId,
@@ -300,41 +398,96 @@ private fun PlaylistCard(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = summary,
+                    text = info.summary,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Box {
-                IconButton(onClick = { menuOpen = true }) {
-                    Icon(Icons.Rounded.MoreVert, contentDescription = "歌单更多操作")
-                }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DropdownMenuItem(
-                        text = { Text("重命名") },
-                        leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
-                        onClick = {
-                            menuOpen = false
-                            onRename()
-                        },
+            PlaylistCardOverflowMenu(onRename = onRename, onDelete = onDelete)
+        }
+    }
+}
+
+/** 双列网格下的歌单卡片：方形封面 + 名称 + 曲目摘要。 */
+@Composable
+private fun PlaylistGridCard(
+    playlist: Playlist,
+    tracksById: Map<Long, Track>,
+    onClick: () -> Unit,
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val info = remember(playlist.trackIds, tracksById) {
+        playlistCardInfo(playlist, tracksById)
+    }
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1f),
+            ) {
+                val coverTrack = info.validTracks.firstOrNull()
+                if (coverTrack != null) {
+                    AlbumArt(
+                        albumId = coverTrack.albumId,
+                        modifier = Modifier.fillMaxSize(),
+                        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
                     )
-                    DropdownMenuItem(
-                        text = { Text("删除歌单", color = MaterialTheme.colorScheme.error) },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Rounded.DeleteOutline,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error,
-                            )
-                        },
-                        onClick = {
-                            menuOpen = false
-                            onDelete()
-                        },
-                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.QueueMusic,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(44.dp),
+                        )
+                    }
                 }
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(6.dp),
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+                ) {
+                    PlaylistCardOverflowMenu(onRename = onRename, onDelete = onDelete)
+                }
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+            ) {
+                Text(
+                    text = playlist.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = info.summary,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }

@@ -17,6 +17,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- 设为铃声：需要修改系统设置（用户需在系统页面授权） -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
 
     <application
         android:name=".MelodyApp"
@@ -55,6 +57,109 @@
             android:authorities="${applicationId}.artwork"
             android:exported="false"
             android:grantUriPermissions="true" />
+
+        <!-- ==================== 桌面小组件（7 种样式） ==================== -->
+        <!-- 全图封面（Big） -->
+        <receiver
+            android:name=".appwidgets.AppWidgetBig"
+            android:exported="true"
+            android:label="@string/widget_big_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/app_widget_big_info" />
+        </receiver>
+
+        <!-- 卡片（Card） -->
+        <receiver
+            android:name=".appwidgets.AppWidgetCard"
+            android:exported="true"
+            android:label="@string/widget_card_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/app_widget_card_info" />
+        </receiver>
+
+        <!-- 圆形封面（Circle） -->
+        <receiver
+            android:name=".appwidgets.AppWidgetCircle"
+            android:exported="true"
+            android:label="@string/widget_circle_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/app_widget_circle_info" />
+        </receiver>
+
+        <!-- 经典（Classic） -->
+        <receiver
+            android:name=".appwidgets.AppWidgetClassic"
+            android:exported="true"
+            android:label="@string/widget_classic_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/app_widget_classic_info" />
+        </receiver>
+
+        <!-- MD3 卡片 -->
+        <receiver
+            android:name=".appwidgets.AppWidgetMD3"
+            android:exported="true"
+            android:label="@string/widget_md3_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/app_widget_md3_info" />
+        </receiver>
+
+        <!-- 小尺寸（Small） -->
+        <receiver
+            android:name=".appwidgets.AppWidgetSmall"
+            android:exported="true"
+            android:label="@string/widget_small_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/app_widget_small_info" />
+        </receiver>
+
+        <!-- 极简文字（Minimal Text） -->
+        <receiver
+            android:name=".appwidgets.AppWidgetText"
+            android:exported="true"
+            android:label="@string/widget_text_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/app_widget_text_info" />
+        </receiver>
+
+        <!-- 小组件播放控制按钮（上一曲 / 播放暂停 / 下一曲）：仅本应用 PendingIntent 可触发 -->
+        <receiver
+            android:name=".appwidgets.WidgetActionReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.melody.player.action.WIDGET_PREVIOUS" />
+                <action android:name="com.melody.player.action.WIDGET_TOGGLE_PLAY_PAUSE" />
+                <action android:name="com.melody.player.action.WIDGET_NEXT" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

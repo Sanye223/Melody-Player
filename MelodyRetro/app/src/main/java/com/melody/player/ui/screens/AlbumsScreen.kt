@@ -1,42 +1,37 @@
 package com.melody.player.ui.screens
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import com.melody.player.ui.i18n.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.melody.player.data.model.Album
 import com.melody.player.ui.LibraryUiState
+import com.melody.player.ui.LocalDisplayPreferences
 import com.melody.player.ui.NoInsets
-import com.melody.player.ui.components.AlbumArt
 import com.melody.player.ui.components.EmptyState
+import com.melody.player.ui.components.DisplayMenuSection
+import com.melody.player.ui.components.DisplayOptionsMenuButton
+import com.melody.player.ui.components.ListAlbumCard
 import com.melody.player.ui.components.LoadingState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.melody.player.ui.components.normalizeListGridStyle
+import com.melody.player.ui.theme.AppearanceOptions
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,8 +39,12 @@ fun AlbumsScreen(
     state: LibraryUiState,
     onOpenAlbum: (Long) -> Unit,
     onRescan: () -> Unit,
+    onAlbumGridStyle: (Int) -> Unit = {},
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    // 列表专辑网格样式（0 网格 / 1 卡片 / 2 彩色卡片 / 3 圆形 / 4 图片 / 5 渐变图片）。
+    // 由设置页写入的 albumGridStyle 控制，越界值在这里兜底。
+    val albumGridStyle = normalizeListGridStyle(LocalDisplayPreferences.current.albumGridStyle)
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -59,6 +58,16 @@ fun AlbumsScreen(
                     IconButton(onClick = onRescan) {
                         Icon(Icons.Rounded.Refresh, contentDescription = "重新扫描")
                     }
+                    DisplayOptionsMenuButton(
+                        sections = listOf(
+                            DisplayMenuSection(
+                                title = "列表专辑样式",
+                                options = AppearanceOptions.listGridStyles,
+                                selectedId = albumGridStyle,
+                                onSelect = onAlbumGridStyle,
+                            ),
+                        ),
+                    )
                 },
                 scrollBehavior = scrollBehavior,
             )
@@ -81,43 +90,16 @@ fun AlbumsScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                items(state.albums, key = { it.id }) { album ->
-                    AlbumCard(album = album, onClick = { onOpenAlbum(album.id) })
+                itemsIndexed(state.albums, key = { _, album -> album.id }) { index, album ->
+                    // index 用于彩色卡片轮换主题容器色；其余样式忽略它。
+                    ListAlbumCard(
+                        album = album,
+                        style = albumGridStyle,
+                        index = index,
+                        onClick = { onOpenAlbum(album.id) },
+                    )
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun AlbumCard(album: Album, onClick: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
-            .padding(4.dp),
-    ) {
-        AlbumArt(
-            albumId = album.id,
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(1f),
-            shape = RoundedCornerShape(16.dp),
-            iconFraction = 0.28f,
-        )
-        Spacer(Modifier.height(10.dp))
-        Text(
-            text = album.title,
-            style = MaterialTheme.typography.titleSmall,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = album.artist,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }

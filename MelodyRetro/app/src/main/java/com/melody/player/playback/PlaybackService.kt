@@ -15,6 +15,7 @@ import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.melody.player.MainActivity
+import com.melody.player.appwidgets.WidgetUpdater
 
 /**
  * Media3 播放服务：持有 ExoPlayer 与 MediaSession，
@@ -46,6 +47,13 @@ class PlaybackService : MediaSessionService() {
             .setSessionActivity(contentIntent())
             .setCallback(PlaybackSessionCallback())
             .build()
+
+        // 小组件刷新钩子：播放服务侧的曲目/播放态变化也刷新桌面小组件（不改动播放逻辑）
+        player.addListener(object : Player.Listener {
+            override fun onEvents(player: Player, events: Player.Events) {
+                runCatching { WidgetUpdater.onServicePlayerChanged(applicationContext, player) }
+            }
+        })
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession

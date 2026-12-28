@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -35,6 +36,50 @@ data class AppSettings(
     val minDurationMs: Long = SettingsRepository.DEFAULT_SCAN_DURATION_MS,
     /** 扫描媒体库时要排除的文件夹路径（含子目录）。 */
     val excludedDirs: Set<String> = emptySet(),
+
+    // ------------------------------------------------------------ 网格样式
+    /** 首页艺术家卡片样式（0 圆形 / 1 彩色卡片 / 2 卡片 / 3 小卡片 / 4 方形卡片）。 */
+    val homeArtistGridStyle: Int = SettingsRepository.DEFAULT_HOME_ARTIST_GRID_STYLE,
+    /** 首页专辑卡片样式（取值同 [homeArtistGridStyle]）。 */
+    val homeAlbumGridStyle: Int = SettingsRepository.DEFAULT_HOME_ALBUM_GRID_STYLE,
+    /** 列表页艺术家网格样式（0 网格 / 1 卡片 / 2 彩色卡片 / 3 圆形 / 4 图片 / 5 渐变图片）。 */
+    val artistGridStyle: Int = SettingsRepository.DEFAULT_ARTIST_GRID_STYLE,
+    /** 列表页专辑网格样式（取值同 [artistGridStyle]）。 */
+    val albumGridStyle: Int = SettingsRepository.DEFAULT_ALBUM_GRID_STYLE,
+    /** 歌单页样式：0 = 卡片列表（默认），1 = 双列网格。 */
+    val playlistStyle: Int = SettingsRepository.DEFAULT_PLAYLIST_STYLE,
+
+    // ------------------------------------------------------------ 播放页外观
+    /** 播放页主题 id，取值见 `AppearanceOptions.playbackThemes`。 */
+    val playbackTheme: Int = SettingsRepository.DEFAULT_PLAYBACK_THEME,
+    /** 封面样式 id（0 Normal / 1 Flat / 2 Circle / 3 Card / 4 Full / 5 FullCard）。 */
+    val albumCoverStyle: Int = SettingsRepository.DEFAULT_ALBUM_COVER_STYLE,
+    /** 封面切换动效 id（0 Normal / 1 Cascading / 2 Depth / 3 VerticalFlip / 4 HorizontalFlip / 5 Hinge / 6 Stack / 7 Simple）。 */
+    val albumCoverTransform: Int = SettingsRepository.DEFAULT_ALBUM_COVER_TRANSFORM,
+    /** 封面轮播效果（两侧露出相邻专辑封面）。 */
+    val carouselEffect: Boolean = false,
+    /** 播放页雪花效果。 */
+    val snowfall: Boolean = false,
+    /** 模糊主题的模糊强度（0~25）。 */
+    val blurAmount: Int = SettingsRepository.DEFAULT_BLUR_AMOUNT,
+
+    // ------------------------------------------------------------ 主题与配色
+    /** 纯黑 AMOLED 主题（仅深色模式生效）。 */
+    val amoledBlack: Boolean = false,
+    /** 使用 Manrope 字体。 */
+    val useManropeFont: Boolean = false,
+    /** 自定义主色（ARGB；0 表示跟随主题/不自定义）。 */
+    val accentColor: Int = 0,
+    /** 从壁纸提取强调色。 */
+    val wallpaperAccent: Boolean = false,
+    /** 深色模式下降低颜色饱和度。 */
+    val desaturatedColor: Boolean = false,
+    /** 整个 App 的主色跟随当前歌曲封面。 */
+    val adaptiveColorApp: Boolean = false,
+
+    // ------------------------------------------------------------ 多语言
+    /** 应用语言：auto / zh-CN / zh-TW / en / ja / ko / es / fr / de。 */
+    val language: String = SettingsRepository.LANGUAGE_AUTO,
 )
 
 private val Context.settingsDataStore by preferencesDataStore(name = "melody_settings")
@@ -69,6 +114,66 @@ object SettingsRepository {
     const val SCAN_DURATION_STEP_MS = 5_000L
     const val DEFAULT_SCAN_DURATION_MS = MediaLibraryRepository.DEFAULT_MIN_DURATION_MS
 
+    // ------------------------------------------------------------ 网格样式
+    const val DEFAULT_HOME_ARTIST_GRID_STYLE = 0
+    const val DEFAULT_HOME_ALBUM_GRID_STYLE = 4
+    const val DEFAULT_ARTIST_GRID_STYLE = 3
+    const val DEFAULT_ALBUM_GRID_STYLE = 0
+    const val PLAYLIST_STYLE_LIST = 0
+    const val PLAYLIST_STYLE_GRID = 1
+    const val DEFAULT_PLAYLIST_STYLE = PLAYLIST_STYLE_LIST
+
+    // ------------------------------------------------------------ 播放页外观
+    /** 与上游 NowPlayingScreen 枚举的 id 对齐；缺 13，保持原编号。 */
+    const val PLAYBACK_THEME_NORMAL = 0
+    const val PLAYBACK_THEME_FLAT = 1
+    const val PLAYBACK_THEME_FULL = 2
+    const val PLAYBACK_THEME_PLAIN = 3
+    const val PLAYBACK_THEME_BLUR = 4
+    const val PLAYBACK_THEME_COLOR = 5
+    const val PLAYBACK_THEME_CARD = 6
+    const val PLAYBACK_THEME_TINY = 7
+    const val PLAYBACK_THEME_SIMPLE = 8
+    const val PLAYBACK_THEME_BLUR_CARD = 9
+    const val PLAYBACK_THEME_ADAPTIVE = 10
+    const val PLAYBACK_THEME_MATERIAL = 11
+    const val PLAYBACK_THEME_FIT = 12
+    const val PLAYBACK_THEME_PEEK = 14
+    const val PLAYBACK_THEME_CIRCLE = 15
+    const val PLAYBACK_THEME_CLASSIC = 16
+    const val PLAYBACK_THEME_GRADIENT = 17
+    const val PLAYBACK_THEME_MD3 = 18
+    /** 默认保持 2.13.x 的自适应渐变外观。 */
+    const val DEFAULT_PLAYBACK_THEME = PLAYBACK_THEME_ADAPTIVE
+
+    const val COVER_STYLE_NORMAL = 0
+    const val COVER_STYLE_FLAT = 1
+    const val COVER_STYLE_CIRCLE = 2
+    const val COVER_STYLE_CARD = 3
+    const val COVER_STYLE_FULL = 4
+    const val COVER_STYLE_FULL_CARD = 5
+    const val DEFAULT_ALBUM_COVER_STYLE = COVER_STYLE_NORMAL
+
+    const val COVER_TRANSFORM_NORMAL = 0
+    const val COVER_TRANSFORM_CASCADING = 1
+    const val COVER_TRANSFORM_DEPTH = 2
+    const val COVER_TRANSFORM_VERTICAL_FLIP = 3
+    const val COVER_TRANSFORM_HORIZONTAL_FLIP = 4
+    const val COVER_TRANSFORM_HINGE = 5
+    const val COVER_TRANSFORM_STACK = 6
+    const val COVER_TRANSFORM_SIMPLE = 7
+    const val DEFAULT_ALBUM_COVER_TRANSFORM = COVER_TRANSFORM_NORMAL
+
+    const val MIN_BLUR_AMOUNT = 0
+    const val MAX_BLUR_AMOUNT = 25
+    const val DEFAULT_BLUR_AMOUNT = 12
+
+    // ------------------------------------------------------------ 多语言
+    const val LANGUAGE_AUTO = "auto"
+    internal val SUPPORTED_LANGUAGES = setOf(
+        LANGUAGE_AUTO, "zh-CN", "zh-TW", "en", "ja", "ko", "es", "fr", "de",
+    )
+
     /** 2.4.4 及更早版本的默认值，仅用于一次性迁移。 */
     private const val LEGACY_LYRIC_FONT_SCALE = 1.0f
     private const val LEGACY_LYRIC_SPACING = 9
@@ -93,6 +198,24 @@ object SettingsRepository {
         val LYRIC_OFFSET_MS = intPreferencesKey("lyric_offset_ms")
         val MIN_DURATION_MS = longPreferencesKey("min_duration_ms")
         val EXCLUDED_DIRS = stringSetPreferencesKey("excluded_dirs")
+        val HOME_ARTIST_GRID_STYLE = intPreferencesKey("home_artist_grid_style")
+        val HOME_ALBUM_GRID_STYLE = intPreferencesKey("home_album_grid_style")
+        val ARTIST_GRID_STYLE = intPreferencesKey("artist_grid_style")
+        val ALBUM_GRID_STYLE = intPreferencesKey("album_grid_style")
+        val PLAYLIST_STYLE = intPreferencesKey("playlist_style")
+        val PLAYBACK_THEME = intPreferencesKey("playback_theme")
+        val ALBUM_COVER_STYLE = intPreferencesKey("album_cover_style")
+        val ALBUM_COVER_TRANSFORM = intPreferencesKey("album_cover_transform")
+        val CAROUSEL_EFFECT = booleanPreferencesKey("carousel_effect")
+        val SNOWFALL = booleanPreferencesKey("snowfall")
+        val BLUR_AMOUNT = intPreferencesKey("blur_amount")
+        val AMOLED_BLACK = booleanPreferencesKey("amoled_black")
+        val USE_MANROPE_FONT = booleanPreferencesKey("use_manrope_font")
+        val ACCENT_COLOR = intPreferencesKey("accent_color")
+        val WALLPAPER_ACCENT = booleanPreferencesKey("wallpaper_accent")
+        val DESATURATED_COLOR = booleanPreferencesKey("desaturated_color")
+        val ADAPTIVE_COLOR_APP = booleanPreferencesKey("adaptive_color_app")
+        val LANGUAGE = stringPreferencesKey("language")
         val SCHEMA = intPreferencesKey("settings_schema")
     }
 
@@ -134,6 +257,33 @@ object SettingsRepository {
     internal fun clampMinDurationMs(value: Long): Long =
         value.coerceIn(MIN_SCAN_DURATION_MS, MAX_SCAN_DURATION_MS)
 
+    internal fun clampHomeGridStyle(value: Int): Int = value.coerceIn(0, 4)
+
+    internal fun clampListGridStyle(value: Int): Int = value.coerceIn(0, 5)
+
+    internal fun clampPlaylistStyle(value: Int): Int = value.coerceIn(0, 1)
+
+    private val validPlaybackThemes = setOf(
+        PLAYBACK_THEME_NORMAL, PLAYBACK_THEME_FLAT, PLAYBACK_THEME_FULL, PLAYBACK_THEME_PLAIN,
+        PLAYBACK_THEME_BLUR, PLAYBACK_THEME_COLOR, PLAYBACK_THEME_CARD, PLAYBACK_THEME_TINY,
+        PLAYBACK_THEME_SIMPLE, PLAYBACK_THEME_BLUR_CARD, PLAYBACK_THEME_ADAPTIVE,
+        PLAYBACK_THEME_MATERIAL, PLAYBACK_THEME_FIT, PLAYBACK_THEME_PEEK,
+        PLAYBACK_THEME_CIRCLE, PLAYBACK_THEME_CLASSIC, PLAYBACK_THEME_GRADIENT,
+        PLAYBACK_THEME_MD3,
+    )
+
+    internal fun clampPlaybackTheme(value: Int): Int =
+        if (value in validPlaybackThemes) value else DEFAULT_PLAYBACK_THEME
+
+    internal fun clampCoverStyle(value: Int): Int = value.coerceIn(0, 5)
+
+    internal fun clampCoverTransform(value: Int): Int = value.coerceIn(0, 7)
+
+    internal fun clampBlurAmount(value: Int): Int = value.coerceIn(MIN_BLUR_AMOUNT, MAX_BLUR_AMOUNT)
+
+    internal fun clampLanguage(tag: String): String =
+        if (tag in SUPPORTED_LANGUAGES) tag else LANGUAGE_AUTO
+
     /** 按 [steps] 档（每档 500ms）调整歌词偏移，结果始终落在 ±5 秒内。 */
     internal fun stepLyricOffsetMs(current: Int, steps: Int): Int =
         clampLyricOffsetMs(clampLyricOffsetMs(current) + steps * LYRIC_OFFSET_STEP_MS)
@@ -168,6 +318,40 @@ object SettingsRepository {
                     prefs[Keys.MIN_DURATION_MS] ?: DEFAULT_SCAN_DURATION_MS
                 ),
                 excludedDirs = sanitizeExcludedDirs(prefs[Keys.EXCLUDED_DIRS] ?: emptySet()),
+                homeArtistGridStyle = clampHomeGridStyle(
+                    prefs[Keys.HOME_ARTIST_GRID_STYLE] ?: DEFAULT_HOME_ARTIST_GRID_STYLE
+                ),
+                homeAlbumGridStyle = clampHomeGridStyle(
+                    prefs[Keys.HOME_ALBUM_GRID_STYLE] ?: DEFAULT_HOME_ALBUM_GRID_STYLE
+                ),
+                artistGridStyle = clampListGridStyle(
+                    prefs[Keys.ARTIST_GRID_STYLE] ?: DEFAULT_ARTIST_GRID_STYLE
+                ),
+                albumGridStyle = clampListGridStyle(
+                    prefs[Keys.ALBUM_GRID_STYLE] ?: DEFAULT_ALBUM_GRID_STYLE
+                ),
+                playlistStyle = clampPlaylistStyle(
+                    prefs[Keys.PLAYLIST_STYLE] ?: DEFAULT_PLAYLIST_STYLE
+                ),
+                playbackTheme = clampPlaybackTheme(
+                    prefs[Keys.PLAYBACK_THEME] ?: DEFAULT_PLAYBACK_THEME
+                ),
+                albumCoverStyle = clampCoverStyle(
+                    prefs[Keys.ALBUM_COVER_STYLE] ?: DEFAULT_ALBUM_COVER_STYLE
+                ),
+                albumCoverTransform = clampCoverTransform(
+                    prefs[Keys.ALBUM_COVER_TRANSFORM] ?: DEFAULT_ALBUM_COVER_TRANSFORM
+                ),
+                carouselEffect = prefs[Keys.CAROUSEL_EFFECT] ?: false,
+                snowfall = prefs[Keys.SNOWFALL] ?: false,
+                blurAmount = clampBlurAmount(prefs[Keys.BLUR_AMOUNT] ?: DEFAULT_BLUR_AMOUNT),
+                amoledBlack = prefs[Keys.AMOLED_BLACK] ?: false,
+                useManropeFont = prefs[Keys.USE_MANROPE_FONT] ?: false,
+                accentColor = prefs[Keys.ACCENT_COLOR] ?: 0,
+                wallpaperAccent = prefs[Keys.WALLPAPER_ACCENT] ?: false,
+                desaturatedColor = prefs[Keys.DESATURATED_COLOR] ?: false,
+                adaptiveColorApp = prefs[Keys.ADAPTIVE_COLOR_APP] ?: false,
+                language = clampLanguage(prefs[Keys.LANGUAGE] ?: LANGUAGE_AUTO),
             )
         }
 
@@ -227,5 +411,78 @@ object SettingsRepository {
         context.settingsDataStore.edit {
             it[Keys.EXCLUDED_DIRS] = sanitizeExcludedDirs(dirs)
         }
+    }
+
+    suspend fun setHomeArtistGridStyle(context: Context, style: Int) {
+        context.settingsDataStore.edit { it[Keys.HOME_ARTIST_GRID_STYLE] = clampHomeGridStyle(style) }
+    }
+
+    suspend fun setHomeAlbumGridStyle(context: Context, style: Int) {
+        context.settingsDataStore.edit { it[Keys.HOME_ALBUM_GRID_STYLE] = clampHomeGridStyle(style) }
+    }
+
+    suspend fun setArtistGridStyle(context: Context, style: Int) {
+        context.settingsDataStore.edit { it[Keys.ARTIST_GRID_STYLE] = clampListGridStyle(style) }
+    }
+
+    suspend fun setAlbumGridStyle(context: Context, style: Int) {
+        context.settingsDataStore.edit { it[Keys.ALBUM_GRID_STYLE] = clampListGridStyle(style) }
+    }
+
+    suspend fun setPlaylistStyle(context: Context, style: Int) {
+        context.settingsDataStore.edit { it[Keys.PLAYLIST_STYLE] = clampPlaylistStyle(style) }
+    }
+
+    suspend fun setPlaybackTheme(context: Context, theme: Int) {
+        context.settingsDataStore.edit { it[Keys.PLAYBACK_THEME] = clampPlaybackTheme(theme) }
+    }
+
+    suspend fun setAlbumCoverStyle(context: Context, style: Int) {
+        context.settingsDataStore.edit { it[Keys.ALBUM_COVER_STYLE] = clampCoverStyle(style) }
+    }
+
+    suspend fun setAlbumCoverTransform(context: Context, transform: Int) {
+        context.settingsDataStore.edit { it[Keys.ALBUM_COVER_TRANSFORM] = clampCoverTransform(transform) }
+    }
+
+    suspend fun setCarouselEffect(context: Context, enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.CAROUSEL_EFFECT] = enabled }
+    }
+
+    suspend fun setSnowfall(context: Context, enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.SNOWFALL] = enabled }
+    }
+
+    suspend fun setBlurAmount(context: Context, amount: Int) {
+        context.settingsDataStore.edit { it[Keys.BLUR_AMOUNT] = clampBlurAmount(amount) }
+    }
+
+    suspend fun setAmoledBlack(context: Context, enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.AMOLED_BLACK] = enabled }
+    }
+
+    suspend fun setUseManropeFont(context: Context, enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.USE_MANROPE_FONT] = enabled }
+    }
+
+    suspend fun setAccentColor(context: Context, argb: Int) {
+        context.settingsDataStore.edit { it[Keys.ACCENT_COLOR] = argb }
+    }
+
+    suspend fun setWallpaperAccent(context: Context, enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.WALLPAPER_ACCENT] = enabled }
+    }
+
+    suspend fun setDesaturatedColor(context: Context, enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.DESATURATED_COLOR] = enabled }
+    }
+
+    suspend fun setAdaptiveColorApp(context: Context, enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.ADAPTIVE_COLOR_APP] = enabled }
+    }
+
+    suspend fun setLanguage(context: Context, tag: String) {
+        val normalized = clampLanguage(tag)
+        context.settingsDataStore.edit { it[Keys.LANGUAGE] = normalized }
     }
 }

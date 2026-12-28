@@ -30,7 +30,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import com.melody.player.ui.i18n.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -89,6 +89,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import com.melody.player.ui.components.MiniPlayerHeight
 import com.melody.player.ui.theme.rememberRetroColors
 import com.melody.player.playback.PlayerUiState
+import com.melody.player.ui.i18n.AppLanguage
 import com.melody.player.ui.components.PlayerSheetState
 import com.melody.player.ui.components.miniAlphaAt
 import com.melody.player.ui.components.playerAlphaAt
@@ -168,6 +169,9 @@ fun AppRoot(settings: AppSettings) {
     // 用户自己调过的数值保持不变
     LaunchedEffect(Unit) { SettingsRepository.migrateLyricDefaultsIfNeeded(context) }
 
+    // 语言设置变化时更新运行时语言包；Text 包装会订阅 AppLanguage.currentTag 自动重组
+    LaunchedEffect(settings.language) { AppLanguage.setLanguage(settings.language) }
+
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
     ) {
@@ -210,6 +214,7 @@ fun AppRoot(settings: AppSettings) {
             playNext = PlayerManager::playNext,
             addToQueue = PlayerManager::addToQueue,
             queueSeek = PlayerManager::queueSeek,
+            skipToTrack = PlayerManager::skipToQueueIndex,
             queueRemove = PlayerManager::queueRemove,
             queueMove = PlayerManager::queueMove,
         )
@@ -218,6 +223,28 @@ fun AppRoot(settings: AppSettings) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+
+    val displayPreferences = settings.toDisplayPreferences()
+    val songMenuActions = remember(
+        navController,
+        libraryViewModel,
+        settings.sortOrder,
+        settings.minDurationMs,
+        settings.excludedDirs,
+    ) {
+        SongMenuActions(
+            openAlbum = { id -> navController.navigate(Routes.album(id)) },
+            openArtist = { id -> navController.navigate(Routes.artist(id)) },
+            refreshLibrary = {
+                libraryViewModel.refresh(
+                    sortOrder = settings.sortOrder,
+                    minDurationMs = settings.minDurationMs,
+                    excludedDirs = settings.excludedDirs,
+                    force = true,
+                )
+            },
+        )
+    }
 
     // 播放页不再是一个导航目的地，而是盖在主界面上的抽屉 ——
     // 这样下滑收起时下面的歌曲列表仍然在，才能做出「缩回迷你播放器」的连贯动画
@@ -247,6 +274,8 @@ fun AppRoot(settings: AppSettings) {
         LocalLyricFontScale provides settings.lyricFontScale,
         LocalLyricSpacing provides settings.lyricSpacing,
         LocalLyricOffsetMs provides settings.lyricOffsetMs,
+        LocalDisplayPreferences provides displayPreferences,
+        LocalSongMenuActions provides songMenuActions,
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val wide = maxWidth >= 720.dp
@@ -330,6 +359,12 @@ fun AppRoot(settings: AppSettings) {
                                     onOpenUserInfo = {
                                         navController.navigate(Routes.USER_INFO) { launchSingleTop = true }
                                     },
+                                    onHomeArtistGridStyle = { style ->
+                                        scope.launch { SettingsRepository.setHomeArtistGridStyle(context, style) }
+                                    },
+                                    onHomeAlbumGridStyle = { style ->
+                                        scope.launch { SettingsRepository.setHomeAlbumGridStyle(context, style) }
+                                    },
                                 )
                             }
 
@@ -359,6 +394,9 @@ fun AppRoot(settings: AppSettings) {
                                     },
                                     onDeletePlaylist = { id ->
                                         scope.launch { PlaylistRepository.delete(context, id) }
+                                    },
+                                    onPlaylistStyle = { style ->
+                                        scope.launch { SettingsRepository.setPlaylistStyle(context, style) }
                                     },
                                 )
                             }
@@ -424,6 +462,18 @@ fun AppRoot(settings: AppSettings) {
                             composable(Routes.SONGS) {
                                 SongsScreen(
                                     state = library,
+                                    sortOrder = settings.sortOrder,
+                                    onSortOrder = { order ->
+                                        scope.launch {
+                                            SettingsRepository.setSortOrder(context, order)
+                                            libraryViewModel.refresh(
+                                                order,
+                                                settings.minDurationMs,
+                                                settings.excludedDirs,
+                                                force = true,
+                                            )
+                                        }
+                                    },
                                     onOpenSettings = {
                                         navController.navigate(Routes.SETTINGS) { launchSingleTop = true }
                                     },
@@ -442,6 +492,9 @@ fun AppRoot(settings: AppSettings) {
                                 AlbumsScreen(
                                     state = library,
                                     onOpenAlbum = { id -> navController.navigate(Routes.album(id)) },
+                                    onAlbumGridStyle = { style ->
+                                        scope.launch { SettingsRepository.setAlbumGridStyle(context, style) }
+                                    },
                                     onRescan = {
                                         libraryViewModel.refresh(
                                             settings.sortOrder,
@@ -457,6 +510,9 @@ fun AppRoot(settings: AppSettings) {
                                 ArtistsScreen(
                                     state = library,
                                     onOpenArtist = { id -> navController.navigate(Routes.artist(id)) },
+                                    onArtistGridStyle = { style ->
+                                        scope.launch { SettingsRepository.setArtistGridStyle(context, style) }
+                                    },
                                     onRescan = {
                                         libraryViewModel.refresh(
                                             settings.sortOrder,
@@ -503,17 +559,6 @@ fun AppRoot(settings: AppSettings) {
                                     onDynamicColor = { enabled ->
                                         scope.launch { SettingsRepository.setDynamicColor(context, enabled) }
                                     },
-                                    onSortOrder = { order ->
-                                        scope.launch {
-                                            SettingsRepository.setSortOrder(context, order)
-                                            libraryViewModel.refresh(
-                                                order,
-                                                settings.minDurationMs,
-                                                settings.excludedDirs,
-                                                force = true,
-                                            )
-                                        }
-                                    },
                                     onOnlineLyrics = { enabled ->
                                         scope.launch { SettingsRepository.setOnlineLyrics(context, enabled) }
                                     },
@@ -537,6 +582,45 @@ fun AppRoot(settings: AppSettings) {
                                     },
                                     onExcludedDirs = { dirs ->
                                         scope.launch { SettingsRepository.setExcludedDirs(context, dirs) }
+                                    },
+                                    onPlaybackTheme = { theme ->
+                                        scope.launch { SettingsRepository.setPlaybackTheme(context, theme) }
+                                    },
+                                    onAlbumCoverStyle = { style ->
+                                        scope.launch { SettingsRepository.setAlbumCoverStyle(context, style) }
+                                    },
+                                    onAlbumCoverTransform = { transform ->
+                                        scope.launch { SettingsRepository.setAlbumCoverTransform(context, transform) }
+                                    },
+                                    onCarouselEffect = { enabled ->
+                                        scope.launch { SettingsRepository.setCarouselEffect(context, enabled) }
+                                    },
+                                    onSnowfall = { enabled ->
+                                        scope.launch { SettingsRepository.setSnowfall(context, enabled) }
+                                    },
+                                    onBlurAmount = { amount ->
+                                        scope.launch { SettingsRepository.setBlurAmount(context, amount) }
+                                    },
+                                    onAmoledBlack = { enabled ->
+                                        scope.launch { SettingsRepository.setAmoledBlack(context, enabled) }
+                                    },
+                                    onUseManropeFont = { enabled ->
+                                        scope.launch { SettingsRepository.setUseManropeFont(context, enabled) }
+                                    },
+                                    onAccentColor = { argb ->
+                                        scope.launch { SettingsRepository.setAccentColor(context, argb) }
+                                    },
+                                    onWallpaperAccent = { enabled ->
+                                        scope.launch { SettingsRepository.setWallpaperAccent(context, enabled) }
+                                    },
+                                    onDesaturatedColor = { enabled ->
+                                        scope.launch { SettingsRepository.setDesaturatedColor(context, enabled) }
+                                    },
+                                    onAdaptiveColorApp = { enabled ->
+                                        scope.launch { SettingsRepository.setAdaptiveColorApp(context, enabled) }
+                                    },
+                                    onLanguage = { tag ->
+                                        scope.launch { SettingsRepository.setLanguage(context, tag) }
                                     },
                                     onRescan = {
                                         libraryViewModel.refresh(

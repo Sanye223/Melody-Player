@@ -12,9 +12,9 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202024.10-4285F4?logo=jetpackcompose&logoColor=white)
 ![Media3](https://img.shields.io/badge/Media3-1.4.1-FF6F00)
-![Version](https://img.shields.io/badge/version-2.13.0-1f6feb)
+![Version](https://img.shields.io/badge/version-2.14.2-1f6feb)
 [![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
-![Tests](https://img.shields.io/badge/tests-235%20passed-2ea043)
+![Tests](https://img.shields.io/badge/tests-334%20passed-2ea043)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 
 
@@ -54,24 +54,33 @@
    所有缩放只改绘制矩阵，不参与布局，绝不跳行。
 4. **一个手势就上下走。** 播放页向下滑收起、迷你播放器向上滑展开。迷你播放器**长在面板顶上**：
    整块面板一起位移（不缩放也不变形），它就跟着手指一路上移并淡出，而不是钉在底栏里不动。
-   松手按距离和速度决定去留，播放不中断。收起后在迷你播放器上**左右滑动**还能直接切上一曲 / 下一曲。
+   松手按距离和速度决定去留，播放不中断。收起后在迷你播放器上**左右滑动**还能直接切上一曲 / 下一曲：
+   左滑时下一首的封面和歌名从右侧跟手滑入并居中，右滑时上一首从左侧滑入；松手过阈值就吸附切换，没过阈值回弹。
 
 ## 功能
 
 | 分类 | 说明 |
 | --- | --- |
 | 本地扫描 | `MediaStore` 扫描全部音频（MP3 / FLAC / M4A / OGG / WAV / AIFF）；最短时长可调、可排除指定文件夹；支持按标题 / 添加时间 / 艺术家 / 专辑 / 时长 / 年份排序 |
-| 浏览 | 歌曲列表（实时搜索、当前播放高亮）、专辑自适应网格、艺术家圆形列表、自建歌单，各自带详情页 |
-| 播放 | 播放 / 暂停 / 上一曲 / 下一曲 / 进度拖动 / 随机 / 单曲循环 / 列表循环；迷你播放器左右滑动切歌 |
-| 播放队列 | 查看真实播放顺序、点选跳播、长按拖动或上下移重排、删除；歌曲行菜单支持「下一首播放 / 加入播放队列」；随机播放重排真实队列，一轮内不重复 |
-| 歌单 | 自建歌单：新建 / 重命名 / 删除、添加 / 移出歌曲、上移下移；支持按歌单顺序连续播放 |
+| 浏览 | 歌曲列表（实时搜索、当前播放高亮）、专辑 / 艺术家 / 自建歌单及各自详情页；**各页右上角三点菜单调整显示**：首页艺术家 / 首页专辑 / 列表艺术家 / 列表专辑四组网格样式（首页 5 种、列表 6 种）、歌曲列表排序、歌单「卡片列表 / 双列网格」 |
+| 播放 | 播放 / 暂停 / 上一曲 / 下一曲 / 进度拖动 / 随机 / 单曲循环 / 列表循环；迷你播放器左右滑动切歌（三页跟手轮播，左滑下一首从右侧滑入、右滑上一首从左侧滑入） |
+| 歌曲操作 | 歌曲行与歌单曲目行统一「更多」菜单：下一首播放、加入队列、添加到歌单、收藏、歌曲详情弹窗、跳到专辑 / 艺术家、分享文件 / 分享文字、设为铃声、从设备删除 |
+| 播放队列 | 播放页底部控制区最右为队列入口（原随机键位置），随机开关在队列面板标题栏；查看真实播放顺序、点选跳播、长按拖动或上下移重排、删除；歌曲行菜单支持「下一首播放 / 加入播放队列」；随机播放重排真实队列，一轮内不重复 |
+| 歌单 | 自建歌单：新建 / 重命名 / 删除、添加 / 移出歌曲、上移下移；支持按歌单顺序连续播放；右上角三点菜单可切换「卡片列表 / 双列网格」 |
 | 后台 | `MediaSessionService` + ExoPlayer，通知栏与锁屏控制、音频焦点、拔耳机自动暂停、息屏继续放 |
 | 睡眠定时 | 在设置或播放页选择 15 / 30 / 60 分钟后暂停，或播完当前歌曲自动暂停 |
-| 歌词 | **手动导入 `.lrc`** → 同名 `.lrc` → 音频内嵌标签 → QQ 音乐 → LRCLIB，逐行波浪滚动、点击跳转、结果落盘缓存；支持歌词时间偏移 ±5 秒 |
+| 歌词 | **手动导入 `.lrc`**（仅暂无歌词时显示导入入口）→ 同名 `.lrc` → 音频内嵌标签 → QQ 音乐 → LRCLIB，逐行波浪滚动、点击跳转、结果落盘缓存；支持歌词时间偏移 ±5 秒；已有歌词时隐藏本地导入图标，手动来源可移除 |
 | 封面 | 内嵌封面优先，缺失时按 歌名 / 专辑 / 艺术家 联网检索，打分筛选、图片校验、负缓存 |
 | 歌曲信息 | 歌手名下方一行小字：`FLAC • 24-bit • 1411 kb/s • 48 kHz`，可开关 |
-| 外观 | 封面取色、浅色 / 深色 / 跟随系统、手机 `NavigationBar` / 平板 `NavigationRail` 自适应 |
-| 设置 | 歌词字号 0.8~1.5×（默认 1.2×）、行距 2~24dp（默认 4dp，带实时预览）、歌词时间偏移、歌曲信息开关、两个联网开关、睡眠定时、扫描设置，全部 DataStore 持久化 |
+| 播放页外观 | **18 套播放页主题、6 种封面样式、8 种封面切换动效**；封面轮播、雪花、模糊强度；**纯黑 AMOLED、Manrope 字体、自定义主色、壁纸取色、深色降饱和、全应用封面取色** |
+| 界面 | 封面取色、浅色 / 深色 / 跟随系统、手机 `NavigationBar` / 平板 `NavigationRail` 自适应 |
+| 桌面小组件 | **7 种样式**：全图封面 / 卡片 / 圆形封面 / 经典 / MD3 卡片 / 小尺寸 / 极简文字；显示当前歌曲并支持播放 / 上一曲 / 下一曲 |
+| 多语言 | **简体中文、繁體中文、English、日本語、한국어、Español、Français、Deutsch**，加跟随系统；设置里切换即时生效，不用重开 App |
+| 设置 | 歌词字号 0.8~1.5×（默认 1.2×）、行距 2~24dp（默认 4dp，带实时预览）、歌词时间偏移、歌曲信息开关、两个联网开关、睡眠定时、扫描设置、播放页外观、主题配色与语言，全部 DataStore 持久化；网格样式与歌曲排序已移到各页右上角三点菜单 |
+
+> **2.14.0 新增**：页面网格样式独立设置、歌曲菜单补全、歌曲详情弹窗、18 套播放页主题 / 6 种封面样式 / 8 种切换动效 / 轮播 / 雪花 / 模糊、AMOLED / Manrope / 自定义配色、7 款桌面小组件、8 种语言。
+> **2.14.1 / 2.14.2**：修复拖动歌词时下半屏消失，歌词页隐藏睡眠/收藏按钮与分页圆点；网格样式与歌曲列表排序从设置页移到各页右上角三点菜单，歌单页新增「卡片列表 / 双列网格」样式。
+> 本版**没有**加入“封面区任意位置左右滑切歌”和“全屏沉浸模式”。
 
 ## 两个核心链路
 
@@ -148,13 +157,13 @@ cd MelodyRetro
 [Releases](https://github.com/Sanye223/Melody-Player/releases/latest) 下载 APK：
 
 ```bash
-adb install -r MelodyRetro/dist/Melody-Player-2.13.0-release.apk
+adb install -r MelodyRetro/dist/Melody-Player-2.14.2-release.apk
 ```
 
 > Release 包用的是 **debug 签名**，目的是能直接装上体验。要正式分发请换成你自己的 keystore。
 > 从 2.12 起包名为 `com.melody.player`，和旧版 `com.melody.retro` 是两个独立应用，旧版数据不会自动迁移。
 
-跑测试（235 项，含真实联网冒烟测试，断网时自动跳过）：
+跑测试（334 项，含真实联网冒烟测试，断网时自动跳过）：
 
 ```bash
 ./gradlew.bat testDebugUnitTest
@@ -169,7 +178,7 @@ adb install -r MelodyRetro/dist/Melody-Player-2.13.0-release.apk
 │   │   ├── data/          # MediaStore 扫描、封面、歌词、歌曲信息、DataStore
 │   │   ├── playback/      # MediaSessionService + PlayerManager
 │   │   └── ui/            # Compose 界面，theme/RetroColors.kt 是封面取色
-│   ├── app/src/test/      # 235 项单元测试（含真实联网冒烟）
+│   ├── app/src/test/      # 334 项单元测试（含真实联网冒烟）
 │   ├── tools/             # 真机验证脚本 + 测试音频
 │   └── dist/              # 打好的 APK
 ├── tools/                 # 环境自举 + 分享包打包脚本
@@ -197,6 +206,7 @@ adb install -r MelodyRetro/dist/Melody-Player-2.13.0-release.apk
 | `POST_NOTIFICATIONS`（13+） | 媒体播放通知 |
 | `FOREGROUND_SERVICE(_MEDIA_PLAYBACK)` | 后台播放 |
 | `WAKE_LOCK` | 息屏继续播放 |
+| `WRITE_SETTINGS` | 仅「设为铃声」使用；需要先在系统页面允许「修改系统设置」 |
 | `INTERNET` | 仅用于在线歌词与在线封面；两个开关都关掉后不发起任何网络请求 |
 
 在线请求只发送歌曲的**标题 / 艺术家 / 专辑 / 时长**，不发送设备标识、账号或播放记录。
@@ -204,8 +214,10 @@ adb install -r MelodyRetro/dist/Melody-Player-2.13.0-release.apk
 
 ## 已知限制
 
-- 没有均衡器、标签编辑、桌面小部件、倍速播放、M3U 导入导出、跨设备备份；
+- 没有均衡器、标签编辑、倍速 / 音调、M3U 导入导出、跨设备备份、Android Auto、全屏沉浸；
   歌单与设置只保存在本机 DataStore。
+- 桌面小组件的播放控制需要 App 的播放会话还活着；进程被杀后组件仍显示上次歌曲快照，但控制按钮只能尝试重新打开 App。
+- 多语言覆盖界面文案与小组件文案；系统通知栏等由系统 / Media3 提供的内容随系统语言，不跟随 App 内语言。
 - 在线歌词与封面依赖第三方公开接口（QQ 音乐 / iTunes / LRCLIB），**对方改动就失效**，
   接口细节与踩过的坑记录在 [`HANDOFF.md`](HANDOFF.md) 第 3、4 节。
 - 音乐文件本身没有内嵌封面、文件名也不含歌名和艺术家时，猜不准就只能显示占位图。
@@ -218,7 +230,7 @@ adb install -r MelodyRetro/dist/Melody-Player-2.13.0-release.apk
 
 | 照它实现的 | 出处（原项目文件） |
 | --- | --- |
-| 播放控制区顺序 `repeat → previous → playPause → next → shuffle`，播放键为圆形 FAB | `fragment_adaptive_player_playback_controls.xml` |
+| 播放控制区顺序 `repeat → previous → playPause → next → queue`（随机开关移入队列面板），播放键为圆形 FAB | `fragment_adaptive_player_playback_controls.xml` |
 | 进度条两侧各放一个时间标签，时间与滑杆同一行 | 同上 |
 | 迷你播放器 56dp 高、40dp 封面、只显示一行歌名 | `fragment_mini_player.xml` |
 | 歌曲信息 `FLAC • 24-bit • 1411 kb/s • 48 kHz` 单行居中小字 | `getSongInfo()` |
@@ -276,6 +288,6 @@ the Free Software Foundation, either version 3 of the License, or
 
 <div align="center">
 
-<sub><code>com.melody.player</code> · versionCode 36 · 2.13.0</sub>
+<sub><code>com.melody.player</code> · versionCode 42 · 2.14.2</sub>
 
 </div>

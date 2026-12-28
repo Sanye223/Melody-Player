@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_big_label">Großes Cover</string>
+    <string name="widget_card_label">Karte</string>
+    <string name="widget_circle_label">Rundes Cover</string>
+    <string name="widget_classic_label">Klassisch</string>
+    <string name="widget_md3_label">MD3-Karte</string>
+    <string name="widget_small_label">Klein</string>
+    <string name="widget_text_label">Nur Text</string>
+    <string name="widget_big_description">Großes Albumcover mit Titelinfo oben und Wiedergabesteuerung unten.</string>
+    <string name="widget_card_description">Helle abgerundete Karte mit Cover, Titelinfo und Wiedergabesteuerung.</string>
+    <string name="widget_circle_description">Rundes Albumcover mit schwebender Wiedergabesteuerung unten.</string>
+    <string name="widget_classic_description">Klassische helle Leiste: Cover links, Infos und Steuerung rechts.</string>
+    <string name="widget_md3_description">Dunkle Material-3-Karte mit runden Schaltflächen.</string>
+    <string name="widget_small_description">Kompakte einzeilige Darstellung mit kleinem Cover, Titelinfo und Steuerung.</string>
+    <string name="widget_text_description">Nur Text: Titel, Interpret und Steuerung, ohne Cover.</string>
+    <string name="widget_prev">Vorheriger Titel</string>
+    <string name="widget_next">Nächster Titel</string>
+    <string name="widget_play_pause">Abspielen oder pausieren</string>
+    <string name="widget_play">Abspielen</string>
+    <string name="widget_pause">Pause</string>
+    <string name="widget_not_playing">Nicht in Wiedergabe</string>
+    <string name="widget_open_app">Melody Player öffnen</string>
+    <string name="widget_placeholder_hint">Tippen zum Öffnen der App</string>
+    <string name="widget_unknown_title">Unbekannter Titel</string>
+    <string name="widget_artwork_desc">Albumcover</string>
+</resources>

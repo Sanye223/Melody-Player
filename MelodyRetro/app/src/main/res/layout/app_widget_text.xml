@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 极简文字（Minimal Text）：不显示封面，只保留标题/艺术家 + 播放控制 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_text"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="12dp"
+    android:paddingTop="2dp"
+    android:paddingEnd="6dp"
+    android:paddingBottom="2dp">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="6dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/widget_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:textColor="#FFFFFFFF"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/widget_subtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="1dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="#B3FFFFFF"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <ImageButton
+        android:id="@+id/widget_prev"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:background="@drawable/widget_ripple_light"
+        android:contentDescription="@string/widget_prev"
+        android:padding="9dp"
+        android:scaleType="centerInside"
+        android:src="@drawable/widget_ic_prev" />
+
+    <ImageButton
+        android:id="@+id/widget_play_pause"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:background="@drawable/widget_ripple_light"
+        android:contentDescription="@string/widget_play_pause"
+        android:padding="9dp"
+        android:scaleType="centerInside"
+        android:src="@drawable/widget_ic_play" />
+
+    <ImageButton
+        android:id="@+id/widget_next"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:background="@drawable/widget_ripple_light"
+        android:contentDescription="@string/widget_next"
+        android:padding="9dp"
+        android:scaleType="centerInside"
+        android:src="@drawable/widget_ic_next" />
+</LinearLayout>

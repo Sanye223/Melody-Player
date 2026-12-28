@@ -1,8 +1,11 @@
 package com.melody.player.ui.screens
 
 import android.os.Build
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,26 +15,35 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AcUnit
 import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.Bedtime
-import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.ColorLens
+import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.FolderOff
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LightMode
-import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Notes
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Slideshow
 import androidx.compose.material.icons.rounded.Tag
-import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.material.icons.rounded.ViewCarousel
+import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -46,7 +58,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
+import com.melody.player.ui.i18n.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -58,6 +70,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -66,7 +79,6 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import com.melody.player.BuildConfig
 import com.melody.player.data.AppSettings
-import com.melody.player.data.MediaLibraryRepository
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.melody.player.data.SettingsRepository
 import com.melody.player.data.artwork.ArtworkBackfill
@@ -75,6 +87,8 @@ import com.melody.player.playback.SleepTimerState
 import com.melody.player.playback.sleepTimerSummary
 import com.melody.player.ui.NoInsets
 import com.melody.player.ui.components.SleepTimerDialog
+import com.melody.player.ui.theme.AppearanceOption
+import com.melody.player.ui.theme.AppearanceOptions
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -87,7 +101,6 @@ fun SettingsScreen(
     onSetSleepTimer: (SleepTimerMode) -> Unit,
     onThemeMode: (Int) -> Unit,
     onDynamicColor: (Boolean) -> Unit,
-    onSortOrder: (Int) -> Unit,
     onOnlineLyrics: (Boolean) -> Unit,
     onOnlineArtwork: (Boolean) -> Unit,
     onShowTrackInfo: (Boolean) -> Unit,
@@ -96,6 +109,19 @@ fun SettingsScreen(
     onLyricOffsetMs: (Int) -> Unit,
     onMinDurationMs: (Long) -> Unit,
     onExcludedDirs: (Set<String>) -> Unit,
+    onPlaybackTheme: (Int) -> Unit = {},
+    onAlbumCoverStyle: (Int) -> Unit = {},
+    onAlbumCoverTransform: (Int) -> Unit = {},
+    onCarouselEffect: (Boolean) -> Unit = {},
+    onSnowfall: (Boolean) -> Unit = {},
+    onBlurAmount: (Int) -> Unit = {},
+    onAmoledBlack: (Boolean) -> Unit = {},
+    onUseManropeFont: (Boolean) -> Unit = {},
+    onAccentColor: (Int) -> Unit = {},
+    onWallpaperAccent: (Boolean) -> Unit = {},
+    onDesaturatedColor: (Boolean) -> Unit = {},
+    onAdaptiveColorApp: (Boolean) -> Unit = {},
+    onLanguage: (String) -> Unit = {},
     onRescan: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -104,6 +130,10 @@ fun SettingsScreen(
     val backfill by ArtworkBackfill.state.collectAsStateWithLifecycle()
     var showSleepTimer by remember { mutableStateOf(false) }
     var showExcludedFolders by remember { mutableStateOf(false) }
+    // 长选项列表（播放页主题、封面样式）共用一个单选对话框状态
+    var optionPicker by remember { mutableStateOf<OptionPickerState?>(null) }
+    var showAccentColors by remember { mutableStateOf(false) }
+    var showLanguagePicker by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -191,69 +221,195 @@ fun SettingsScreen(
                             enabled = supportsDynamicColor(),
                         )
                     }
+
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+
+                    SwitchRow(
+                        icon = Icons.Rounded.DarkMode,
+                        title = "纯黑 AMOLED 主题",
+                        summary = "仅深色模式下生效，使用纯黑背景",
+                        checked = settings.amoledBlack,
+                        onCheckedChange = onAmoledBlack,
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+
+                    SwitchRow(
+                        icon = Icons.Rounded.TextFields,
+                        title = "Manrope 字体",
+                        summary = "使用 Manrope 字体显示界面文字",
+                        checked = settings.useManropeFont,
+                        onCheckedChange = onUseManropeFont,
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+
+                    SwitchRow(
+                        icon = Icons.Rounded.Wallpaper,
+                        title = "从壁纸提取强调色",
+                        summary = "使用系统壁纸提取的颜色作为强调色",
+                        checked = settings.wallpaperAccent,
+                        onCheckedChange = onWallpaperAccent,
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+
+                    SwitchRow(
+                        icon = Icons.Rounded.Contrast,
+                        title = "深色模式降低饱和度",
+                        summary = "深色模式下让界面配色更柔和",
+                        checked = settings.desaturatedColor,
+                        onCheckedChange = onDesaturatedColor,
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+
+                    SwitchRow(
+                        icon = Icons.Rounded.ColorLens,
+                        title = "整个 App 跟随封面取色",
+                        summary = "播放时让整个 App 主色跟随当前专辑封面",
+                        checked = settings.adaptiveColorApp,
+                        onCheckedChange = onAdaptiveColorApp,
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+
+                    ValueRow(
+                        icon = Icons.Rounded.Palette,
+                        title = "自定义主色",
+                        value = accentColorLabel(settings.accentColor),
+                        valueSwatch = if (settings.accentColor == 0) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            Color(settings.accentColor)
+                        },
+                        onClick = { showAccentColors = true },
+                    )
                 }
             }
 
-            item { SectionTitle("歌曲列表") }
+            item { SectionTitle("播放页外观") }
 
             item {
                 SettingsGroup {
-                    ChoiceRow(
-                        icon = Icons.Rounded.MusicNote,
-                        title = "按标题排序",
-                        selected = settings.sortOrder == MediaLibraryRepository.SORT_TITLE,
-                        onClick = { onSortOrder(MediaLibraryRepository.SORT_TITLE) },
+                    ValueRow(
+                        icon = Icons.Rounded.Slideshow,
+                        title = "播放页主题",
+                        value = AppearanceOptions.labelOf(
+                            AppearanceOptions.playbackThemes,
+                            settings.playbackTheme,
+                        ),
+                        onClick = {
+                            optionPicker = OptionPickerState(
+                                title = "播放页主题",
+                                options = AppearanceOptions.playbackThemes,
+                                selectedId = settings.playbackTheme,
+                                onSelect = onPlaybackTheme,
+                            )
+                        },
                     )
                     HorizontalDivider(
                         modifier = Modifier.padding(horizontal = 16.dp),
                         color = MaterialTheme.colorScheme.outlineVariant,
                     )
-                    ChoiceRow(
-                        icon = Icons.Rounded.MusicNote,
-                        title = "按添加时间排序",
-                        selected = settings.sortOrder == MediaLibraryRepository.SORT_RECENT,
-                        onClick = { onSortOrder(MediaLibraryRepository.SORT_RECENT) },
+
+                    ValueRow(
+                        icon = Icons.Rounded.Movie,
+                        title = "封面样式",
+                        value = AppearanceOptions.labelOf(
+                            AppearanceOptions.coverStyles,
+                            settings.albumCoverStyle,
+                        ),
+                        onClick = {
+                            optionPicker = OptionPickerState(
+                                title = "封面样式",
+                                options = AppearanceOptions.coverStyles,
+                                selectedId = settings.albumCoverStyle,
+                                onSelect = onAlbumCoverStyle,
+                            )
+                        },
                     )
                     HorizontalDivider(
                         modifier = Modifier.padding(horizontal = 16.dp),
                         color = MaterialTheme.colorScheme.outlineVariant,
                     )
-                    ChoiceRow(
-                        icon = Icons.Rounded.MusicNote,
-                        title = "按艺术家排序",
-                        selected = settings.sortOrder == MediaLibraryRepository.SORT_ARTIST,
-                        onClick = { onSortOrder(MediaLibraryRepository.SORT_ARTIST) },
+
+                    ValueRow(
+                        icon = Icons.Rounded.Animation,
+                        title = "封面切换动效",
+                        value = AppearanceOptions.labelOf(
+                            AppearanceOptions.coverTransforms,
+                            settings.albumCoverTransform,
+                        ),
+                        onClick = {
+                            optionPicker = OptionPickerState(
+                                title = "封面切换动效",
+                                options = AppearanceOptions.coverTransforms,
+                                selectedId = settings.albumCoverTransform,
+                                onSelect = onAlbumCoverTransform,
+                            )
+                        },
                     )
                     HorizontalDivider(
                         modifier = Modifier.padding(horizontal = 16.dp),
                         color = MaterialTheme.colorScheme.outlineVariant,
                     )
-                    ChoiceRow(
-                        icon = Icons.Rounded.Album,
-                        title = "按专辑排序",
-                        selected = settings.sortOrder == MediaLibraryRepository.SORT_ALBUM,
-                        onClick = { onSortOrder(MediaLibraryRepository.SORT_ALBUM) },
+
+                    SwitchRow(
+                        icon = Icons.Rounded.ViewCarousel,
+                        title = "封面轮播效果",
+                        summary = "在播放页两侧露出相邻的专辑封面",
+                        checked = settings.carouselEffect,
+                        onCheckedChange = onCarouselEffect,
                     )
                     HorizontalDivider(
                         modifier = Modifier.padding(horizontal = 16.dp),
                         color = MaterialTheme.colorScheme.outlineVariant,
                     )
-                    ChoiceRow(
-                        icon = Icons.Rounded.Timer,
-                        title = "按时长排序（长→短）",
-                        selected = settings.sortOrder == MediaLibraryRepository.SORT_DURATION,
-                        onClick = { onSortOrder(MediaLibraryRepository.SORT_DURATION) },
+
+                    SwitchRow(
+                        icon = Icons.Rounded.AcUnit,
+                        title = "雪花效果",
+                        summary = "在播放页显示飘落的雪花",
+                        checked = settings.snowfall,
+                        onCheckedChange = onSnowfall,
                     )
                     HorizontalDivider(
                         modifier = Modifier.padding(horizontal = 16.dp),
                         color = MaterialTheme.colorScheme.outlineVariant,
                     )
-                    ChoiceRow(
-                        icon = Icons.Rounded.CalendarMonth,
-                        title = "按年份排序（新→旧）",
-                        selected = settings.sortOrder == MediaLibraryRepository.SORT_YEAR,
-                        onClick = { onSortOrder(MediaLibraryRepository.SORT_YEAR) },
-                    )
+
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                        SettingSlider(
+                            title = "模糊强度",
+                            valueLabel = "${settings.blurAmount} / " +
+                                "${SettingsRepository.MAX_BLUR_AMOUNT}",
+                            value = settings.blurAmount.toFloat(),
+                            range = SettingsRepository.MIN_BLUR_AMOUNT.toFloat()..
+                                SettingsRepository.MAX_BLUR_AMOUNT.toFloat(),
+                            steps = SettingsRepository.MAX_BLUR_AMOUNT -
+                                SettingsRepository.MIN_BLUR_AMOUNT - 1,
+                            onChange = { onBlurAmount(it.roundToInt()) },
+                        )
+                        Text(
+                            text = "模糊主题下的背景模糊程度，0 表示不模糊",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
 
@@ -431,7 +587,7 @@ fun SettingsScreen(
             item {
                 SettingsGroup {
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                        LyricSettingSlider(
+                        SettingSlider(
                             title = "歌词字号",
                             valueLabel = String.format(Locale.US, "%.1f×", settings.lyricFontScale),
                             value = settings.lyricFontScale,
@@ -441,7 +597,7 @@ fun SettingsScreen(
                             onChange = onLyricFontScale,
                         )
                         Spacer(Modifier.height(10.dp))
-                        LyricSettingSlider(
+                        SettingSlider(
                             title = "上下间距",
                             valueLabel = "${settings.lyricSpacing} dp",
                             value = settings.lyricSpacing.toFloat(),
@@ -652,6 +808,19 @@ fun SettingsScreen(
                     }
                 }
             }
+
+            item { SectionTitle("语言") }
+
+            item {
+                SettingsGroup {
+                    ValueRow(
+                        icon = Icons.Rounded.Language,
+                        title = "应用语言",
+                        value = languageLabel(settings.language),
+                        onClick = { showLanguagePicker = true },
+                    )
+                }
+            }
         }
     }
 
@@ -674,9 +843,47 @@ fun SettingsScreen(
             onDismiss = { showExcludedFolders = false },
         )
     }
+
+    if (showAccentColors) {
+        AccentColorDialog(
+            selectedArgb = settings.accentColor,
+            onSelect = onAccentColor,
+            onDismiss = { showAccentColors = false },
+        )
+    }
+
+    if (showLanguagePicker) {
+        LanguagePickerDialog(
+            selectedTag = settings.language,
+            onSelect = onLanguage,
+            onDismiss = { showLanguagePicker = false },
+        )
+    }
+
+    optionPicker?.let { picker ->
+        OptionPickerDialog(
+            title = picker.title,
+            options = picker.options,
+            selectedId = picker.selectedId,
+            onSelect = picker.onSelect,
+            onDismiss = { optionPicker = null },
+        )
+    }
 }
 
 private fun supportsDynamicColor(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+/** 自定义主色的显示文案：0 表示跟随主题，未知色值退回十六进制。 */
+private fun accentColorLabel(argb: Int): String = when {
+    argb == 0 -> "跟随主题"
+    else -> AppearanceOptions.accentColors.firstOrNull { it.argb == argb }?.label
+        ?: String.format(Locale.US, "#%08X", argb)
+}
+
+/** 应用语言的显示文案；未匹配到时按跟随系统处理。 */
+private fun languageLabel(tag: String): String =
+    AppearanceOptions.languages.firstOrNull { it.tag == tag }?.label
+        ?: AppearanceOptions.languages.first().label
 
 /** 把歌词偏移格式化为带符号的秒：+0.5s / -0.5s / 0.0s。 */
 private fun formatLyricOffset(offsetMs: Int): String {
@@ -838,6 +1045,302 @@ private fun ChoiceRow(
     }
 }
 
+/** 带开关的设置行：整行可点，右侧 Switch 同步切换。 */
+@Composable
+private fun SwitchRow(
+    icon: ImageVector,
+    title: String,
+    summary: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+        )
+        Spacer(Modifier.width(16.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(
+                text = summary,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+        )
+    }
+}
+
+/**
+ * 打开单选弹窗的设置行：左侧标题，右侧当前选中项与箭头。
+ *
+ * [valueSwatch] 非空时在文案前显示一个色块，用于「自定义主色」。
+ */
+@Composable
+private fun ValueRow(
+    icon: ImageVector,
+    title: String,
+    value: String,
+    onClick: () -> Unit,
+    valueSwatch: Color? = null,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+        )
+        Spacer(Modifier.width(16.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.weight(1f),
+        )
+        if (valueSwatch != null) {
+            Spacer(Modifier.width(8.dp))
+            Box(
+                modifier = Modifier
+                    .size(16.dp)
+                    .clip(CircleShape)
+                    .background(valueSwatch),
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Icon(
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = "打开$title",
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** 通用单选弹窗的状态：长列表的选项、当前值与选中回调。 */
+private data class OptionPickerState(
+    val title: String,
+    val options: List<AppearanceOption>,
+    val selectedId: Int,
+    val onSelect: (Int) -> Unit,
+)
+
+/**
+ * 播放页主题 / 封面样式共用的单选弹窗。
+ *
+ * 列表高度上限 360dp，超出可滚动；点击任一项立即回调并关闭，不需要二次确认。
+ */
+@Composable
+private fun OptionPickerDialog(
+    title: String,
+    options: List<AppearanceOption>,
+    selectedId: Int,
+    onSelect: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 360.dp),
+            ) {
+                items(options, key = { it.id }) { option ->
+                    val selected = option.id == selectedId
+                    val choose = {
+                        onSelect(option.id)
+                        onDismiss()
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(onClick = choose)
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = selected, onClick = choose)
+                        Text(
+                            text = option.label,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (selected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("取消") }
+        },
+    )
+}
+
+/**
+ * 自定义主色色板：首个「跟随主题」+ 12 个预设颜色。
+ *
+ * 色块直观展示颜色，选中的那一项同时用描边和单选圆点标记；点击立即回调并关闭。
+ */
+@Composable
+private fun AccentColorDialog(
+    selectedArgb: Int,
+    onSelect: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("自定义主色") },
+        text = {
+            Column {
+                Text(
+                    text = "选择应用的主色；「跟随主题」时不覆盖主题配色。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 360.dp),
+                ) {
+                    items(AppearanceOptions.accentColors, key = { it.argb }) { option ->
+                        val selected = option.argb == selectedArgb
+                        val choose = {
+                            onSelect(option.argb)
+                            onDismiss()
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable(onClick = choose)
+                                .padding(horizontal = 4.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (option.argb == 0) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            Color(option.argb)
+                                        }
+                                    )
+                                    .border(
+                                        width = if (selected) 2.dp else 1.dp,
+                                        color = if (selected) {
+                                            MaterialTheme.colorScheme.onSurface
+                                        } else {
+                                            MaterialTheme.colorScheme.outlineVariant
+                                        },
+                                        shape = CircleShape,
+                                    ),
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Text(
+                                text = option.label,
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = if (selected) FontWeight.SemiBold
+                                else FontWeight.Normal,
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
+                                modifier = Modifier.weight(1f),
+                            )
+                            RadioButton(selected = selected, onClick = choose)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("取消") }
+        },
+    )
+}
+
+/** 应用语言选择弹窗：跟随系统 + 8 种语言，选中立即回调并关闭。 */
+@Composable
+private fun LanguagePickerDialog(
+    selectedTag: String,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("应用语言") },
+        text = {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 360.dp),
+            ) {
+                items(AppearanceOptions.languages, key = { it.tag }) { option ->
+                    val selected = option.tag == selectedTag
+                    val choose = {
+                        onSelect(option.tag)
+                        onDismiss()
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(onClick = choose)
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = selected, onClick = choose)
+                        Text(
+                            text = option.label,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (selected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("取消") }
+        },
+    )
+}
+
 /** 设置页里"补全缺失封面"的状态文案。 */
 private fun backfillSummary(state: ArtworkBackfill.State): String = when {
     state.running -> "正在检查媒体库，只会给缺少封面的专辑联网检索…"
@@ -851,7 +1354,7 @@ private fun backfillSummary(state: ArtworkBackfill.State): String = when {
 
 /** 设置页里的滑块行：左侧标题，右侧当前值。 */
 @Composable
-private fun LyricSettingSlider(
+private fun SettingSlider(
     title: String,
     valueLabel: String,
     value: Float,

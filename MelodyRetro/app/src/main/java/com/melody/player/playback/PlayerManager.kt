@@ -12,6 +12,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
+import com.melody.player.appwidgets.WidgetUpdater
 import com.melody.player.data.PlayStatsRepository
 import com.melody.player.data.model.Track
 import kotlinx.coroutines.CoroutineScope
@@ -22,6 +23,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -137,8 +140,33 @@ object PlayerManager {
     fun init(context: Context) {
         if (::appContext.isInitialized) return
         appContext = context.applicationContext
+        observeForWidgets()
         connect()
     }
+
+    /**
+     * 小组件刷新钩子（不改动播放核心逻辑）：
+     * 只观察「当前曲目身份 / 播放态」的变化并交给 [WidgetUpdater]；进度位置（250ms ticker）不触发刷新。
+     * 尚未连接且没有当前曲的初始状态不通知，避免进程刚启动时误清桌面组件保存的最后快照。
+     */
+    private fun observeForWidgets() {
+        scope.launch {
+            state
+                .map { WidgetUiKey(it.connected, it.current, it.isPlaying) }
+                .distinctUntilChanged()
+                .collect { key ->
+                    if (!key.connected && key.current == null) return@collect
+                    WidgetUpdater.onPlaybackState(appContext, key.current, key.isPlaying)
+                }
+        }
+    }
+
+    /** 小组件刷新去重用的状态投影：只包含会影响桌面显示的字段。 */
+    private data class WidgetUiKey(
+        val connected: Boolean,
+        val current: NowPlaying?,
+        val isPlaying: Boolean,
+    )
 
     private fun connect() {
         if (controllerFuture != null) return
@@ -514,6 +542,19 @@ object PlayerManager {
         if (c.playbackState == Player.STATE_IDLE) c.prepare()
         c.seekTo(index, 0L)
         c.play()
+    }
+
+    /**
+     * 跳到队列第 [index] 项并从头开始，但**不改变播放/暂停状态**。
+     *
+     * 供迷你播放器左右滑切歌提交使用：[previous] 在已播放超过 3 秒时会重播当前曲，
+     * [queueSeek] 会强制 `play()`，都不适合「滑一下换一首、原本暂停的仍保持暂停」的语义。
+     * 下标越界（例如队列刚被编辑过）时什么都不做。
+     */
+    fun skipToQueueIndex(index: Int) = withController { c ->
+        if (index !in 0 until c.mediaItemCount) return@withController
+        if (c.playbackState == Player.STATE_IDLE) c.prepare()
+        c.seekTo(index, 0L)
     }
 
     /**

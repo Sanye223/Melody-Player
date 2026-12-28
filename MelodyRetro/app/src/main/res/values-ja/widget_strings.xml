@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 日本語リソース（システム言語フォールバック用） -->
+    <string name="widget_big_label">フル画像</string>
+    <string name="widget_card_label">カード</string>
+    <string name="widget_circle_label">円形カバー</string>
+    <string name="widget_classic_label">クラシック</string>
+    <string name="widget_md3_label">MD3 カード</string>
+    <string name="widget_small_label">小さめ</string>
+    <string name="widget_text_label">文字のみ</string>
+    <string name="widget_big_description">アルバムカバー全体を表示し、上部に曲情報、下部に再生コントロール。</string>
+    <string name="widget_card_description">明るい角丸カードにカバー、曲情報、再生コントロールを表示。</string>
+    <string name="widget_circle_description">円形のアルバムカバー。下部に再生コントロールを浮かせて表示。</string>
+    <string name="widget_classic_description">クラシックな明るいバー。左にカバー、右に情報とコントロール。</string>
+    <string name="widget_md3_description">Material 3 のダークカードと円形ボタン。</string>
+    <string name="widget_small_description">小さなカバー、曲情報、再生コントロールをまとめたコンパクトな 1 行スタイル。</string>
+    <string name="widget_text_description">文字のみ：タイトル、アーティスト、再生コントロール。カバーは表示しません。</string>
+    <string name="widget_prev">前へ</string>
+    <string name="widget_next">次へ</string>
+    <string name="widget_play_pause">再生または一時停止</string>
+    <string name="widget_play">再生</string>
+    <string name="widget_pause">一時停止</string>
+    <string name="widget_not_playing">再生していません</string>
+    <string name="widget_open_app">Melody Player を開く</string>
+    <string name="widget_placeholder_hint">タップしてアプリを開く</string>
+    <string name="widget_unknown_title">不明な曲</string>
+    <string name="widget_artwork_desc">アルバムカバー</string>
+</resources>

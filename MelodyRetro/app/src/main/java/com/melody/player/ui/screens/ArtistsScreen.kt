@@ -1,41 +1,37 @@
 package com.melody.player.ui.screens
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import com.melody.player.ui.i18n.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.melody.player.ui.LibraryUiState
+import com.melody.player.ui.LocalDisplayPreferences
 import com.melody.player.ui.NoInsets
-import com.melody.player.ui.components.AlbumArt
 import com.melody.player.ui.components.EmptyState
+import com.melody.player.ui.components.DisplayMenuSection
+import com.melody.player.ui.components.DisplayOptionsMenuButton
+import com.melody.player.ui.components.ListArtistCard
 import com.melody.player.ui.components.LoadingState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.melody.player.ui.components.normalizeListGridStyle
+import com.melody.player.ui.theme.AppearanceOptions
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -43,8 +39,12 @@ fun ArtistsScreen(
     state: LibraryUiState,
     onOpenArtist: (Long) -> Unit,
     onRescan: () -> Unit,
+    onArtistGridStyle: (Int) -> Unit = {},
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    // 列表艺术家网格样式（0 网格 / 1 卡片 / 2 彩色卡片 / 3 圆形 / 4 图片 / 5 渐变图片）。
+    // 默认 3（圆形）延续原来的圆形头像风格；越界值在这里兜底。
+    val artistGridStyle = normalizeListGridStyle(LocalDisplayPreferences.current.artistGridStyle)
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -58,6 +58,16 @@ fun ArtistsScreen(
                     IconButton(onClick = onRescan) {
                         Icon(Icons.Rounded.Refresh, contentDescription = "重新扫描")
                     }
+                    DisplayOptionsMenuButton(
+                        sections = listOf(
+                            DisplayMenuSection(
+                                title = "列表艺术家样式",
+                                options = AppearanceOptions.listGridStyles,
+                                selectedId = artistGridStyle,
+                                onSelect = onArtistGridStyle,
+                            ),
+                        ),
+                    )
                 },
                 scrollBehavior = scrollBehavior,
             )
@@ -71,42 +81,23 @@ fun ArtistsScreen(
                 modifier = Modifier.padding(padding),
             )
 
-            else -> LazyColumn(
+            else -> LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 152.dp),
                 modifier = Modifier
                     .padding(padding)
                     .fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 24.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                items(state.artists, key = { it.id }) { artist ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onOpenArtist(artist.id) }
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    ) {
-                        AlbumArt(
-                            albumId = artist.tracks.firstOrNull()?.albumId ?: 0L,
-                            modifier = Modifier.size(56.dp),
-                            shape = CircleShape,
-                            iconFraction = 0.44f,
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = artist.name,
-                                style = MaterialTheme.typography.titleMedium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = "${artist.albumCount} 张专辑 · ${artist.tracks.size} 首歌",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(4.dp))
-                    }
+                itemsIndexed(state.artists, key = { _, artist -> artist.id }) { index, artist ->
+                    // index 用于彩色卡片轮换主题容器色；其余样式忽略它。
+                    ListArtistCard(
+                        artist = artist,
+                        style = artistGridStyle,
+                        index = index,
+                        onClick = { onOpenArtist(artist.id) },
+                    )
                 }
             }
         }

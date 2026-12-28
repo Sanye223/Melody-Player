@@ -27,13 +27,14 @@ import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Text
+import com.melody.player.ui.i18n.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -111,6 +112,7 @@ fun PlayQueueSheet(
         QueueHeader(
             queueSize = queue.size,
             shuffle = state.shuffle,
+            onToggleShuffle = actions.toggleShuffle,
             onDismiss = onDismiss,
         )
         if (queue.isEmpty()) {
@@ -147,6 +149,7 @@ fun PlayQueueSheet(
 private fun QueueHeader(
     queueSize: Int,
     shuffle: Boolean,
+    onToggleShuffle: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     Row(
@@ -170,6 +173,15 @@ private fun QueueHeader(
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        // 随机开关从播放页底栏移到这里：队列顺序就是随机后的实际顺序，切换后可以立刻看到变化
+        IconButton(onClick = onToggleShuffle) {
+            Icon(
+                imageVector = Icons.Rounded.Shuffle,
+                contentDescription = if (shuffle) "关闭随机播放" else "随机播放",
+                tint = if (shuffle) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         IconButton(onClick = onDismiss) {

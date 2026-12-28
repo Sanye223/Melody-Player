@@ -28,7 +28,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import com.melody.player.ui.i18n.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBarDefaults
@@ -52,9 +52,12 @@ import com.melody.player.ui.LocalPlayerActions
 import com.melody.player.ui.LocalPlayerState
 import com.melody.player.ui.NoInsets
 import com.melody.player.ui.components.EmptyState
+import com.melody.player.ui.components.DisplayMenuSection
+import com.melody.player.ui.components.DisplayOptionsMenuButton
 import com.melody.player.ui.components.ErrorState
 import com.melody.player.ui.components.LoadingState
 import com.melody.player.ui.components.SongRow
+import com.melody.player.ui.theme.AppearanceOptions
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,6 +65,8 @@ fun SongsScreen(
     state: LibraryUiState,
     onOpenSettings: () -> Unit,
     onRescan: () -> Unit,
+    sortOrder: Int,
+    onSortOrder: (Int) -> Unit = {},
 ) {
     val playerState = LocalPlayerState.current
     val actions = LocalPlayerActions.current
@@ -114,6 +119,16 @@ fun SongsScreen(
                     IconButton(onClick = onOpenSettings) {
                         Icon(Icons.Rounded.Settings, contentDescription = "设置")
                     }
+                    DisplayOptionsMenuButton(
+                        sections = listOf(
+                            DisplayMenuSection(
+                                title = "排序方式",
+                                options = AppearanceOptions.songSortOptions,
+                                selectedId = sortOrder,
+                                onSelect = onSortOrder,
+                            ),
+                        ),
+                    )
                 },
                 scrollBehavior = scrollBehavior,
             )

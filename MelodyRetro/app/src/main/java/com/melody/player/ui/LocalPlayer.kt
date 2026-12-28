@@ -24,6 +24,12 @@ data class PlayerActions(
     val addToQueue: (Track) -> Unit = {},
     /** 点击队列某一项：跳到该曲并播放。 */
     val queueSeek: (Int) -> Unit = {},
+    /**
+     * 跳到队列第 index 项并从头开始，但不改变播放/暂停状态。
+     * 供迷你播放器左右滑切歌提交使用：不能走 [previous]（已播 >3s 会重播当前曲），
+     * 也不能走 [queueSeek]（会强制播放）。
+     */
+    val skipToTrack: (Int) -> Unit = {},
     /** 从队列移除某一项。 */
     val queueRemove: (Int) -> Unit = {},
     /** 把某一项移到新位置（[to] 为移动后的最终下标）。 */

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 繁體中文資源（系統語言回退用） -->
+    <string name="widget_big_label">全圖封面</string>
+    <string name="widget_card_label">卡片</string>
+    <string name="widget_circle_label">圓形封面</string>
+    <string name="widget_classic_label">經典</string>
+    <string name="widget_md3_label">MD3 卡片</string>
+    <string name="widget_small_label">小尺寸</string>
+    <string name="widget_text_label">極簡文字</string>
+    <string name="widget_big_description">整塊專輯封面，頂部顯示歌曲資訊，底部為播放控制。</string>
+    <string name="widget_card_description">淺色圓角卡片，顯示封面、歌曲資訊與播放控制。</string>
+    <string name="widget_circle_description">圓形專輯封面，底部懸浮播放控制。</string>
+    <string name="widget_classic_description">經典淺色條狀樣式，左側封面、右側資訊與控制。</string>
+    <string name="widget_md3_description">Material 3 深色卡片，圓形按鈕。</string>
+    <string name="widget_small_description">緊湊單行樣式，小封面、歌曲資訊與播放控制。</string>
+    <string name="widget_text_description">只看文字：標題、藝人與播放控制，不顯示封面。</string>
+    <string name="widget_prev">上一首</string>
+    <string name="widget_next">下一首</string>
+    <string name="widget_play_pause">播放或暫停</string>
+    <string name="widget_play">播放</string>
+    <string name="widget_pause">暫停</string>
+    <string name="widget_not_playing">未在播放</string>
+    <string name="widget_open_app">開啟 Melody Player</string>
+    <string name="widget_placeholder_hint">點擊開啟應用程式</string>
+    <string name="widget_unknown_title">未知歌曲</string>
+    <string name="widget_artwork_desc">專輯封面</string>
+</resources>

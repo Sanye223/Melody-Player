@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_big_label">Pochette entière</string>
+    <string name="widget_card_label">Carte</string>
+    <string name="widget_circle_label">Pochette ronde</string>
+    <string name="widget_classic_label">Classique</string>
+    <string name="widget_md3_label">Carte MD3</string>
+    <string name="widget_small_label">Petit</string>
+    <string name="widget_text_label">Texte seul</string>
+    <string name="widget_big_description">Pochette entière de l’album, infos en haut et commandes de lecture en bas.</string>
+    <string name="widget_card_description">Carte claire arrondie avec pochette, infos du morceau et commandes de lecture.</string>
+    <string name="widget_circle_description">Pochette circulaire de l’album avec commandes flottantes en bas.</string>
+    <string name="widget_classic_description">Barre claire classique : pochette à gauche, infos et commandes à droite.</string>
+    <string name="widget_md3_description">Carte sombre Material 3 avec boutons ronds.</string>
+    <string name="widget_small_description">Style compact sur une ligne : petite pochette, infos et commandes.</string>
+    <string name="widget_text_description">Texte seul : titre, artiste et commandes, sans pochette.</string>
+    <string name="widget_prev">Précédent</string>
+    <string name="widget_next">Suivant</string>
+    <string name="widget_play_pause">Lire ou mettre en pause</string>
+    <string name="widget_play">Lire</string>
+    <string name="widget_pause">Pause</string>
+    <string name="widget_not_playing">Aucune lecture</string>
+    <string name="widget_open_app">Ouvrir Melody Player</string>
+    <string name="widget_placeholder_hint">Toucher pour ouvrir l’application</string>
+    <string name="widget_unknown_title">Morceau inconnu</string>
+    <string name="widget_artwork_desc">Pochette de l’album</string>
+</resources>

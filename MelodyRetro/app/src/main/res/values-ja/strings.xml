@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 日本語リソース（システム言語フォールバック用） -->
+    <string name="app_name">Melody Player</string>
+    <string name="tab_songs">曲</string>
+    <string name="tab_albums">アルバム</string>
+    <string name="tab_artists">アーティスト</string>
+    <string name="settings">設定</string>
+    <string name="search_hint">曲・アルバム・アーティストを検索</string>
+    <string name="play_all">すべて再生</string>
+    <string name="shuffle_all">すべてシャッフル</string>
+    <string name="now_playing">再生中</string>
+    <string name="lyrics">歌詞</string>
+    <string name="no_lyrics">歌詞はありません</string>
+    <string name="no_lyrics_hint">曲と同じ名前の .lrc ファイルを曲のあるフォルダーに置くと、\nスクロール歌詞を表示できます。</string>
+    <string name="permission_title">音楽へのアクセス権限が必要です</string>
+    <string name="permission_body">端末のローカル音楽をスキャンして再生するには、オーディオの読み取り権限を許可してください。</string>
+    <string name="grant_permission">権限を許可</string>
+    <string name="open_settings">システム設定を開く</string>
+    <string name="empty_library">音楽はまだ見つかりません</string>
+    <string name="empty_library_hint">MP3 や FLAC などの音声ファイルを端末に保存してから、再スキャンしてください。</string>
+    <string name="rescan">再スキャン</string>
+    <string name="unknown_artist">不明なアーティスト</string>
+    <string name="unknown_album">不明なアルバム</string>
+</resources>

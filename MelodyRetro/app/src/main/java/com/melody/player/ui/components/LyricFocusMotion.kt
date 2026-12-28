@@ -158,7 +158,12 @@ internal fun Modifier.lyricRowMotion(
 
     graphicsLayer {
         val target = latestTarget()
-        alpha = if (target == null) 0f else 1f
+        // 不要把 target == null 当成“隐藏”：快速拖动时，新进入视口的行会短暂
+        // 来不及出现在 layoutInfo.visibleItemsInfo 里（手指还在拖）。以前这里写
+        // alpha = 0，导致下半屏歌词整片消失、松手后才重新出现。行若不在视口里
+        // 本来就不会被绘制；在视口里时最多只是暂时没有参与弹簧插值，按布局位置
+        // 正常显示即可。
+        alpha = 1f
         translationY = if (enabled && target != null && position.isFinite() && abs(position - target) <= maxTravelPx) {
             position - target
         } else {

@@ -4,14 +4,10 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -21,91 +17,60 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.QueueMusic
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.FileOpen
 import androidx.compose.material.icons.rounded.Notes
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Repeat
-import androidx.compose.material.icons.rounded.RepeatOne
-import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.Button
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import com.melody.player.ui.i18n.Text
+import com.melody.player.ui.i18n.AppLanguage
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.media3.common.Player
 import com.melody.player.data.model.LyricTiming
 import com.melody.player.data.model.Lyrics
 import com.melody.player.data.model.LyricsQuery
@@ -113,21 +78,15 @@ import com.melody.player.data.model.LyricsResult
 import com.melody.player.data.model.LyricsSource
 import com.melody.player.playback.NowPlaying
 import com.melody.player.playback.PlayerUiState
-import com.melody.player.playback.sleepTimerSummary
-import com.melody.player.data.TrackInfo
-import com.melody.player.data.TrackInfoStore
-import com.melody.player.ui.LocalOnlineLyrics
-import com.melody.player.ui.LocalPlayerActions
+import com.melody.player.ui.LocalDisplayPreferences
 import com.melody.player.ui.LocalLyricFontScale
 import com.melody.player.ui.LocalLyricOffsetMs
 import com.melody.player.ui.LocalLyricSpacing
-import com.melody.player.ui.LocalShowTrackInfo
+import com.melody.player.ui.LocalOnlineLyrics
+import com.melody.player.ui.LocalPlayerActions
 import com.melody.player.ui.LocalPlayerState
-import com.melody.player.ui.LyricsViewModel
 import com.melody.player.ui.LyricsNotice
-import com.melody.player.ui.NoInsets
-import com.melody.player.ui.PlayerActions
-import com.melody.player.ui.components.AlbumArt
+import com.melody.player.ui.LyricsViewModel
 import com.melody.player.ui.components.LYRIC_FOCUS_SCALE
 import com.melody.player.ui.components.LYRIC_IDLE_SCALE
 import com.melody.player.ui.components.LYRIC_MOTION_MS
@@ -140,17 +99,20 @@ import com.melody.player.ui.components.lyricLineAlpha
 import com.melody.player.ui.components.lyricLineBlurDp
 import com.melody.player.ui.components.lyricRowMotion
 import com.melody.player.ui.components.lyricTrailingPaddingPx
-import com.melody.player.ui.theme.RetroColors
+import com.melody.player.ui.components.nowplaying.CoverTransitions
+import com.melody.player.ui.components.nowplaying.PlaybackThemedScreen
+import com.melody.player.ui.components.nowplaying.PlaybackThemes
+import com.melody.player.ui.components.nowplaying.PlaybackUi
+import com.melody.player.ui.components.nowplaying.SnowfallOverlay
+import com.melody.player.ui.components.nowplaying.buildPlaybackPalette
+import com.melody.player.ui.components.nowplaying.carouselNeighbors
+import com.melody.player.ui.components.nowplaying.resolveCover
 import com.melody.player.ui.theme.rememberRetroColors
-import com.melody.player.util.formatDuration
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlin.math.abs
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
-import com.melody.player.ui.LocalFavoriteIds
-import com.melody.player.ui.LocalToggleFavorite
 
 /** 点击歌词行后点亮保持的时长，之后恢复原状。 */
 private const val FLASH_DURATION_MS = 420L
@@ -189,12 +151,6 @@ internal val SeekThumbInset = 8.dp
 internal val SeekThumbRadius = 6.dp
 internal val SeekThumbRadiusActive = 8.dp
 
-/** 轨道粗细。 */
-private val SeekTrackThickness = 4.dp
-
-/** 整条进度条的触摸高度（比视觉高度大，方便点中）。 */
-private val SeekBarHeight = 34.dp
-
 /** 触点 x → 进度。扣掉两端余量，边缘附近才拖得到 0 / 1。 */
 internal fun seekProgressAtX(x: Float, widthPx: Float, insetPx: Float): Float {
     val usable = (widthPx - insetPx * 2f).coerceAtLeast(1f)
@@ -229,127 +185,63 @@ fun NowPlayingScreen(onBack: () -> Unit) {
     var showSleepTimer by remember { mutableStateOf(false) }
     var showQueue by remember { mutableStateOf(false) }
     val pagerState = rememberPagerState(pageCount = { 2 })
+
+    // 播放页外观全部由设置里的「显示偏好」驱动（主题 / 封面样式 / 换歌动效 / 轮播 / 雪花 / 模糊）。
+    val prefs = LocalDisplayPreferences.current
+    val theme = remember(prefs.playbackTheme) { PlaybackThemes.forId(prefs.playbackTheme) }
+    val cover = remember(theme, prefs.albumCoverStyle) { resolveCover(theme, prefs.albumCoverStyle) }
+    val transition = remember(prefs.albumCoverTransform) {
+        CoverTransitions.forId(prefs.albumCoverTransform)
+    }
+
     val retro = rememberRetroColors(current.albumId)
     val gradientTop by animateColorAsState(retro.gradientTop, tween(560), label = "gradientTop")
     val gradientMiddle by animateColorAsState(retro.gradientMiddle, tween(560), label = "gradientMiddle")
     val gradientBottom by animateColorAsState(retro.gradientBottom, tween(560), label = "gradientBottom")
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            // 上下滑由宿主的抽屉统一接管（手势挂在面板根上），这里只负责显示
-            .background(
-                Brush.verticalGradient(
-                    colorStops = arrayOf(
-                        0f to gradientTop,
-                        0.42f to gradientMiddle,
-                        1f to gradientBottom,
-                    ),
-                ),
-            ),
-    ) {
-        // 播放页背景是自绘渐变、不是 Material 的 Surface，不会自动派生出内容色。
-        // 不显式提供的话，没写 color/tint 的 Text、Icon 会落到 LocalContentColor 的默认值
-        // （纯黑）：浅色渐变上勉强能看，深色渐变上就是「黑字糊在深色底上」完全看不见。
-        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-            Scaffold(
-                containerColor = Color.Transparent,
-                contentWindowInsets = NoInsets,
-                topBar = {
-                    CenterAlignedTopAppBar(
-                        colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                            containerColor = Color.Transparent,
-                        ),
-                        navigationIcon = {
-                            IconButton(onClick = onBack) {
-                                Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "收起")
-                            }
-                        },
-                        actions = {
-                            IconButton(onClick = { showQueue = true }) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.QueueMusic,
-                                    contentDescription = if (state.queueSize > 0) {
-                                        "播放队列（${state.queueSize} 首）"
-                                    } else {
-                                        "播放队列"
-                                    },
-                                )
-                            }
-                            IconButton(onClick = { showSleepTimer = true }) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Bedtime,
-                                    contentDescription = if (state.sleepTimer.isActive) {
-                                        "睡眠定时：${sleepTimerSummary(state.sleepTimer)}"
-                                    } else {
-                                        "睡眠定时"
-                                    },
-                                    tint = if (state.sleepTimer.isActive) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        LocalContentColor.current
-                                    },
-                                )
-                            }
-                            // 收藏当前歌（Retro 播放页同样位置有一颗心）
-                            val favIds = LocalFavoriteIds.current
-                            val toggle = LocalToggleFavorite.current
-                            val fav = current.id in favIds
-                            IconButton(onClick = { toggle(current.id) }) {
-                                Icon(
-                                    imageVector = if (fav) Icons.Rounded.Favorite
-                                    else Icons.Rounded.FavoriteBorder,
-                                    contentDescription = if (fav) "取消收藏" else "收藏",
-                                    tint = if (fav) MaterialTheme.colorScheme.primary
-                                    else LocalContentColor.current,
-                                )
-                            }
-                        },
-                        title = {
-                            // 顶栏是 CenterAligned 样式，标题块整体居中；块内若还用 Start
-                            // 对齐，短的那行（艺术家）就会贴到最长那行的左边，看起来「没对齐」。
-                            // 两行都居中，中心线才一致。
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    text = current.title,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    text = current.artist.ifBlank { current.album },
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        },
-                    )
-                },
-            ) { padding ->
-                Column(
-                    modifier = Modifier
-                        .padding(padding)
-                        .fillMaxSize(),
-                ) {
-                    HorizontalPager(
-                        state = pagerState,
-                        modifier = Modifier.weight(1f),
-                    ) { page ->
-                        if (page == 0) {
-                            ArtworkPage(current)
-                        } else {
-                            LyricsPage(state, accent = retro.accent)
-                        }
-                    }
-                    PageDots(count = 2, current = pagerState.currentPage, accent = retro.accent)
-                    SeekBar(state = state, actions = actions, colors = retro)
-                    TransportControls(state = state, actions = actions, colors = retro)
-                }
-            }
+    // 轮播只取队列里紧邻的前后两首，不循环；当前曲不在队列里时不显示邻居。
+    val neighbors = remember(state.queue, current.id) { carouselNeighbors(state.queue, current.id) }
+
+    val scheme = MaterialTheme.colorScheme
+    val darkSurface = scheme.surface.luminance() < 0.35f
+    val solidBase = lerp(scheme.surface, retro.accent, 0.72f)
+    val palette = remember(theme, retro, scheme, darkSurface, solidBase) {
+        buildPlaybackPalette(theme, retro, scheme, darkSurface, solidBase)
+    }
+    val scope = rememberCoroutineScope()
+
+    val ui = PlaybackUi(
+        theme = theme,
+        cover = cover,
+        transition = transition,
+        prefs = prefs,
+        state = state,
+        current = current,
+        actions = actions,
+        retro = retro,
+        palette = palette,
+        pagerState = pagerState,
+        neighbors = neighbors,
+        gradientTop = gradientTop,
+        gradientMiddle = gradientMiddle,
+        gradientBottom = gradientBottom,
+        solidBase = solidBase,
+        darkSurface = darkSurface,
+        lyricsPage = { LyricsPage(state, accent = retro.accent) },
+        onBack = onBack,
+        onOpenSleepTimer = { showSleepTimer = true },
+        onOpenQueue = { showQueue = true },
+        onSelectPage = { page -> scope.launch { pagerState.animateScrollToPage(page) } },
+    )
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        PlaybackThemedScreen(ui)
+        // 雪花画在所有内容之上，但不带任何 pointerInput/clickable，不会拦住点击或翻页
+        if (prefs.snowfall) {
+            SnowfallOverlay(
+                modifier = Modifier.fillMaxSize(),
+                flakeColor = if (darkSurface) Color.White else Color(0xFF9DC3F0),
+            )
         }
     }
 
@@ -367,85 +259,6 @@ fun NowPlayingScreen(onBack: () -> Unit) {
             onDismiss = { showQueue = false },
         )
     }
-}
-
-@Composable
-private fun ArtworkPage(current: NowPlaying) {
-    // 圆角梯度：小缩略图 12 / 网格卡片 16 / 大图 24，与详情页封面保持一致
-    val shape = RoundedCornerShape(24.dp)
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        AlbumArt(
-            albumId = current.albumId,
-            modifier = Modifier
-                .widthIn(max = 400.dp)
-                .fillMaxWidth()
-                .aspectRatio(1f)
-                .shadow(elevation = 18.dp, shape = shape, clip = false),
-            shape = shape,
-            iconFraction = 0.26f,
-        )
-        Spacer(Modifier.height(30.dp))
-        Text(
-            text = current.title,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = current.artist,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        // 歌曲信息紧跟在歌手名下方（Retro 的单行小字排版）
-        TrackInfoRow(current = current)
-    }
-}
-
-/**
- * 额外歌曲信息，显示方式对齐 RetroMusicPlayer 的 `songInfo`：
- * 单行、居中、12sp、次要色、无背景色块，位置在封面页「歌名 / 歌手」下方。
- *
- * 例：`FLAC • 24-bit • 1411 kb/s • 48 kHz`
- * 位深只对无损格式（FLAC / WAV / AIFF）有意义，有损格式自动省略；
- * 容器头没给码率时按「体积 ÷ 时长」估算，值前加 `≈`。
- */
-@Composable
-private fun TrackInfoRow(current: NowPlaying) {
-    if (!LocalShowTrackInfo.current) return
-    val context = LocalContext.current
-    var info by remember(current.id) { mutableStateOf<TrackInfo?>(null) }
-
-    LaunchedEffect(current.id) {
-        info = TrackInfoStore.info(context, current.id, current.path, current.durationMs)
-    }
-
-    val summary = info?.summary().orEmpty()
-    if (summary.isBlank()) return
-    // Retro 的做法：不套卡片/胶囊，一行小字居中显示、单行截断不换行，
-    // 高度固定（12sp 行高 + 8dp 上下内边距），不会因为内容长短让上下元素挪位。
-    Text(
-        text = summary,
-        style = MaterialTheme.typography.bodySmall.copy(letterSpacing = 0.sp),
-        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-        textAlign = TextAlign.Center,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-    )
 }
 
 // ------------------------------------------------------------------ 歌词页
@@ -501,7 +314,7 @@ private fun LyricsPage(state: PlayerUiState, accent: Color) {
             is LyricsNotice.Removed -> "已移除手动歌词"
             is LyricsNotice.RemoveFailed -> "移除手动歌词失败：${currentNotice.message}"
         }
-        Toast.makeText(context.applicationContext, text, Toast.LENGTH_SHORT).show()
+        Toast.makeText(context.applicationContext, AppLanguage.translate(text), Toast.LENGTH_SHORT).show()
         viewModel.consumeNotice()
     }
 
@@ -520,7 +333,6 @@ private fun LyricsPage(state: PlayerUiState, accent: Color) {
             result = result,
             positionMs = state.positionMs,
             accent = accent,
-            onImport = launchImport,
             onRemoveManual = { viewModel.removeManualLyrics(current.id) },
         )
     }
@@ -531,7 +343,6 @@ private fun LyricsContent(
     result: LyricsResult,
     positionMs: Long,
     accent: Color,
-    onImport: () -> Unit,
     onRemoveManual: () -> Unit,
 ) {
     val lyrics = result.lyrics ?: return
@@ -587,7 +398,6 @@ private fun LyricsContent(
         LyricsSourceBadge(
             result = result,
             offsetMs = offsetMs,
-            onImport = onImport,
             onRemoveManual = onRemoveManual,
         )
         BoxWithConstraints(
@@ -759,7 +569,6 @@ private fun LyricsContent(
 private fun LyricsSourceBadge(
     result: LyricsResult,
     offsetMs: Int,
-    onImport: () -> Unit,
     onRemoveManual: () -> Unit,
 ) {
     val lyrics = result.lyrics
@@ -775,7 +584,7 @@ private fun LyricsSourceBadge(
     ) {
         // 原来是个灰底胶囊，在深色渐变上发脏、又比歌词本身更抢眼；
         // 改成一行 11sp 的轻量说明，信息还在，但退回背景层。
-        // 文本居中，右侧留出导入/移除图标的位置，长文案自动省略不重叠。
+        // 文本居中，两侧对称留白，长文案自动省略不重叠。
         Row(
             modifier = Modifier
                 .align(Alignment.Center)
@@ -798,25 +607,15 @@ private fun LyricsSourceBadge(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        // 已有歌词时的紧凑操作：导入新 .lrc（覆盖），手动来源额外提供移除。
-        Row(
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .padding(end = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(
-                onClick = onImport,
-                modifier = Modifier.size(34.dp),
+        // 已有歌词时不再提供「选择本地歌词」入口，避免重复导入；
+        // 仅手动导入的来源保留一个移除按钮，方便撤销。
+        if (result.source == LyricsSource.MANUAL) {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.FileOpen,
-                    contentDescription = "导入 .lrc 歌词",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                    modifier = Modifier.size(17.dp),
-                )
-            }
-            if (result.source == LyricsSource.MANUAL) {
                 IconButton(
                     onClick = onRemoveManual,
                     modifier = Modifier.size(34.dp),
@@ -915,211 +714,6 @@ private fun NoLyrics(
                 Spacer(Modifier.width(8.dp))
                 Text("重新搜索在线歌词")
             }
-        }
-    }
-}
-
-// ------------------------------------------------------------------ 通用控件
-
-@Composable
-private fun PageDots(count: Int, current: Int, accent: Color) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 6.dp),
-        horizontalArrangement = Arrangement.Center,
-    ) {
-        repeat(count) { index ->
-            val active = index == current
-            val color by animateColorAsState(
-                targetValue = if (active) accent
-                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
-                label = "dotColor",
-            )
-            Box(
-                modifier = Modifier
-                    .padding(horizontal = 4.dp)
-                    .size(width = if (active) 18.dp else 8.dp, height = 8.dp)
-                    .clip(CircleShape)
-                    .background(color),
-            )
-        }
-    }
-}
-
-@Composable
-private fun SeekBar(state: PlayerUiState, actions: PlayerActions, colors: RetroColors) {
-    var dragging by remember { mutableStateOf(false) }
-    var dragValue by remember { mutableFloatStateOf(0f) }
-
-    val duration = state.durationMs.coerceAtLeast(1L)
-    // 拖动时用本地值，松手后交回播放器 —— 否则 seek 的往返延迟会让圆点跳回去再过来
-    val progress = if (dragging) {
-        dragValue
-    } else {
-        (state.positionMs.toFloat() / duration).coerceIn(0f, 1f)
-    }
-    val displayedPosition = if (dragging) (dragValue * duration).toLong() else state.positionMs
-
-    val density = LocalDensity.current
-    val insetPx = with(density) { SeekThumbInset.toPx() }
-    val thumbRadius by animateDpAsState(
-        targetValue = if (dragging) SeekThumbRadiusActive else SeekThumbRadius,
-        animationSpec = tween(140),
-        label = "seekThumbRadius",
-    )
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = formatDuration(displayedPosition),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(44.dp),
-        )
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .height(SeekBarHeight)
-                // 点一下直接跳到该位置
-                .pointerInput(duration) {
-                    detectTapGestures { offset ->
-                        val value = seekProgressAtX(offset.x, size.width.toFloat(), insetPx)
-                        dragValue = value
-                        actions.seekTo((value * duration).toLong())
-                    }
-                }
-                // 拖动跟手：换算用的是「扣掉两端余量后的有效宽度」，所以 0% / 100% 也对得上
-                .pointerInput(duration) {
-                    detectDragGestures(
-                        onDragStart = { offset ->
-                            dragging = true
-                            dragValue = seekProgressAtX(offset.x, size.width.toFloat(), insetPx)
-                        },
-                        onDrag = { change, _ ->
-                            change.consume()
-                            dragValue = seekProgressAtX(change.position.x, size.width.toFloat(), insetPx)
-                        },
-                        onDragEnd = {
-                            dragging = false
-                            actions.seekTo((dragValue * duration).toLong())
-                        },
-                        onDragCancel = { dragging = false },
-                    )
-                }
-                .semantics {
-                    progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f)
-                },
-        ) {
-            val accent = colors.accent
-            val idleTrack = accent.copy(alpha = 0.22f)
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val centerY = size.height / 2f
-                // DrawScope 本身就是 Density，直接换算
-                val trackHeight = SeekTrackThickness.toPx()
-                val radius = thumbRadius.toPx()
-                val thumbX = seekThumbCenterX(progress, size.width, insetPx)
-
-                drawRoundRect(
-                    color = idleTrack,
-                    topLeft = Offset(insetPx, centerY - trackHeight / 2f),
-                    size = Size((size.width - insetPx * 2f).coerceAtLeast(0f), trackHeight),
-                    cornerRadius = CornerRadius(trackHeight / 2f),
-                )
-                val playedWidth = thumbX - insetPx
-                if (playedWidth > 0f) {
-                    // 至少画出一个圆头，避免刚开始播时左边出现一个方角
-                    val width = playedWidth.coerceAtLeast(trackHeight)
-                    drawRoundRect(
-                        color = accent,
-                        topLeft = Offset(insetPx, centerY - trackHeight / 2f),
-                        size = Size(width, trackHeight),
-                        cornerRadius = CornerRadius(trackHeight / 2f),
-                    )
-                }
-                if (dragging) {
-                    // 拖动时的柔光圈，只做视觉提示，不参与命中
-                    drawCircle(
-                        color = accent.copy(alpha = 0.18f),
-                        radius = radius * 2.4f,
-                        center = Offset(thumbX, centerY),
-                    )
-                }
-                drawCircle(color = accent, radius = radius, center = Offset(thumbX, centerY))
-            }
-        }
-        Text(
-            text = formatDuration(state.durationMs),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.End,
-            modifier = Modifier.width(44.dp),
-        )
-    }
-}
-
-@Composable
-private fun TransportControls(state: PlayerUiState, actions: PlayerActions, colors: RetroColors) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // Retro 的按钮顺序：循环 / 上一曲 / 播放 / 下一曲 / 随机
-        IconButton(onClick = actions.cycleRepeatMode) {
-            Icon(
-                imageVector = if (state.repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne
-                else Icons.Rounded.Repeat,
-                contentDescription = "循环模式",
-                tint = if (state.repeatMode != Player.REPEAT_MODE_OFF) colors.accent
-                else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        IconButton(onClick = actions.previous, modifier = Modifier.size(52.dp)) {
-            Icon(
-                imageVector = Icons.Rounded.SkipPrevious,
-                contentDescription = "上一曲",
-                modifier = Modifier.size(32.dp),
-            )
-        }
-        FloatingActionButton(
-            onClick = actions.togglePlayPause,
-            modifier = Modifier.size(64.dp),
-            shape = CircleShape,
-            containerColor = colors.accent,
-            contentColor = colors.onAccent,
-            elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp),
-        ) {
-            Icon(
-                imageVector = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                contentDescription = if (state.isPlaying) "暂停" else "播放",
-                modifier = Modifier.size(34.dp),
-            )
-        }
-        IconButton(
-            onClick = actions.next,
-            modifier = Modifier.size(52.dp),
-            enabled = state.hasNext,
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.SkipNext,
-                contentDescription = "下一曲",
-                modifier = Modifier.size(32.dp),
-            )
-        }
-        IconButton(onClick = actions.toggleShuffle) {
-            Icon(
-                imageVector = Icons.Rounded.Shuffle,
-                contentDescription = "随机播放",
-                tint = if (state.shuffle) colors.accent
-                else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }

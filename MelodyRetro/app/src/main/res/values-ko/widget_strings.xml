@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 한국어 리소스(시스템 언어 폴백용) -->
+    <string name="widget_big_label">전체 이미지</string>
+    <string name="widget_card_label">카드</string>
+    <string name="widget_circle_label">원형 커버</string>
+    <string name="widget_classic_label">클래식</string>
+    <string name="widget_md3_label">MD3 카드</string>
+    <string name="widget_small_label">작은 크기</string>
+    <string name="widget_text_label">텍스트만</string>
+    <string name="widget_big_description">앨범 커버 전체에 상단은 곡 정보, 하단은 재생 컨트롤입니다.</string>
+    <string name="widget_card_description">밝은 둥근 카드에 커버, 곡 정보, 재생 컨트롤을 표시합니다.</string>
+    <string name="widget_circle_description">원형 앨범 커버와 하단에 떠 있는 재생 컨트롤.</string>
+    <string name="widget_classic_description">클래식한 밝은 바 스타일로 왼쪽은 커버, 오른쪽은 정보와 컨트롤입니다.</string>
+    <string name="widget_md3_description">Material 3 다크 카드와 원형 버튼.</string>
+    <string name="widget_small_description">작은 커버, 곡 정보, 재생 컨트롤을 담은 간결한 한 줄 스타일.</string>
+    <string name="widget_text_description">텍스트만: 제목, 아티스트, 재생 컨트롤을 표시하며 커버는 없습니다.</string>
+    <string name="widget_prev">이전 곡</string>
+    <string name="widget_next">다음 곡</string>
+    <string name="widget_play_pause">재생 또는 일시정지</string>
+    <string name="widget_play">재생</string>
+    <string name="widget_pause">일시정지</string>
+    <string name="widget_not_playing">재생 중 아님</string>
+    <string name="widget_open_app">Melody Player 열기</string>
+    <string name="widget_placeholder_hint">탭하여 앱 열기</string>
+    <string name="widget_unknown_title">알 수 없는 곡</string>
+    <string name="widget_artwork_desc">앨범 커버</string>
+</resources>

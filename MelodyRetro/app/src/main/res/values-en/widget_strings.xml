@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- English resources (system locale fallback; in-app text uses runtime i18n) -->
+    <string name="widget_big_label">Full image</string>
+    <string name="widget_card_label">Card</string>
+    <string name="widget_circle_label">Circle cover</string>
+    <string name="widget_classic_label">Classic</string>
+    <string name="widget_md3_label">MD3 card</string>
+    <string name="widget_small_label">Small</string>
+    <string name="widget_text_label">Text only</string>
+    <string name="widget_big_description">Full album cover with song info at the top and playback controls at the bottom.</string>
+    <string name="widget_card_description">Light rounded card showing cover, song info and playback controls.</string>
+    <string name="widget_circle_description">Circular album cover with floating playback controls at the bottom.</string>
+    <string name="widget_classic_description">Classic light bar: cover on the left, info and controls on the right.</string>
+    <string name="widget_md3_description">Material 3 dark card with circular buttons.</string>
+    <string name="widget_small_description">Compact single-row style with small cover, song info and playback controls.</string>
+    <string name="widget_text_description">Text only: title, artist and playback controls, with no cover.</string>
+    <string name="widget_prev">Previous</string>
+    <string name="widget_next">Next</string>
+    <string name="widget_play_pause">Play or pause</string>
+    <string name="widget_play">Play</string>
+    <string name="widget_pause">Pause</string>
+    <string name="widget_not_playing">Not playing</string>
+    <string name="widget_open_app">Open Melody Player</string>
+    <string name="widget_placeholder_hint">Tap to open the app</string>
+    <string name="widget_unknown_title">Unknown song</string>
+    <string name="widget_artwork_desc">Album cover</string>
+</resources>

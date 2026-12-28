@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -35,7 +36,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import com.melody.player.ui.i18n.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
@@ -59,11 +60,18 @@ import com.melody.player.data.model.Album
 import com.melody.player.data.model.Artist
 import com.melody.player.data.model.Track
 import com.melody.player.ui.LibraryUiState
+import com.melody.player.ui.LocalDisplayPreferences
 import com.melody.player.ui.NoInsets
 import com.melody.player.ui.PlayerActions
 import com.melody.player.ui.components.AlbumArt
+import com.melody.player.ui.components.DisplayMenuSection
+import com.melody.player.ui.components.DisplayOptionsMenuButton
 import com.melody.player.ui.components.EmptyState
+import com.melody.player.ui.components.HomeAlbumCard
+import com.melody.player.ui.components.HomeArtistCard
 import com.melody.player.ui.components.LoadingState
+import com.melody.player.ui.components.normalizeHomeGridStyle
+import com.melody.player.ui.theme.AppearanceOptions
 import java.util.Calendar
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.material3.ButtonColors
@@ -91,8 +99,15 @@ fun ForYouScreen(
     onOpenArtist: (Long) -> Unit,
     onOpenList: (String) -> Unit,
     onOpenUserInfo: () -> Unit,
+    onHomeArtistGridStyle: (Int) -> Unit = {},
+    onHomeAlbumGridStyle: (Int) -> Unit = {},
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    // 首页卡片样式（0 圆形 / 1 彩色卡片 / 2 卡片 / 3 小卡片 / 4 方形卡片）：
+    // 专辑与艺术家各自读取，默认 4 / 0 分别对应原来的方形专辑卡片与圆形艺术家卡片。
+    val displayPreferences = LocalDisplayPreferences.current
+    val homeAlbumStyle = normalizeHomeGridStyle(displayPreferences.homeAlbumGridStyle)
+    val homeArtistStyle = normalizeHomeGridStyle(displayPreferences.homeArtistGridStyle)
 
     // Suggestions：随机八首，点刷新换一批
     var suggestionSeed by remember { mutableIntStateOf(0) }
@@ -144,6 +159,24 @@ fun ForYouScreen(
                         },
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
+                    )
+                },
+                actions = {
+                    DisplayOptionsMenuButton(
+                        sections = listOf(
+                            DisplayMenuSection(
+                                title = "首页艺术家样式",
+                                options = AppearanceOptions.homeGridStyles,
+                                selectedId = homeArtistStyle,
+                                onSelect = onHomeArtistGridStyle,
+                            ),
+                            DisplayMenuSection(
+                                title = "首页专辑样式",
+                                options = AppearanceOptions.homeGridStyles,
+                                selectedId = homeAlbumStyle,
+                                onSelect = onHomeAlbumGridStyle,
+                            ),
+                        ),
                     )
                 },
                 scrollBehavior = scrollBehavior,
@@ -241,16 +274,26 @@ fun ForYouScreen(
                                     )
                                 }
                             } else if (section.albums.isNotEmpty()) {
-                                items(section.albums, key = { "a${section.title}${it.id}" }) { album ->
+                                itemsIndexed(
+                                    section.albums,
+                                    key = { _, album -> "a${section.title}${album.id}" },
+                                ) { index, album ->
                                     AlbumMiniCard(
                                         album = album,
+                                        style = homeAlbumStyle,
+                                        index = index,
                                         onClick = { onOpenAlbum(album.id) },
                                     )
                                 }
                             } else {
-                                items(section.artists, key = { "r${section.title}${it.id}" }) { artist ->
+                                itemsIndexed(
+                                    section.artists,
+                                    key = { _, artist -> "r${section.title}${artist.id}" },
+                                ) { index, artist ->
                                     ArtistMiniCard(
                                         artist = artist,
+                                        style = homeArtistStyle,
+                                        index = index,
                                         onClick = { onOpenArtist(artist.id) },
                                     )
                                 }
@@ -558,74 +601,15 @@ private fun SectionHeader(title: String, onMore: (() -> Unit)? = null) {
 }
 
 @Composable
-private fun AlbumMiniCard(album: Album, onClick: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .width(152.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
-            .padding(2.dp),
-    ) {
-        AlbumArt(
-            albumId = album.id,
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(1f),
-            shape = RoundedCornerShape(16.dp),
-            iconFraction = 0.28f,
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = album.title,
-            style = MaterialTheme.typography.titleSmall,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = album.artist,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+private fun AlbumMiniCard(album: Album, style: Int, index: Int, onClick: () -> Unit) {
+    // 具体外观（5 种首页样式）由 GridCards 统一实现；style 已做范围保护。
+    HomeAlbumCard(album = album, style = style, index = index, onClick = onClick)
 }
 
 @Composable
-private fun ArtistMiniCard(artist: Artist, onClick: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .width(104.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
-            .padding(2.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        AlbumArt(
-            albumId = artist.tracks.firstOrNull()?.albumId ?: 0L,
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(1f),
-            shape = CircleShape,
-            iconFraction = 0.4f,
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = artist.name,
-            style = MaterialTheme.typography.titleSmall,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = "${artist.albumCount} 张专辑",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+private fun ArtistMiniCard(artist: Artist, style: Int, index: Int, onClick: () -> Unit) {
+    // 具体外观（5 种首页样式）由 GridCards 统一实现；style 已做范围保护。
+    HomeArtistCard(artist = artist, style = style, index = index, onClick = onClick)
 }
 
 
