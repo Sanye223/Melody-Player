@@ -1,21 +1,22 @@
 <div align="center">
 
-# Melody Retro
+# Melody Player
 
 **ジャケットの色が、UI の色になる。**
 
-Android 向けのローカル音楽プレイヤーです。[RetroMusicPlayer](https://github.com/RetroMusicPlayer/RetroMusicPlayer)
+Android 向けのローカル優先の音楽プレイヤーです。[RetroMusicPlayer](https://github.com/RetroMusicPlayer/RetroMusicPlayer)
 のデザイン言語を Kotlin + Jetpack Compose で一から実装し直したもので、
 再生中の曲のジャケットからアクセントカラーを抜き出して画面全体に反映します。
-曲が変われば、UI の色も変わります。
+曲が変われば、UI の色も変わります。オンラインの歌詞・ジャケット検索を有効にした場合を除き、
+データはすべて端末内に留まります。
 
 ![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202024.10-4285F4?logo=jetpackcompose&logoColor=white)
 ![Media3](https://img.shields.io/badge/Media3-1.4.1-FF6F00)
-![Version](https://img.shields.io/badge/version-2.11.4--retro-1f6feb)
-[![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Retro?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Retro/releases/latest)
-![Tests](https://img.shields.io/badge/tests-119%20passed-2ea043)
+![Version](https://img.shields.io/badge/version-2.12.2-1f6feb)
+[![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
+![Tests](https://img.shields.io/badge/tests-141%20passed-2ea043)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 
 [简体中文](README.md) | [English](README.en.md) | **日本語**
@@ -42,11 +43,11 @@ Android 向けのローカル音楽プレイヤーです。[RetroMusicPlayer](ht
 
 | | |
 | --- | --- |
-| **何** | オフライン専用の音楽プレイヤー。土台は Material 3、見た目は RetroMusicPlayer リスペクト |
+| **何** | ローカル優先の音楽プレイヤー。土台は Material 3、見た目は RetroMusicPlayer リスペクト |
 | **なぜ** | 手持ちの音源、歌詞もジャケットもタグも入っていないことがざら。それを勝手に取りに行きます |
 | **どう** | `MediaStore` + Media3/ExoPlayer、UI は Compose。サーバーなし、アカウントなし |
 | **環境** | Kotlin 2.0.21 / `compileSdk 35` / `minSdk 24` |
-| **状態** | ユニットテスト 113 件グリーン（うち 6 件は実際に外部 API を叩きます） |
+| **状態** | ユニットテスト 141 件グリーン（実際に外部 API を叩くスモークテストを含む） |
 
 テレメトリはありません。ネットワーク設定を 2 つとも OFF にすれば、リクエストはゼロです。
 
@@ -79,11 +80,12 @@ Android 向けのローカル音楽プレイヤーです。[RetroMusicPlayer](ht
 | **ブラウズ** | 固定トップバー（スクロールするとタイトルが縮むだけで、消えはしない）＋右上に検索ボタン。押すとタイトル下に MD3 の塗りつぶし検索バーが開く。インクリメンタル検索、再生中ハイライト、アルバムのアダプティブグリッド、アーティストの円形リスト付き |
 | **再生** | 再生 / 一時停止 / 前へ / 次へ / シーク / シャッフル / 1 曲リピート / 全曲リピート |
 | **バックグラウンド** | `MediaSessionService` + ExoPlayer。通知とロック画面の操作、オーディオフォーカス、イヤホンを抜くと自動停止、画面 OFF でも再生継続 |
+| **スリープタイマー** | 設定またはプレイヤーから 15 / 30 / 60 分後、または再生中の曲の終了時に一時停止 |
 | **歌詞** | 同名 `.lrc` → ファイル内のタグ → QQ Music → LRCLIB の順。行ごとのバネ追従、タップでシーク、結果はディスクにキャッシュ |
 | **ジャケット** | 埋め込み優先。無ければタイトル / アルバム / アーティストで検索し、スコアリングして検証してから保存 |
 | **曲情報** | アーティスト名の下に 1 行：`FLAC • 24-bit • 1411 kb/s • 48 kHz`。ON/OFF 可 |
 | **見た目** | ジャケット由来のパレット、ライト / ダーク / システム追従、スマホは `NavigationBar`、タブレットは `NavigationRail` |
-| **設定** | 歌詞の文字サイズ 0.8〜1.5 倍（既定 1.2 倍）、行間 2〜24dp（既定 4dp、プレビュー付き）、曲情報の ON/OFF、ネットワーク 2 つの ON/OFF。すべて DataStore に永続化 |
+| **設定** | 歌詞の文字サイズ 0.8〜1.5 倍（既定 1.2 倍）、行間 2〜24dp（既定 4dp、プレビュー付き）、曲情報の ON/OFF、ネットワーク 2 つの ON/OFF、スリープタイマー。すべて DataStore に永続化 |
 
 ## パイプラインの話
 
@@ -139,8 +141,8 @@ flowchart LR
 **必要なもの：** JDK 17、Android SDK Platform 35、Build Tools 35.0.0。Android Studio は不要です。
 
 ```bash
-git clone https://github.com/Sanye223/Melody-Retro.git
-cd Melody-Retro
+git clone https://github.com/Sanye223/Melody-Player.git
+cd Melody-Player
 
 # Windows: JDK 17 と Android SDK を .buildtools/ に入れて、ライセンスに同意し、
 # local.properties まで書いてくれます。
@@ -156,13 +158,15 @@ cd MelodyRetro
 実機へ（初回起動時に音声の権限を許可してください）：
 
 ```bash
-adb install -r MelodyRetro/dist/Melody-Retro-2.11.4-release.apk
+adb install -r MelodyRetro/dist/Melody-Player-2.12.2-release.apk
 ```
 
 > 注意：release ビルドは**わざと debug キーストアで署名**しています。すぐ入れて触れるようにするためです。
 > 配布する前に、自分のキーストアへ差し替えてください。
+> 2.12 からは applicationId が `com.melody.player` です。旧 `com.melody.retro` 版とは別アプリ扱いで、
+> 旧版のデータは引き継がれません。
 
-テスト（113 件。うち 6 件は実際に外部 API を叩き、圏外なら `assumeTrue` でスキップします）：
+テスト（141 件。実際に外部 API を叩くスモークテストを含み、圏外なら `assumeTrue` でスキップします）：
 
 ```bash
 ./gradlew.bat testDebugUnitTest
@@ -177,7 +181,7 @@ adb install -r MelodyRetro/dist/Melody-Retro-2.11.4-release.apk
 │   │   ├── data/       # MediaStore 走査、ジャケット、歌詞、曲情報、DataStore
 │   │   ├── playback/   # MediaSessionService + PlayerManager
 │   │   └── ui/         # Compose。theme/RetroColors.kt がジャケットからの色抽出
-│   ├── app/src/test/   # ユニットテスト 113 件（実通信のスモークテスト込み）
+│   ├── app/src/test/   # ユニットテスト 141 件（実通信のスモークテスト込み）
 │   ├── tools/          # 実機検証スクリプト + サンプル音源
 │   └── dist/           # ビルド済み APK
 ├── tools/              # 環境構築 + 共有パッケージ作成スクリプト
@@ -213,7 +217,7 @@ adb install -r MelodyRetro/dist/Melody-Retro-2.11.4-release.apk
 ## 既知の制限
 
 - 再生しかできません。プレイリスト管理、イコライザ、タグ編集、ホーム画面ウィジェット、
-  スリープタイマーはありません。**仕様です。**
+  再生速度の変更、再生キューの編集はありません。**仕様です。**
 - オンライン機能は非公開の公開 API（QQ Music / iTunes / LRCLIB）に依存しています。
   **いつ壊れても不思議ではありません。** API キーがあるわけでもないので、壊れたら直すしかありません。
   エンドポイントと踏んだ罠は [`HANDOFF.md`](HANDOFF.md)（中国語）の 3〜4 章に全部書いてあります。
@@ -281,6 +285,6 @@ the Free Software Foundation, either version 3 of the License, or
 
 <div align="center">
 
-<sub><code>com.melody.retro</code> · versionCode 30 · 2.11.4-retro</sub>
+<sub><code>com.melody.player</code> · versionCode 35 · 2.12.2</sub>
 
 </div>

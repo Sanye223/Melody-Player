@@ -3,6 +3,7 @@ package com.melody.player.ui
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.melody.player.data.model.Track
+import com.melody.player.playback.SleepTimerMode
 import com.melody.player.playback.PlayerUiState
 
 /** 播放操作集合，供各屏幕调用，避免层层传递回调。 */
@@ -15,6 +16,7 @@ data class PlayerActions(
     val seekTo: (Long) -> Unit = {},
     val toggleShuffle: () -> Unit = {},
     val cycleRepeatMode: () -> Unit = {},
+    val setSleepTimer: (SleepTimerMode) -> Unit = {},
 )
 
 val LocalPlayerActions = staticCompositionLocalOf { PlayerActions() }

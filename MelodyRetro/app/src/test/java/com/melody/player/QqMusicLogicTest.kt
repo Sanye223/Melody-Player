@@ -31,6 +31,21 @@ class QqMusicLogicTest {
 
     private val noLyricJson = """{"retcode":1101,"code":1101,"subcode":1101}"""
 
+    /** smartbox 联想搜索的真实返回结构精简版（只有 mid / 歌名 / 歌手）。 */
+    private val suggestJson = """
+        {"code":0,"subcode":0,"data":{"song":{"count":2,"itemlist":[
+          {"docid":"449205","id":"449205","mid":"003aAYrm3GE0Ac","name":"稻香","singer":"周杰伦"},
+          {"docid":"57371","id":"57371","mid":"000CTiz73EZBjB","name":"稻香 (Live)","singer":"周杰伦"}
+        ]}}}
+    """.trimIndent()
+
+    /** 单曲详情的真实返回结构精简版（补专辑、albummid 与时长）。 */
+    private val detailJson = """
+        {"code":0,"data":[{"mid":"003aAYrm3GE0Ac","name":"稻香","interval":223,
+          "album":{"id":36062,"mid":"002Neh8l0uciQZ","name":"魔杰座"},
+          "singer":[{"name":"周杰伦"}]}]}
+    """.trimIndent()
+
     @Test
     fun `解析搜索结果`() {
         val songs = QqMusicClient.parseSearch(searchJson)
@@ -146,5 +161,42 @@ class QqMusicLogicTest {
         val near = QqSong("y", "倒带", "蔡依林", null, 265)
         val ordered = QqMusicClient.pickCandidates(listOf(far, near), "倒带", "蔡依林", 264)
         assertEquals(listOf("y", "x"), ordered.map { it.mid })
+    }
+
+    @Test
+    fun `解析联想搜索并保留歌词候选`() {
+        val songs = QqMusicClient.parseSuggest(suggestJson)
+        assertEquals(2, songs.size)
+        assertEquals("003aAYrm3GE0Ac", songs[0].mid)
+        assertEquals("稻香", songs[0].name)
+        assertEquals("周杰伦", songs[0].singers)
+        assertNull(songs[0].album)
+        assertEquals("", songs[0].albumMid)
+        assertEquals(0, songs[0].intervalSec)
+
+        // 联想接口没有时长，仍应按歌名+歌手匹配到正版，并拿到歌词要用的 mid
+        assertEquals("003aAYrm3GE0Ac", QqMusicClient.pickBest(songs, "稻香", "周杰伦", 0)?.mid)
+    }
+
+    @Test
+    fun `解析单曲详情补全专辑与时长`() {
+        val song = QqMusicClient.parseSongDetail(detailJson)
+        assertEquals("003aAYrm3GE0Ac", song?.mid)
+        assertEquals("稻香", song?.name)
+        assertEquals("周杰伦", song?.singers)
+        assertEquals("魔杰座", song?.album)
+        assertEquals("002Neh8l0uciQZ", song?.albumMid)
+        assertEquals(223, song?.intervalSec)
+
+        assertNull(QqMusicClient.parseSongDetail("""{"code":-1}"""))
+        assertNull(QqMusicClient.parseSongDetail("not json"))
+    }
+
+    @Test
+    fun `联想搜索异常码抛出可读异常`() {
+        val error = runCatching { QqMusicClient.parseSuggest("""{"code":-1}""") }.exceptionOrNull()
+        assertTrue(error is LyricsException)
+        assertTrue(error!!.message!!.contains("QQ音乐搜索返回异常"))
+        assertTrue(QqMusicClient.parseSuggest("""{"code":0,"data":{"song":{"itemlist":[]}}}""").isEmpty())
     }
 }

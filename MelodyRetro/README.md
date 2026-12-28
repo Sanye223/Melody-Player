@@ -1,14 +1,14 @@
-# Melody Retro — RetroMusicPlayer 风格的本地音乐播放器
+# Melody Player — RetroMusicPlayer 风格的本地音乐播放器
 
 一个纯本地播放的 Android 音乐播放器。业务逻辑（扫描、播放、歌词、在线封面）就是标准做法，
 **视觉层完全按 [RetroMusicPlayer](https://github.com/RetroMusicPlayer/RetroMusicPlayer) 的设计语言重做**：
 配色由当前歌曲封面决定、整屏竖向渐变、通栏迷你播放器、紧凑网格。
 
-- 包名 `com.melody.retro`，应用名「Melody Retro」，版本 **2.11.4-retro**，目录 `MelodyRetro/`
+- 包名 `com.melody.player`，应用名「Melody Player」，版本 **2.12.2**，目录 `MelodyRetro/`
 - 最低支持 **Android 7.0（API 24）**，目标 **Android 15（API 35）**
-- 这是项目当前**唯一**的版本。早期基于 Material Design 3 动态取色的「旋律」（`com.melody.player`）
-  已于 2026-10-27 彻底移除（代码、git 历史、本机备份、手机安装包全部清除），
-  它独有的测试与 `tools/` 在删除前已迁移到本项目
+- 这是项目当前**唯一**的版本。早期基于 Material Design 3 动态取色的「旋律」曾使用
+  `com.melody.player`，1.6.2 版已移除；2.12 起 **Melody Player** 重新使用这个 applicationId。
+  从旧 `com.melody.retro` 版升级时，系统会视为另一个独立应用，收藏、历史与设置不会自动迁移
 
 ---
 
@@ -19,7 +19,7 @@
 
 ### 0.1 与 Material Design 3 原版的差异
 
-| 位置 | MD3 原版 | Melody Retro |
+| 位置 | MD3 原版 | Melody Player |
 | --- | --- | --- |
 | 配色 | MD3 动态取色（系统壁纸）固定一套 | **跟随当前歌曲封面取色**，换歌即换色 |
 | 正在播放背景 | 纯 `surface` 平铺 | 封面主色 → `surface` 的整屏竖向渐变，切歌 560ms 过渡 |
@@ -75,7 +75,7 @@ Kotlin + Jetpack Compose 重新实现（原项目是 `compileSdk 36` + KSP/Realm
 ### 0.4 已知边界
 
 - 只移植了 **视觉与交互风格**，没有搬 RetroMusicPlayer 的代码与功能（播放列表管理、均衡器、
-  标签编辑、桌面小部件、睡眠定时等都没有）。
+  标签编辑、桌面小部件、倍速播放、播放队列编辑等都没有）。
 - 原仓库本身是 `compileSdk 36` + KSP/Realm + 需要 `public.properties` 里的 Google Play
   授权 key 才能构建，本次没有构建它，只作为设计参考。
 
@@ -99,6 +99,7 @@ Kotlin + Jetpack Compose 重新实现（原项目是 `compileSdk 36` + KSP/Realm
 | 歌词设置 | 字号 0.8~1.5×、行间距 2~24dp 可调，带实时预览；高亮色跟随播放控件主色；**焦点行停在视口 24%，其余行缩小、渐隐并虚化**（只改绘制矩阵） |
 | 界面 | **封面取色**（换歌即换色，见第 0 章）、浅色 / 深色 / 跟随系统、手机底部 `NavigationBar`、平板 / 横屏 `NavigationRail` |
 | 后台播放 | `MediaSessionService` + ExoPlayer，通知栏 / 锁屏媒体控制、音频焦点、拔耳机自动暂停 |
+| 睡眠定时 | 设置页或播放页选择 15 / 30 / 60 分钟后暂停，或播完当前歌曲自动暂停 |
 
 ## 2. 技术栈
 
@@ -191,16 +192,20 @@ QQ 音乐搜索 → 选歌 → 取歌词（标准 LRC）
 
 #### 主源：QQ 音乐
 
-用 QQ 音乐网页版自己的两个公开 CGI（**无需登录、无需 API Key**），
+用 QQ 音乐网页版自己的几个公开 CGI（**无需登录、无需 API Key**），
 必须带 `Referer: https://y.qq.com/`，实现见 `data/lyrics/QqMusicClient.kt`：
 
 > **取词会试多个候选**（最多 4 个），拿到带时间轴的那份才停。搜索结果里经常是翻唱或山寨条目排在前面，
 > 它们的歌词往往没有时间轴 —— 只取第一个候选的话，歌词就会「有字但不滚动」。
 
 ```
-# 1) 搜索：标题 + 艺术家
-GET https://c.y.qq.com/soso/fcgi-bin/search_for_qq_cp?w=<稻香 周杰伦>&format=json&n=10&p=1&g_tk=5381
-→ data.song.list[]: { songmid, songname, singer[].name, albumname, interval }
+# 1) 搜索：标题 + 艺术家（联想接口，最多 4 首，不含专辑与时长）
+GET https://c.y.qq.com/splcloud/fcgi-bin/smartbox_new.fcg?key=<稻香 周杰伦>&format=json&g_tk=5381
+→ data.song.itemlist[]: { mid, name, singer }
+
+# 1.5) 需要专辑 / 封面时补单曲详情
+GET https://c.y.qq.com/v8/fcg-bin/fcg_play_single_song.fcg?songmid=<mid>&platform=yqq&format=json
+→ data[0]: { mid, name, interval, album: { mid, name }, singer: [{ name }] }
 
 # 2) 取歌词：songmid 来自上一步
 GET https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg?songmid=<mid>&format=json&nobase64=1&g_tk=5381
@@ -209,16 +214,24 @@ GET https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg?songmid=<mid>&form
 
 要点：
 
+- **旧搜索接口已失效**：`search_for_qq_cp` / `client_search_cp` 会返回 HTTP 500，`musicu.fcg` 的新搜索
+  按 IP 风控只回空列表；现在用 `smartbox_new` 联想搜索，旧接口只保留为联想接口失败时的兜底。
+- 歌词链路只需要 `songmid`，调用 `search(withDetails = false)` 省掉详情请求；在线封面链路默认补详情拿
+  `albummid` 与专辑名。补详情失败时保留基础信息，封面会自然退到 iTunes。
 - `nobase64=1` 才会返回明文 LRC；万一仍拿到 base64，客户端会自动解码后再解析。
 - QQ 部分接口会把 `:` 转义成 `&#58;`（变成 `[00&#58;30.94]`），客户端统一还原数字/命名实体，
   否则时间轴会全部解析失败 —— 这是这类接口最常见的坑。
 - `retcode != 0`（如 `1101`）表示库里没有这首歌的歌词，按「无歌词」处理而不是报错。
 - `interval` 是秒级时长，用于在多个同名版本（原版 / Demo / Live）里挑最接近本地文件时长的那首。
+- **带括号说明的标题要先清洗再搜**：`再见深海 (微亮的瞬间) (cover: 唐汉霄)` 原样搜是 0 条。`data/QueryText.kt`
+  统一生成「原样 → 去掉括号说明 → 去 feat. / 横线尾巴」候选，歌词、封面两条链路最多各试 4 个关键词，原样有结果时优先用原样。
 
 #### 备用源：LRCLIB
 
 QQ 音乐没有结果时回退 [LRCLIB](https://lrclib.net)（开放公共歌词库），
 主要补海外曲目；若它也不可用只影响兜底，不影响主流程。
+请求只带 `track_name` 与 `artist_name`，**不要传 `album_name`**：翻唱碟的专辑名常与 LRCLIB 记录不一致，
+带上会把原本能命中的结果过滤成 0。查询词同样走 `QueryText` 的标题/艺术家候选逐个尝试。
 
 #### 匹配策略（两个源一致）
 
@@ -388,7 +401,7 @@ MediaStore 给这类文件的 `album_id` 往往是 0 或 -1，若直接用它缓
 负数 id 用 `== 0L`（而不是 `<= 0L`）判空，所有读取入口（`ArtworkStore`、`OnlineArtworkStore`、
 `AlbumArt` 的补全触发）都已同步。
 
-**升级后旧负缓存自动失效**：`index.json` 的 `version` 升到 2，读到旧版本直接丢弃 `misses`，
+**升级后旧负缓存自动失效**：`index.json` 的 `version` 升到 4，读到旧版本直接丢弃 `misses`，
 否则之前那次"没搜到"会让这首歌在 7 天内都不再尝试。
 
 ## 6. 显示与歌词设置
@@ -535,6 +548,7 @@ app/src/main/java/com/melody/player/          # namespace 仍是 com.melody.play
 │   ├── TrackInfo.kt             # 格式/位深/码率/采样率解析（MediaExtractor + 文件头）+ LRU
 │   ├── ArtworkProvider.kt       # content://<pkg>.artwork/album/<id> 供 Coil 与通知使用
 │   ├── LyricRepository.kt       # 歌词加载：本地 .lrc → 在线 → 空；LRC 解析 + 磁盘缓存
+│   ├── QueryText.kt             # 搜索词清洗：去括号说明、拆合唱歌手、生成精简候选
 │   ├── SettingsRepository.kt    # DataStore：主题 / 排序 / 歌曲信息 / 歌词字号与间距
 │   ├── lyrics/
 │   │   ├── QqMusicClient.kt     # QQ 音乐搜索 + 歌词（主源）
@@ -547,27 +561,36 @@ app/src/main/java/com/melody/player/          # namespace 仍是 com.melody.play
 │   └── model/Models.kt          # Track / Album / Artist / Lyrics
 ├── playback/
 │   ├── PlaybackService.kt       # MediaSessionService（媒体通知、音频焦点、后台播放）
-│   └── PlayerManager.kt         # MediaController 封装，暴露 StateFlow<PlayerUiState>
+│   ├── PlayerManager.kt         # MediaController 封装，暴露 StateFlow<PlayerUiState>
+│   └── SleepTimer.kt            # 睡眠定时纯逻辑：倒计时 / 播完当前曲停止 / 到点触发
 ├── ui/
 │   ├── AppRoot.kt               # 自适应 Scaffold + NavigationBar/Rail + NavHost + 权限
 │   ├── Common.kt                # 通用小部件与占位图
 │   ├── LocalPlayer.kt           # 播放器 CompositionLocal
 │   ├── LibraryViewModel.kt      # 媒体库状态
 │   ├── LyricsViewModel.kt       # 歌词加载状态（加载中 / 结果 / 来源 / 重试）
-│   ├── components/              # AlbumArt、MiniPlayer、SongRow、空态/错误态
+│   ├── components/              # AlbumArt、MiniPlayer、SongRow、睡眠定时对话框、空态/错误态
 │   ├── screens/                 # 歌曲、专辑、艺术家、详情、正在播放、设置
 │   └── theme/
 │       ├── Theme.kt             # MD3 配色（取色失败时的兜底）+ 系统栏图标
 │       └── RetroColors.kt       # ★ 封面取色：accent / 渐变 / 迷你播放器底色
 └── util/                        # AudioPermission、Format（时长格式化）
 
-app/src/test/java/com/melody/player/          # 共 113 项，见第 9 节
-├── LyricsLogicTest.kt           # LRC 解析 / 定位 / 在线候选排序（8 项，纯逻辑）
-├── QqMusicLogicTest.kt          # QQ 接口 JSON / 实体还原 / 异常码 / 选歌（8 项）
+app/src/test/java/com/melody/player/          # 共 141 项，见第 9 节
+├── LyricsLogicTest.kt           # LRC 解析 / 定位 / 在线候选排序（12 项）
+├── QqMusicLogicTest.kt          # QQ 联想搜索 / 单曲详情 JSON / 实体还原 / 选歌（14 项）
+├── QueryTextTest.kt             # 搜索词清洗与精简候选（7 项）
+├── EmbeddedLyricsTest.kt        # 内嵌歌词标签解析（13 项）
+├── LyricFocusMotionTest.kt      # 歌词弹簧动效参数（13 项）
+├── LyricDefaultsMigrationTest.kt# 歌词默认值迁移边界（6 项）
+├── PlaybackGestureTest.kt       # 进度条换算 / 抽屉手势 / 收放规则（20 项）
 ├── OnlineArtworkLogicTest.kt    # 打分 / 归一化 / 文件名解析 / iTunes / 图片校验（22 项）
 ├── TrackInfoTest.kt             # 位深解析（FLAC/WAV/AIFF）、码率估算（13 项）
+├── ForYouSectionsTest.kt        # For you 首页聚合排序（3 项）
+├── SleepTimerTest.kt            # 睡眠定时模式 / 倒计时 / 曲末停止（9 项）
 ├── LrclibLiveTest.kt            # 真实联网：QQ 搜索→取词→解析→定位，LRCLIB 兜底（2 项）
-└── OnlineArtworkLiveTest.kt     # 真实联网：搜索→打分→下载→校验（4 项）
+├── OnlineArtworkLiveTest.kt     # 真实联网：搜索→打分→下载→校验（4 项）
+└── ReportedSongLiveTest.kt      # 真实联网：用户反馈歌曲的歌词 / 封面回归（3 项）
 
 tools/
 ├── verify_online_lyrics.sh      # 一键在真机上验证在线歌词（装机 + 授权 + 推音频）
@@ -593,30 +616,25 @@ tools/
 
 ### 9.1 已完成的自动化验证
 
-全部用例：**113 项通过 / 0 失败 / 0 跳过**。
+全部用例：**141 项通过 / 0 失败 / 0 跳过**（含真实联网冒烟；断网时联网用例会自动跳过）。
 
 | 项目 | 命令 | 结果 |
 | --- | --- | --- |
-| LRC 解析 / offset / 多时间标签 / 定位 / 候选排序 | `./gradlew testDebugUnitTest` | 8 项通过 |
-| QQ 音乐接口解析（搜索 JSON、`&#58;` 实体还原、无歌词、异常码、选歌） | 同上（`QqMusicLogicTest`） | 8 项通过 |
-| 真实 QQ 音乐链路（搜索 → 选歌 → 取词 → 解析 → 定位） | 同上（`LrclibLiveTest`） | 通过：10 条候选 → `稻香 - 周杰伦` → 48 行 → 35s 定位到第 6 行 |
-| 真实 LRCLIB 兜底链路 | 同上 | 通过：52 行 |
+| 歌词解析 / offset / 多时间标签 / 定位 / 候选排序 | `gradlew testDebugUnitTest`（`LyricsLogicTest`） | 12 项通过 |
+| 标题与艺术家搜索词清洗、括号说明剥离 | 同上（`QueryTextTest`） | 7 项通过 |
+| QQ 音乐联想搜索 + 单曲详情解析（`&#58;` 还原、无歌词、异常码、选歌） | 同上（`QqMusicLogicTest`） | 14 项通过 |
+| 内嵌歌词（FLAC Vorbis / ID3v2 USLT、UTF-8/UTF-16、截断容错） | 同上（`EmbeddedLyricsTest`） | 13 项通过 |
 | 封面匹配打分 / 归一化 / 文件名解析 / iTunes 解析 / 图片校验 | 同上（`OnlineArtworkLogicTest`） | 22 项通过 |
-| 真实封面链路（搜索 → 打分 → 下载 → 图片校验） | 同上（`OnlineArtworkLiveTest`） | 4 项通过：`魔杰座 - 周杰伦` score=100，78888 B；无标签 case 命中 `看我72变` 87392 B |
+| 播放手势、进度条换算、抽屉收放 | 同上（`PlaybackGestureTest`） | 20 项通过 |
+| 睡眠定时（倒计时、播完当前曲停止与边界） | 同上（`SleepTimerTest`） | 9 项通过 |
+| For you 首页聚合排序 | 同上（`ForYouSectionsTest`） | 3 项通过 |
 | 位深解析（FLAC/WAV/AIFF）/ 码率估算 / 格式化 | 同上（`TrackInfoTest`） | 13 项通过 |
+| 真实 QQ / LRCLIB / 封面 / 用户反馈歌曲回归 | 同上（`LrclibLiveTest`、`OnlineArtworkLiveTest`、`ReportedSongLiveTest`） | 9 项通过 |
 
-`LrclibLiveTest` 走的是**生产代码**（真实 HTTP → `pickBest` → `LyricRepository.parseLrc`），
-只是把运行环境从 Android 换成了 JVM，因此能验证除「Compose 渲染」之外的全部链路。实测日志：
-
-```
-[live][QQ] 搜索返回 10 条候选
-[live][QQ]   稻香 - 周杰伦 / 魔杰座 / 223s
-[live][QQ]   稻香 (Demo) - 周杰伦 / null / 244s
-[live][QQ] 选中: mid=003aAYrm3GE0Ac 稻香 - 周杰伦
-[live][QQ] 解析出 48 行，首行 0ms: 稻香 - 周杰伦 (Jay Chou)
-[live][QQ] 35s 定位到第 6 行: 跌倒了就不敢继续往前走
-[live][LRCLIB] 选中 id=34495816 稻香 - 周杰伦 (223s)，解析出 52 行
-```
+`LrclibLiveTest` / `ReportedSongLiveTest` 走的是**生产代码**（真实 HTTP → 候选排序 → 取词 →
+`LyricRepository.parseLrc`），只是把运行环境从 Android 换成了 JVM，因此能验证除「Compose 渲染」
+之外的全部链路。第三方接口会变，联网用例只断言可用的统一契约（能搜到、能解析出带轴的歌词），
+不固定候选条数与行数。
 
 ### 9.2 在真机上验证（推荐）
 

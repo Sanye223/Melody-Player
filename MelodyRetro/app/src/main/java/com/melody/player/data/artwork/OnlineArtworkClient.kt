@@ -2,6 +2,8 @@ package com.melody.player.data.artwork
 
 import android.util.Log
 import com.melody.player.data.GuessedMeta
+import com.melody.player.data.QueryText
+import com.melody.player.data.lyrics.LyricsException
 import com.melody.player.data.lyrics.QqMusicClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -74,6 +76,9 @@ object OnlineArtworkClient {
     private const val QQ_COVER = "https://y.gtimg.cn/music/photo_new/T002R500x500M000"
     private const val ITUNES_SEARCH = "https://itunes.apple.com/search"
 
+    /** 一次封面检索最多尝试几个关键词变体，避免网络慢时把补全队列拖住。 */
+    private const val MAX_QQ_KEYWORD_TRIES = 4
+
     private const val CONNECT_TIMEOUT_MS = 4_000
     private const val READ_TIMEOUT_MS = 6_000
 
@@ -138,35 +143,55 @@ object OnlineArtworkClient {
     private data class SearchOutcome(val hits: List<CoverHit>, val failed: Boolean)
 
     private suspend fun searchQq(meta: AlbumMeta): SearchOutcome = runCatching {
-        val best = meta.keys.firstOrNull()
-        val keyword = buildString {
-            append(best?.first?.takeIf { it.isNotBlank() } ?: meta.album)
-            val artist = best?.second.orEmpty()
-            if (artist.isNotBlank()) {
-                append(' ')
-                append(artist)
+        // 标签里的歌名常带 (Live)/(cover: xxx) 等括号说明，原样搜不到；
+        // 因此每个 (歌名, 艺术家) 生成「原样 → 去括号」等候选，搜到符合打分门槛的就停。
+        val keywords = LinkedHashSet<String>()
+        for ((title, artist) in meta.keys.take(2)) {
+            for ((t, a) in QueryText.pairs(title, artist, meta.album).take(2)) {
+                QueryText.keyword(t, a).takeIf { it.isNotBlank() }?.let { keywords += it }
             }
-        }.trim()
-        if (keyword.isBlank()) return@runCatching emptyList()
+        }
+        // 歌名搜不到时再退到专辑名（专辑检索有时比歌名更宽松）。
+        if (meta.album.isNotBlank()) {
+            for ((t, a) in QueryText.pairs(meta.album, meta.artist).take(2)) {
+                QueryText.keyword(t, a).takeIf { it.isNotBlank() }?.let { keywords += it }
+            }
+        }
+        val attempts = keywords.take(MAX_QQ_KEYWORD_TRIES)
+        if (attempts.isEmpty()) return@runCatching emptyList<CoverHit>()
 
-        QqMusicClient.search(keyword, limit = 10).mapNotNull { song ->
-            val albumMid = song.albumMid
-            if (albumMid.isBlank()) return@mapNotNull null
-            val albumName = song.album.orEmpty()
-            val score = meta.scoreAgainst(
-                gotAlbum = albumName,
-                gotArtist = song.singers,
-                gotTitle = song.name,
-            )
-            if (score < WEAK_THRESHOLD) return@mapNotNull null
-            CoverHit(
-                url = QQ_COVER + albumMid + ".jpg",
-                albumName = albumName,
-                artistName = song.singers,
-                source = "QQ音乐",
-                score = score,
-            )
-        }.distinctBy { it.url }
+        var lastError: LyricsException? = null
+        for (keyword in attempts) {
+            val songs = try {
+                QqMusicClient.search(keyword, limit = 10)
+            } catch (exception: LyricsException) {
+                lastError = exception
+                // 网络本身不通时换关键词只会多等几次超时，直接交给外层记为失败。
+                if (exception.isNetwork) throw exception
+                continue
+            }
+            val hits = songs.mapNotNull { song ->
+                val albumMid = song.albumMid
+                if (albumMid.isBlank()) return@mapNotNull null
+                val albumName = song.album.orEmpty()
+                val score = meta.scoreAgainst(
+                    gotAlbum = albumName,
+                    gotArtist = song.singers,
+                    gotTitle = song.name,
+                )
+                if (score < WEAK_THRESHOLD) return@mapNotNull null
+                CoverHit(
+                    url = QQ_COVER + albumMid + ".jpg",
+                    albumName = albumName,
+                    artistName = song.singers,
+                    source = "QQ音乐",
+                    score = score,
+                )
+            }.distinctBy { it.url }
+            if (hits.isNotEmpty()) return@runCatching hits
+        }
+        if (lastError != null) throw lastError
+        emptyList<CoverHit>()
     }.fold(
         onSuccess = { SearchOutcome(it, failed = false) },
         onFailure = {

@@ -154,15 +154,14 @@ object LyricRepository {
     }
 
     private suspend fun tryQq(query: LyricsQuery): Attempt {
-        val keyword = buildString {
-            append(query.title)
-            if (query.artist.isNotBlank() && !query.artist.contains("未知")) {
-                append(' ')
-                append(query.artist)
-            }
-        }
         return try {
-            val songs = QqMusicClient.search(keyword)
+            // 歌词只需要 songmid；标题带 (Live)/(cover: xxx) 等括号说明时，会自动换成精简关键词再搜。
+            val songs = QqMusicClient.searchByMeta(
+                title = query.title,
+                artist = query.artist,
+                album = query.album.orEmpty(),
+                withDetails = false,
+            )
             if (songs.isEmpty()) {
                 return Attempt.NotFound("QQ音乐没有搜到「${query.title}」")
             }
@@ -237,14 +236,15 @@ object LyricRepository {
         if (networkFailed) {
             return LyricsResult(null, LyricsSource.NONE, message = "网络请求失败，请检查网络后重试")
         }
+        // 两个源各说一句，失败时用户/开发者才能看出是“没搜到”还是接口/网络出错。
         val detail = listOfNotNull(
-            (qq as? Attempt.NotFound)?.message,
-            (qq as? Attempt.Failed)?.message,
-        ).firstOrNull()
+            (qq as? Attempt.NotFound)?.message ?: (qq as? Attempt.Failed)?.message,
+            (lrclib as? Attempt.NotFound)?.message ?: (lrclib as? Attempt.Failed)?.message,
+        ).joinToString("；")
         return LyricsResult(
             lyrics = null,
             source = LyricsSource.NONE,
-            message = detail ?: "没有找到这首歌的歌词",
+            message = detail.ifBlank { "没有找到这首歌的歌词" },
         )
     }
 

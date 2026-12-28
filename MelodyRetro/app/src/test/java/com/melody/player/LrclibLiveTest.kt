@@ -23,7 +23,9 @@ class LrclibLiveTest {
 
     @Test
     fun `从QQ音乐搜索并解析出同步歌词`() = runBlocking {
-        val songs = runCatching { QqMusicClient.search("$title $artist") }.getOrElse { emptyList() }
+        val songs = runCatching {
+            QqMusicClient.search("$title $artist", withDetails = false)
+        }.getOrElse { emptyList() }
         assumeTrue("QQ音乐接口不可达，跳过联网测试", songs.isNotEmpty())
 
         println("[live][QQ] 搜索返回 ${songs.size} 条候选")

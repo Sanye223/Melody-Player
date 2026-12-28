@@ -3,6 +3,7 @@ package com.melody.player.playback
 import android.content.ComponentName
 import android.content.Context
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -53,6 +54,7 @@ data class PlayerUiState(
     val hasPrevious: Boolean = false,
     val hasNext: Boolean = false,
     val queueSize: Int = 0,
+    val sleepTimer: SleepTimerState = SleepTimerState(),
 )
 
 fun Track.toMediaItem(): MediaItem = MediaItem.Builder()
@@ -92,6 +94,7 @@ object PlayerManager {
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null
     private var ticker: Job? = null
+    private val sleepTimer = SleepTimerController()
 
     private val pendingActions = ArrayDeque<(MediaController) -> Unit>()
 
@@ -142,22 +145,73 @@ object PlayerManager {
         override fun onEvents(player: Player, events: Player.Events) {
             sync(player)
         }
+
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
+                finishSleepTimerAtTrackEnd()
+            }
+        }
     }
 
     private fun startTicker() {
         if (ticker?.isActive == true) return
         ticker = scope.launch {
             while (isActive) {
+                val expired = sleepTimer.tick(SystemClock.elapsedRealtime())
                 controller?.let { c ->
+                    if (expired) c.pause()
+                    maybeFinishSleepTimerAtTrackEnd(c)
                     _state.update {
                         it.copy(
                             positionMs = c.currentPosition.coerceAtLeast(0L),
                             isPlaying = c.isPlaying,
                             durationMs = if (c.duration > 0) c.duration else it.durationMs,
+                            sleepTimer = sleepTimer.state,
                         )
                     }
                 }
                 delay(250L)
+            }
+        }
+    }
+
+    /**
+     * 「播完当前歌曲」的兜底判断：播放服务通过 pauseAtEndOfMediaItems 在曲末暂停，
+     * 正常情况下会收到 END_OF_MEDIA_ITEM 原因的回调；若该原因在跨进程事件里丢了，
+     * 这里根据「已暂停 + 位置到末尾」收尾。
+     */
+    private fun maybeFinishSleepTimerAtTrackEnd(player: MediaController) {
+        if (sleepTimer.state.mode != SleepTimerMode.END_OF_TRACK) return
+        if (player.isPlaying) return
+        val duration = player.duration.takeIf { it > 0L } ?: _state.value.durationMs
+        if (duration > 0L && player.currentPosition >= duration - 400L) {
+            finishSleepTimerAtTrackEnd()
+        }
+    }
+
+    private fun finishSleepTimerAtTrackEnd() {
+        if (!sleepTimer.onTrackFinished()) return
+        _state.update { it.copy(sleepTimer = sleepTimer.state) }
+        notifyPauseAtEnd(enabled = false)
+    }
+
+    /**
+     * 设置睡眠定时。固定时长由 [PlayerManager] 自己的计时器负责；
+     * 「播完当前歌曲」需要让服务端的 ExoPlayer 在曲末停住，所以通过会话自定义命令下发。
+     */
+    fun setSleepTimer(mode: SleepTimerMode) {
+        sleepTimer.select(mode, SystemClock.elapsedRealtime())
+        _state.update { it.copy(sleepTimer = sleepTimer.state) }
+        notifyPauseAtEnd(enabled = mode == SleepTimerMode.END_OF_TRACK)
+    }
+
+    private fun notifyPauseAtEnd(enabled: Boolean) {
+        withController { c ->
+            runCatching {
+                c.sendCustomCommand(
+                    PlaybackService.PAUSE_AT_END_COMMAND,
+                    Bundle().apply { putBoolean(PlaybackService.EXTRA_PAUSE_AT_END, enabled) },
+                )
             }
         }
     }

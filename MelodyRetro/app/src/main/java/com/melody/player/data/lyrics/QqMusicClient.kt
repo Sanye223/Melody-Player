@@ -1,6 +1,7 @@
 package com.melody.player.data.lyrics
 
 import android.util.Base64
+import com.melody.player.data.QueryText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -19,24 +20,31 @@ data class QqSong(
 )
 
 /**
- * QQ 音乐歌词来源。
+ * QQ 音乐歌词来源（均为 QQ 音乐网页版使用的公开 CGI，无需登录、无需密钥）。
  *
- * 两个接口（均为 QQ 音乐网页版自己使用的公开 CGI，无需登录、无需密钥）：
+ * 搜索在 2026-12 之后失效过两次：旧版 `search_for_qq_cp` / `client_search_cp` 返回 HTTP 500，
+ * 新版 `musicu.fcg` 的搜索按 IP 风控、只返回空列表。当前主链路是：
  *
- * 1. 搜索：`GET /soso/fcgi-bin/search_for_qq_cp?w=<关键词>&format=json&n=10&p=1&g_tk=5381`
- *    → `data.song.list[]`，含 `songmid` / `songname` / `singer[].name` / `albumname` / `interval`
- * 2. 歌词：`GET /lyric/fcgi-bin/fcg_query_lyric_new.fcg?songmid=<mid>&format=json&nobase64=1&g_tk=5381`
- *    → `lyric` 字段即标准 LRC 文本；`retcode != 0` 表示无歌词
+ * 1. 联想搜索：`GET /splcloud/fcgi-bin/smartbox_new.fcg?key=<关键词>&format=json&g_tk=5381`
+ *    → `data.song.itemlist[]`，含 `mid` / `name` / `singer`（最多 4 首；不含专辑与时长）。
+ * 2. 单曲详情：`GET /v8/fcg-bin/fcg_play_single_song.fcg?songmid=<mid>&platform=yqq&format=json`
+ *    → `data[0]`，补全 `album.mid`（封面）、`album.name`、`interval`、`singer[]`。
+ * 3. 歌词：`GET /lyric/fcgi-bin/fcg_query_lyric_new.fcg?songmid=<mid>&format=json&nobase64=1&g_tk=5381`
+ *    → `lyric` 字段即标准 LRC 文本；`retcode != 0` 表示无歌词。
  *
- * 两个接口都要求带 `Referer: https://y.qq.com/`，否则会被拒绝。
+ * 旧版全量搜索仍留作联想接口失败时的兜底。歌词只需要 songmid，因此走 `withDetails = false`
+ * 省掉详情请求；封面需要 albummid，默认补详情。补详情失败时保留基础信息，封面会退到 iTunes。
  *
- * 注意：这不是 QQ 音乐官方开放平台接口，字段与可用性可能变化；
- * 因此上层做了降级（回退 LRCLIB）与可读的失败提示。
+ * 这些都不是 QQ 音乐官方开放平台接口，字段与可用性可能变化；
+ * 上层仍会降级到 LRCLIB，并在全部失败时给出可读提示。
  */
 object QqMusicClient {
 
-    private const val SEARCH_URL = "https://c.y.qq.com/soso/fcgi-bin/search_for_qq_cp"
+    private const val SEARCH_URL = "https://c.y.qq.com/splcloud/fcgi-bin/smartbox_new.fcg"
+    private const val LEGACY_SEARCH_URL = "https://c.y.qq.com/soso/fcgi-bin/search_for_qq_cp"
+    private const val SONG_DETAIL_URL = "https://c.y.qq.com/v8/fcg-bin/fcg_play_single_song.fcg"
     private const val LYRIC_URL = "https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg"
+    private const val MAX_KEYWORD_TRIES = 4
 
     private val headers = mapOf(
         "Referer" to "https://y.qq.com/",
@@ -45,17 +53,107 @@ object QqMusicClient {
 
     val label: String = "QQ音乐"
 
-    suspend fun search(keyword: String, limit: Int = 10): List<QqSong> =
-        withContext(Dispatchers.IO) {
-            if (keyword.isBlank()) return@withContext emptyList()
-            val url = buildString {
-                append(SEARCH_URL)
-                append("?w=").append(encode(keyword))
-                append("&format=json&n=").append(limit)
-                append("&p=1&g_tk=5381&t=0&cr=1&new_json=1")
-            }
-            parseSearch(LyricsHttp.get(url, headers))
+    /**
+     * 搜索歌曲。
+     *
+     * @param withDetails 是否补全专辑名 / albummid / 时长。歌词只按 songmid 取词，可传 false 省请求；
+     *        在线封面需要 albummid，保持默认 true。
+     */
+    suspend fun search(
+        keyword: String,
+        limit: Int = 10,
+        withDetails: Boolean = true,
+    ): List<QqSong> = withContext(Dispatchers.IO) {
+        if (keyword.isBlank()) return@withContext emptyList()
+
+        // 1) 联想搜索：目前唯一稳定可用的 QQ 音乐搜索入口。
+        val suggestions = try {
+            parseSuggest(LyricsHttp.get(searchSuggestUrl(keyword), headers))
+        } catch (_: LyricsException) {
+            null
         }
+        // 联想接口正常返回（哪怕 0 条）就以它为准；只有接口本身不可用时才碰旧接口，
+        // 否则每个“0 结果”的关键词都会再撞一次已经 500 的旧地址。
+        if (suggestions != null) {
+            val songs = suggestions.take(limit)
+            return@withContext if (withDetails) songs.map(::enrich) else songs
+        }
+
+        // 2) 联想接口本身不可用时，再试一次旧的全量搜索接口。
+        val url = buildString {
+            append(LEGACY_SEARCH_URL)
+            append("?w=").append(encode(keyword))
+            append("&format=json&n=").append(limit)
+            append("&p=1&g_tk=5381&t=0&cr=1&new_json=1")
+        }
+        val songs = parseSearch(LyricsHttp.get(url, headers))
+        if (withDetails) songs.map(::enrich) else songs
+    }
+
+    /**
+     * 按歌曲的标题 / 艺术家搜索，自动尝试从「原样」到「精简」的关键词候选。
+     *
+     * 标签里常见 `(Live)`、`(cover: 原唱)`、`（微亮的瞬间）` 等括号说明；原样搜索经常 0 条，
+     * 去掉括号后只搜核心歌名就能命中。最多尝试 [MAX_KEYWORD_TRIES] 个候选，优先保留最贴近原值的组合。
+     */
+    suspend fun searchByMeta(
+        title: String,
+        artist: String,
+        album: String = "",
+        limit: Int = 10,
+        withDetails: Boolean = true,
+    ): List<QqSong> = withContext(Dispatchers.IO) {
+        val keywords = QueryText.pairs(title, artist, album)
+            .map { (t, a) -> QueryText.keyword(t, a) }
+            .filter { it.isNotBlank() }
+            .take(MAX_KEYWORD_TRIES)
+        var lastError: LyricsException? = null
+        for (keyword in keywords) {
+            val songs = try {
+                search(keyword, limit = limit, withDetails = withDetails)
+            } catch (exception: LyricsException) {
+                lastError = exception
+                // 整个网络都不通时，换关键词也没有意义，不再多等几次超时。
+                if (exception.isNetwork) throw exception
+                continue
+            }
+            if (songs.isNotEmpty()) return@withContext songs
+        }
+        if (lastError != null) throw lastError
+        emptyList()
+    }
+
+    private fun searchSuggestUrl(keyword: String): String = buildString {
+        append(SEARCH_URL)
+        append("?key=").append(encode(keyword))
+        append("&format=json&g_tk=5381")
+    }
+
+    /**
+     * 联想接口只返回基础信息，这里用单曲详情补全专辑与时长。
+     * 详情失败时保留基础信息：歌词仍能按 songmid 取，封面会自然退到 iTunes。
+     */
+    private fun enrich(song: QqSong): QqSong {
+        if (song.albumMid.isNotBlank()) return song
+        val body = try {
+            LyricsHttp.get(
+                "$SONG_DETAIL_URL?songmid=${encode(song.mid)}&platform=yqq&format=json",
+                headers,
+                connectTimeoutMs = 4_000,
+                readTimeoutMs = 6_000,
+            )
+        } catch (_: LyricsException) {
+            return song
+        }
+        val detail = parseSongDetail(body) ?: return song
+        return song.copy(
+            name = detail.name.ifBlank { song.name },
+            singers = detail.singers.ifBlank { song.singers },
+            album = detail.album ?: song.album,
+            intervalSec = detail.intervalSec.takeIf { it > 0 } ?: song.intervalSec,
+            albumMid = detail.albumMid.ifBlank { song.albumMid },
+        )
+    }
 
     /** 返回 LRC 原文；没有歌词时返回 null。网络/接口异常会抛出 [LyricsException]。 */
     suspend fun fetchLyric(mid: String): String? = withContext(Dispatchers.IO) {
@@ -68,6 +166,66 @@ object QqMusicClient {
     }
 
     // ------------------------------------------------------------------ 解析
+
+    /** 解析联想搜索：`data.song.itemlist[]`，字段为 `mid` / `name` / `singer`（字符串）。 */
+    internal fun parseSuggest(body: String): List<QqSong> {
+        val root = runCatching { JSONObject(body) }.getOrElse {
+            throw LyricsException("QQ音乐搜索返回内容无法解析")
+        }
+        val code = root.optInt("code", -1)
+        if (code != 0) {
+            throw LyricsException("QQ音乐搜索返回异常（code=$code）")
+        }
+        val list = root.optJSONObject("data")
+            ?.optJSONObject("song")
+            ?.optJSONArray("itemlist")
+            ?: return emptyList()
+
+        val songs = ArrayList<QqSong>(list.length())
+        for (index in 0 until list.length()) {
+            val item = list.optJSONObject(index) ?: continue
+            val mid = item.optString("mid").takeIf { it.isNotBlank() } ?: continue
+            val name = item.optString("name").takeIf { it.isNotBlank() } ?: continue
+            songs += QqSong(
+                mid = mid,
+                name = name,
+                singers = item.optString("singer").takeIf { it.isNotBlank() } ?: "",
+                album = null,
+                intervalSec = 0,
+                albumMid = "",
+            )
+        }
+        return songs
+    }
+
+    /** 解析单曲详情：`data[0]`，含 `album.mid` / `album.name` / `interval` / `singer[].name`。 */
+    internal fun parseSongDetail(body: String): QqSong? {
+        val root = runCatching { JSONObject(body) }.getOrNull() ?: return null
+        if (root.optInt("code", -1) != 0) return null
+        val item = root.optJSONArray("data")?.optJSONObject(0) ?: return null
+        val mid = item.optString("mid").takeIf { it.isNotBlank() } ?: return null
+        val name = item.optString("name").takeIf { it.isNotBlank() } ?: return null
+        val album = item.optJSONObject("album")
+        val singerArray = item.optJSONArray("singer")
+        val singers = buildString {
+            if (singerArray != null) {
+                for (i in 0 until singerArray.length()) {
+                    val singer = singerArray.optJSONObject(i)?.optString("name") ?: continue
+                    if (singer.isBlank()) continue
+                    if (isNotEmpty()) append('/')
+                    append(singer)
+                }
+            }
+        }
+        return QqSong(
+            mid = mid,
+            name = name,
+            singers = singers,
+            album = album?.optString("name")?.takeIf { it.isNotBlank() && it != "null" },
+            intervalSec = item.optInt("interval", 0),
+            albumMid = album?.optString("mid")?.takeIf { it.isNotBlank() && it != "null" }.orEmpty(),
+        )
+    }
 
     internal fun parseSearch(body: String): List<QqSong> {
         val root = runCatching { JSONObject(body) }.getOrElse {
@@ -150,16 +308,21 @@ object QqMusicClient {
         durationSec: Int,
     ): List<QqSong> {
         if (songs.isEmpty()) return emptyList()
-        val normTitle = normalize(title)
-        val normArtist = normalize(artist)
+        // 标签里的歌名可能带括号说明，严格匹配时用清洗后的标题候选，
+        // 否则「再见深海 (cover: 唐汉霄)」永远匹配不上接口返回的「再见深海」。
+        val normTitles = QueryText.titleVariants(title).map(::normalize).filter { it.isNotEmpty() }
+        val normArtists = QueryText.artistVariants(artist).map(::normalize).filter { it.isNotEmpty() }
 
         val strict = songs.filter { song ->
-            normalize(song.name) == normTitle &&
+            val songTitle = normalize(song.name)
+            normTitles.any { it == songTitle } &&
                 (
-                    normArtist.isEmpty() ||
+                    normArtists.isEmpty() ||
                         isUnknown(artist) ||
-                        normalize(song.singers).contains(normArtist) ||
-                        normArtist.contains(normalize(song.singers.substringBefore('/')))
+                        normArtists.any { artistName ->
+                            normalize(song.singers).contains(artistName) ||
+                                artistName.contains(normalize(song.singers.substringBefore('/')))
+                        }
                     )
         }
         val loose = songs.filterNot { it in strict }

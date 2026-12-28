@@ -37,6 +37,7 @@ import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Notes
 import androidx.compose.material.icons.rounded.Pause
@@ -104,6 +105,7 @@ import com.melody.player.data.model.LyricsResult
 import com.melody.player.data.model.LyricsSource
 import com.melody.player.playback.NowPlaying
 import com.melody.player.playback.PlayerUiState
+import com.melody.player.playback.sleepTimerSummary
 import com.melody.player.data.TrackInfo
 import com.melody.player.data.TrackInfoStore
 import com.melody.player.ui.LocalOnlineLyrics
@@ -121,6 +123,7 @@ import com.melody.player.ui.components.LYRIC_IDLE_SCALE
 import com.melody.player.ui.components.LYRIC_MOTION_MS
 import com.melody.player.ui.components.LyricAutoScrollShift
 import com.melody.player.ui.components.LyricMotionEasing
+import com.melody.player.ui.components.SleepTimerDialog
 import com.melody.player.ui.components.lyricFocusOffsetPx
 import com.melody.player.ui.components.lyricLineAlpha
 import com.melody.player.ui.components.lyricLineBlurDp
@@ -212,6 +215,7 @@ fun NowPlayingScreen(onBack: () -> Unit) {
         return
     }
 
+    var showSleepTimer by remember { mutableStateOf(false) }
     val pagerState = rememberPagerState(pageCount = { 2 })
     val retro = rememberRetroColors(current.albumId)
     val gradientTop by animateColorAsState(retro.gradientTop, tween(560), label = "gradientTop")
@@ -250,6 +254,21 @@ fun NowPlayingScreen(onBack: () -> Unit) {
                             }
                         },
                         actions = {
+                            IconButton(onClick = { showSleepTimer = true }) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Bedtime,
+                                    contentDescription = if (state.sleepTimer.isActive) {
+                                        "睡眠定时：${sleepTimerSummary(state.sleepTimer)}"
+                                    } else {
+                                        "睡眠定时"
+                                    },
+                                    tint = if (state.sleepTimer.isActive) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        LocalContentColor.current
+                                    },
+                                )
+                            }
                             // 收藏当前歌（Retro 播放页同样位置有一颗心）
                             val favIds = LocalFavoriteIds.current
                             val toggle = LocalToggleFavorite.current
@@ -310,6 +329,14 @@ fun NowPlayingScreen(onBack: () -> Unit) {
                 }
             }
         }
+    }
+
+    if (showSleepTimer) {
+        SleepTimerDialog(
+            state = state.sleepTimer,
+            onSelect = actions.setSleepTimer,
+            onDismiss = { showSleepTimer = false },
+        )
     }
 }
 

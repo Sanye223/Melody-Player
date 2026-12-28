@@ -9,11 +9,11 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.melody.retro"
+        applicationId = "com.melody.player"
         minSdk = 24
         targetSdk = 35
-        versionCode = 30
-        versionName = "2.11.4-retro"
+        versionCode = 35
+        versionName = "2.12.2"
         vectorDrawables { useSupportLibrary = true }
     }
 

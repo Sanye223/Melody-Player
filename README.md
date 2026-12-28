@@ -1,20 +1,20 @@
 <div align="center">
 
-# Melody Retro
+# Melody Player
 
 **封面是什么颜色，界面就是什么颜色。**
 
-一个完全离线的 Android 本地音乐播放器，基于
+一个本地优先的 Android 音乐播放器，基于
 [RetroMusicPlayer](https://github.com/RetroMusicPlayer/RetroMusicPlayer) 的设计语言重做，
-主题色由当前歌曲封面实时提取 —— 换一首歌，整个界面跟着变。
+主题色由当前歌曲封面实时提取 —— 换一首歌，整个界面跟着变。除按需开启的在线歌词与封面外，所有数据都留在本机。
 
 ![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202024.10-4285F4?logo=jetpackcompose&logoColor=white)
 ![Media3](https://img.shields.io/badge/Media3-1.4.1-FF6F00)
-![Version](https://img.shields.io/badge/version-2.11.4--retro-1f6feb)
-[![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Retro?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Retro/releases/latest)
-![Tests](https://img.shields.io/badge/tests-119%20passed-2ea043)
+![Version](https://img.shields.io/badge/version-2.12.2-1f6feb)
+[![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
+![Tests](https://img.shields.io/badge/tests-141%20passed-2ea043)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 
 
@@ -64,11 +64,12 @@
 | 浏览 | 歌曲列表（实时搜索、当前播放高亮）、专辑自适应网格、艺术家圆形列表，各自带详情页 |
 | 播放 | 播放 / 暂停 / 上一曲 / 下一曲 / 进度拖动 / 随机 / 单曲循环 / 列表循环 |
 | 后台 | `MediaSessionService` + ExoPlayer，通知栏与锁屏控制、音频焦点、拔耳机自动暂停、息屏继续放 |
+| 睡眠定时 | 在设置或播放页选择 15 / 30 / 60 分钟后暂停，或播完当前歌曲自动暂停 |
 | 歌词 | 同名 `.lrc` → 音频内嵌标签 → QQ 音乐 → LRCLIB 四级加载，逐行波浪滚动、点击跳转、结果落盘缓存 |
 | 封面 | 内嵌封面优先，缺失时按 歌名 / 专辑 / 艺术家 联网检索，打分筛选、图片校验、负缓存 |
 | 歌曲信息 | 歌手名下方一行小字：`FLAC • 24-bit • 1411 kb/s • 48 kHz`，可开关 |
 | 外观 | 封面取色、浅色 / 深色 / 跟随系统、手机 `NavigationBar` / 平板 `NavigationRail` 自适应 |
-| 设置 | 歌词字号 0.8~1.5×（默认 1.2×）、行距 2~24dp（默认 4dp，带实时预览）、歌曲信息开关、两个联网开关，全部 DataStore 持久化 |
+| 设置 | 歌词字号 0.8~1.5×（默认 1.2×）、行距 2~24dp（默认 4dp，带实时预览）、歌曲信息开关、两个联网开关、睡眠定时，全部 DataStore 持久化 |
 
 ## 两个核心链路
 
@@ -121,8 +122,8 @@ flowchart LR
 **环境要求**：JDK 17、Android SDK Platform 35、Build Tools 35.0.0。不需要装 Android Studio。
 
 ```bash
-git clone https://github.com/Sanye223/Melody-Retro.git
-cd Melody-Retro
+git clone https://github.com/Sanye223/Melody-Player.git
+cd Melody-Player
 
 # 一键装 JDK 17 + Android SDK 到项目内 .buildtools/（Windows）
 powershell -ExecutionPolicy Bypass -File tools\setup-buildtools.ps1
@@ -136,15 +137,16 @@ cd MelodyRetro
 > `sdk.dir` 指向你的 SDK（compileSdk 35 / build-tools 35.0.0）。
 
 装到手机（首次启动需要授予「音乐和音频」权限）。也可以直接从
-[Releases](https://github.com/Sanye223/Melody-Retro/releases/latest) 下载 APK：
+[Releases](https://github.com/Sanye223/Melody-Player/releases/latest) 下载 APK：
 
 ```bash
-adb install -r MelodyRetro/dist/Melody-Retro-2.11.4-release.apk
+adb install -r MelodyRetro/dist/Melody-Player-2.12.2-release.apk
 ```
 
 > Release 包用的是 **debug 签名**，目的是能直接装上体验。要正式分发请换成你自己的 keystore。
+> 从 2.12 起包名为 `com.melody.player`，和旧版 `com.melody.retro` 是两个独立应用，旧版数据不会自动迁移。
 
-跑测试（113 项，其中 6 项会真实联网，断网自动跳过）：
+跑测试（141 项，含真实联网冒烟测试，断网时自动跳过）：
 
 ```bash
 ./gradlew.bat testDebugUnitTest
@@ -159,7 +161,7 @@ adb install -r MelodyRetro/dist/Melody-Retro-2.11.4-release.apk
 │   │   ├── data/          # MediaStore 扫描、封面、歌词、歌曲信息、DataStore
 │   │   ├── playback/      # MediaSessionService + PlayerManager
 │   │   └── ui/            # Compose 界面，theme/RetroColors.kt 是封面取色
-│   ├── app/src/test/      # 113 项单元测试（含真实联网冒烟）
+│   ├── app/src/test/      # 141 项单元测试（含真实联网冒烟）
 │   ├── tools/             # 真机验证脚本 + 测试音频
 │   └── dist/              # 打好的 APK
 ├── tools/                 # 环境自举 + 分享包打包脚本
@@ -194,7 +196,7 @@ adb install -r MelodyRetro/dist/Melody-Retro-2.11.4-release.apk
 
 ## 已知限制
 
-- 只做了**播放**：没有播放列表管理、均衡器、标签编辑、桌面小部件、睡眠定时。
+- 只做了**播放**：没有播放列表管理、均衡器、标签编辑、桌面小部件、倍速播放、播放队列编辑。
 - 在线歌词与封面依赖第三方公开接口（QQ 音乐 / iTunes / LRCLIB），**对方改动就失效**，
   接口细节与踩过的坑记录在 [`HANDOFF.md`](HANDOFF.md) 第 3、4 节。
 - 音乐文件本身没有内嵌封面、文件名也不含歌名和艺术家时，猜不准就只能显示占位图。
@@ -265,6 +267,6 @@ the Free Software Foundation, either version 3 of the License, or
 
 <div align="center">
 
-<sub><code>com.melody.retro</code> · versionCode 30 · 2.11.4-retro</sub>
+<sub><code>com.melody.player</code> · versionCode 35 · 2.12.2</sub>
 
 </div>

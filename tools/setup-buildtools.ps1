@@ -100,15 +100,24 @@ $env:ANDROID_HOME = $sdk
 $env:ANDROID_SDK_ROOT = $sdk
 $env:PATH = "$javaHome\bin;$sdk\platform-tools;$sdk\cmdline-tools\latest\bin;$env:PATH"
 
-# ------------------------------------------------ 3. install SDK components --
-Write-Host "[3/5] Installing platform-tools / android-35 / build-tools 35.0.0 ..."
-& $sdkManager "--sdk_root=$sdk" 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0'
-if ($LASTEXITCODE -ne 0) { throw "sdkmanager install failed (exit $LASTEXITCODE)" }
-
-# ------------------------------------------------------ 4. accept licenses ----
-Write-Host "[4/5] Accepting SDK licenses ..."
+# ------------------------------------------------------ 3. accept licenses ----
+# Accept first: sdkmanager skips unlicensed packages during install but can
+# still exit 0, which used to make this script report success with an empty SDK.
+Write-Host "[3/5] Accepting SDK licenses ..."
 $yes = ("y`n" * 40)
 $yes | & $sdkManager "--sdk_root=$sdk" '--licenses' | Out-Null
+
+# ------------------------------------------------ 4. install SDK components --
+Write-Host "[4/5] Installing platform-tools / android-35 / build-tools 35.0.0 ..."
+$yes | & $sdkManager "--sdk_root=$sdk" 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0'
+if ($LASTEXITCODE -ne 0) { throw "sdkmanager install failed (exit $LASTEXITCODE)" }
+
+foreach ($required in @('platform-tools\adb.exe', 'platforms\android-35\android.jar', 'build-tools\35.0.0\aapt2.exe')) {
+    $path = Join-Path $sdk $required
+    if (-not (Test-Path $path)) {
+        throw "Android SDK component missing after install: $required"
+    }
+}
 
 # ------------------------------------------------- 5. write local.properties --
 Write-Host "[5/5] Writing local.properties ..."

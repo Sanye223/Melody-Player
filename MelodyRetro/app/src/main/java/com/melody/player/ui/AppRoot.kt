@@ -186,6 +186,7 @@ fun AppRoot(settings: AppSettings) {
             seekTo = { PlayerManager.seekTo(it) },
             toggleShuffle = PlayerManager::toggleShuffle,
             cycleRepeatMode = PlayerManager::cycleRepeatMode,
+            setSleepTimer = PlayerManager::setSleepTimer,
         )
     }
 
@@ -400,6 +401,8 @@ fun AppRoot(settings: AppSettings) {
                                 SettingsScreen(
                                     settings = settings,
                                     songCount = library.tracks.size,
+                                    sleepTimer = playerState.sleepTimer,
+                                    onSetSleepTimer = PlayerManager::setSleepTimer,
                                     onThemeMode = { mode ->
                                         scope.launch { SettingsRepository.setThemeMode(context, mode) }
                                     },
@@ -438,16 +441,20 @@ fun AppRoot(settings: AppSettings) {
                 }
             }
 
-            // 播放页抽屉：面板自带背景，迷你播放器是面板顶部的一条，跟着面板一起上下走
-            PlayerSheetOverlay(state = sheetState) {
-                PlayerSheetContent(
-                    state = sheetState,
-                    playerState = playerState,
-                    actions = actions,
-                    albumId = playerState.current?.albumId ?: 0L,
-                    onCollapse = { sheetState.collapse(scope) },
-                    onExpand = { sheetState.expand(scope) },
-                )
+            // 播放页抽屉：面板自带背景，迷你播放器是面板顶部的一条，跟着面板一起上下走。
+            // 没拿到音频权限时不能挂载：此时底栏高度为 0，抽屉收起后的位移会按屏高比例兜底，
+            // 面板底部会露出一截圆角色块，压在权限页下面。
+            if (showBars) {
+                PlayerSheetOverlay(state = sheetState) {
+                    PlayerSheetContent(
+                        state = sheetState,
+                        playerState = playerState,
+                        actions = actions,
+                        albumId = playerState.current?.albumId ?: 0L,
+                        onCollapse = { sheetState.collapse(scope) },
+                        onExpand = { sheetState.expand(scope) },
+                    )
+                }
             }
 
             // 底部导航栏画在面板之上（与上游同一套 z 序），展开时淡出并滑出屏幕
@@ -616,7 +623,7 @@ private fun PermissionView(modifier: Modifier = Modifier, onGrant: () -> Unit) {
         )
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = "为了扫描并播放你设备上的本地音乐，请授予音频读取权限。应用完全离线运行，不会上传任何数据。",
+            text = "为了扫描并播放你设备上的本地音乐，请授予音频读取权限。音乐文件与播放记录只保留在本机；仅当你开启在线歌词或封面时才会联网查询，不会上传音频文件。",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

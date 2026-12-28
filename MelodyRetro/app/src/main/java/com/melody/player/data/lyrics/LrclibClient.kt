@@ -1,5 +1,6 @@
 package com.melody.player.data.lyrics
 
+import com.melody.player.data.QueryText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -43,13 +44,29 @@ object LrclibClient {
     ): List<LrclibRecord> = withContext(Dispatchers.IO) {
         if (title.isBlank()) return@withContext emptyList()
 
-        val params = buildList {
-            add("track_name=" + encode(title))
-            if (artist.isNotBlank() && !isUnknown(artist)) add("artist_name=" + encode(artist))
-            if (!album.isNullOrBlank() && !isUnknown(album)) add("album_name=" + encode(album))
+        // 一次搜索最多试 4 个关键词变体：原样优先，然后逐步去掉括号说明 / featuring。
+        // 不传 album_name：LRCLIB 的专辑字段常与本地标签对不上（例如翻唱碟），带上会把结果过滤成 0。
+        val pairs = QueryText.pairs(title, artist, album.orEmpty()).take(MAX_VARIANTS)
+        var lastError: LyricsException? = null
+        for ((candidateTitle, candidateArtist) in pairs) {
+            val params = buildList {
+                add("track_name=" + encode(candidateTitle))
+                if (candidateArtist.isNotBlank() && !isUnknown(candidateArtist)) {
+                    add("artist_name=" + encode(candidateArtist))
+                }
+            }
+            val url = "$BASE/search?" + params.joinToString("&")
+            val records = try {
+                parseRecords(LyricsHttp.get(url, connectTimeoutMs = 6_000, readTimeoutMs = 8_000))
+            } catch (exception: LyricsException) {
+                lastError = exception
+                if (exception.isNetwork) throw exception
+                continue
+            }
+            if (records.isNotEmpty()) return@withContext records
         }
-        val url = "$BASE/search?" + params.joinToString("&")
-        parseRecords(LyricsHttp.get(url, connectTimeoutMs = 6_000, readTimeoutMs = 8_000))
+        if (lastError != null) throw lastError
+        emptyList()
     }
 
     /** 在候选里挑最合适的一条：优先带时间轴、艺术家/曲名匹配、时长最接近。 */
@@ -57,14 +74,26 @@ object LrclibClient {
         val usable = records.filter { !it.instrumental && !it.bestText.isNullOrBlank() }
         if (usable.isEmpty()) return null
 
-        val normTitle = normalize(title)
-        val normArtist = normalize(artist)
+        val normTitles = QueryText.titleVariants(title).map(::normalize).filter { it.isNotEmpty() }
+        val normArtists = QueryText.artistVariants(artist).map(::normalize).filter { it.isNotEmpty() }
 
         val strict = usable.filter { record ->
-            normalize(record.trackName) == normTitle &&
-                (normArtist.isEmpty() || isUnknown(artist) ||
-                    normalize(record.artistName).contains(normArtist) ||
-                    normArtist.contains(normalize(record.artistName)))
+            val recordTitle = normalize(record.trackName)
+            val titleMatches = normTitles.any { wanted ->
+                recordTitle == wanted ||
+                    // LRCLIB 有些歌把版本说明写进 trackName（如「再见深海 - 泠鸢翻唱 - 泠鸢yousa」），
+                    // 清洗后的核心标题被包含时也算同曲；长度 >= 3 避免单字标题乱命中。
+                    (wanted.length >= 3 && recordTitle.contains(wanted))
+            }
+            titleMatches &&
+                (
+                    normArtists.isEmpty() ||
+                        isUnknown(artist) ||
+                        normArtists.any { artistName ->
+                            normalize(record.artistName).contains(artistName) ||
+                                artistName.contains(normalize(record.artistName))
+                        }
+                    )
         }
         val pool = strict.ifEmpty { usable }
 
@@ -79,6 +108,8 @@ object LrclibClient {
 
     private fun normalize(value: String): String =
         value.lowercase().replace(Regex("[\\s\\p{Punct}·・、，。（）()\\[\\]【】《》!?.,'\"-]"), "")
+
+    private const val MAX_VARIANTS = 4
 
     private fun encode(value: String): String = URLEncoder.encode(value, "UTF-8")
 

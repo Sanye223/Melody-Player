@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Melody Retro</string>
+    <string name="app_name">Melody Player</string>
 
     <!-- 界面文案 -->
     <string name="tab_songs">歌曲</string>

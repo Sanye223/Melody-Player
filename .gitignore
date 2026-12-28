@@ -14,6 +14,9 @@ local.properties
 # 参考仓库 / 临时分析文件
 .refs/
 dist/
+unpacked/
+exports/
+.tmp-shots/
 
 # 本机私有状态，不入库
 backup/

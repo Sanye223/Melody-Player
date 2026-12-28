@@ -16,6 +16,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.LightMode
@@ -41,7 +43,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,7 +62,11 @@ import com.melody.player.data.MediaLibraryRepository
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.melody.player.data.SettingsRepository
 import com.melody.player.data.artwork.ArtworkBackfill
+import com.melody.player.playback.SleepTimerMode
+import com.melody.player.playback.SleepTimerState
+import com.melody.player.playback.sleepTimerSummary
 import com.melody.player.ui.NoInsets
+import com.melody.player.ui.components.SleepTimerDialog
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -65,6 +74,8 @@ import kotlinx.coroutines.launch
 fun SettingsScreen(
     settings: AppSettings,
     songCount: Int,
+    sleepTimer: SleepTimerState,
+    onSetSleepTimer: (SleepTimerMode) -> Unit,
     onThemeMode: (Int) -> Unit,
     onDynamicColor: (Boolean) -> Unit,
     onSortOrder: (Int) -> Unit,
@@ -79,6 +90,7 @@ fun SettingsScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val backfill by ArtworkBackfill.state.collectAsStateWithLifecycle()
+    var showSleepTimer by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -295,7 +307,8 @@ fun SettingsScreen(
                         } else {
                             Spacer(Modifier.height(10.dp))
                             Button(
-                                onClick = { ArtworkBackfill.start(scope, context) },
+                                // 手动补全是明确的用户意图：忽略负缓存重试一次，本地已有的封面仍会跳过
+                                onClick = { ArtworkBackfill.start(scope, context, force = true) },
                                 enabled = settings.onlineArtwork,
                             ) { Text("补全缺失封面") }
                         }
@@ -331,6 +344,40 @@ fun SettingsScreen(
                         Switch(
                             checked = settings.showTrackInfo,
                             onCheckedChange = onShowTrackInfo,
+                        )
+                    }
+
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showSleepTimer = true }
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Bedtime,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Spacer(Modifier.width(16.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("睡眠定时", style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                text = sleepTimerSummary(sleepTimer),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (sleepTimer.isActive) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.Rounded.ChevronRight,
+                            contentDescription = "打开睡眠定时",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -395,14 +442,14 @@ fun SettingsScreen(
             item {
                 SettingsGroup {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Melody Retro", style = MaterialTheme.typography.titleSmall)
+                        Text("Melody Player", style = MaterialTheme.typography.titleSmall)
                         Text(
                             text = "版本 ${BuildConfig.VERSION_NAME}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
-                            text = "本地音乐播放器 · Material Design 3 · 全程离线，不上传任何数据。",
+                            text = "本地音乐播放器 · 封面取色 · 仅在线歌词与封面按需联网，不上传音频文件。",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -410,6 +457,14 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+
+    if (showSleepTimer) {
+        SleepTimerDialog(
+            state = sleepTimer,
+            onSelect = onSetSleepTimer,
+            onDismiss = { showSleepTimer = false },
+        )
     }
 }
 

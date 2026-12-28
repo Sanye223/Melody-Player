@@ -1,20 +1,21 @@
 <div align="center">
 
-# Melody Retro
+# Melody Player
 
 **Your album art picks the theme — not the wallpaper.**
 
-A fully offline local music player for Android. Not a RetroMusicPlayer fork: it's a from-scratch
+A local-first music player for Android. Not a RetroMusicPlayer fork: it's a from-scratch
 Kotlin + Jetpack Compose rewrite of its design language, with one twist — every accent color is
-pulled from the cover art of whatever's playing.
+pulled from the cover art of whatever's playing. Everything stays on device except the optional
+online lyric and cover-art lookups.
 
 ![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202024.10-4285F4?logo=jetpackcompose&logoColor=white)
 ![Media3](https://img.shields.io/badge/Media3-1.4.1-FF6F00)
-![Version](https://img.shields.io/badge/version-2.11.4--retro-1f6feb)
-[![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Retro?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Retro/releases/latest)
-![Tests](https://img.shields.io/badge/tests-119%20passed-2ea043)
+![Version](https://img.shields.io/badge/version-2.12.2-1f6feb)
+[![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
+![Tests](https://img.shields.io/badge/tests-141%20passed-2ea043)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 
 [简体中文](README.md) | **English** | [日本語](README.ja.md)
@@ -31,7 +32,7 @@ pulled from the cover art of whatever's playing.
 | **Why** | Half your library has no lyrics, no cover art, no tags. This one goes and gets them. |
 | **How** | `MediaStore` + Media3/ExoPlayer, Compose UI, zero backend, no account |
 | **Stack** | Kotlin 2.0.21 · `compileSdk 35` · `minSdk 24` |
-| **State** | 113 unit tests green, 6 of them hit live endpoints |
+| **State** | 141 unit tests green, including live endpoint smoke tests |
 
 No telemetry. Two network switches, both off = zero requests.
 
@@ -64,11 +65,12 @@ exist or don't scroll. Three things here are deliberately different:
 | **Browse** | Song list with a sticky top bar (scrolling only shrinks the title, it never slides away) and a search button pinned top-right that opens an MD3 filled search bar underneath. Live search, now-playing highlight, adaptive album grid, circular artist list, detail screens for both |
 | **Playback** | Play / pause / prev / next / seek / shuffle / repeat-one / repeat-all |
 | **Background** | `MediaSessionService` + ExoPlayer: notification and lock-screen controls, audio focus, pause on headphone unplug, keeps playing screen-off |
+| **Sleep timer** | Pause after 15 / 30 / 60 minutes, or when the current track ends; available from Settings and the player |
 | **Lyrics** | Sidecar `.lrc` → tags embedded in the file → QQ Music → LRCLIB. Per-row wave scroll, tap-to-seek, results cached to disk |
 | **Cover art** | Embedded art first; otherwise queried by title / album / artist, scored, validated, cached |
 | **Track info** | One small line under the artist: `FLAC • 24-bit • 1411 kb/s • 48 kHz`. Toggleable |
 | **Looks** | Artwork-driven palette, light / dark / system, `NavigationBar` on phones and `NavigationRail` on tablets |
-| **Settings** | Lyric font scale 0.8–1.5× (default 1.2×), line spacing 2–24dp (default 4dp, live preview), track-info toggle, two network toggles. All persisted via DataStore |
+| **Settings** | Lyric font scale 0.8–1.5× (default 1.2×), line spacing 2–24dp (default 4dp, live preview), track-info toggle, two network toggles, sleep timer. All persisted via DataStore |
 
 ## Under the hood: the two pipelines
 
@@ -124,8 +126,8 @@ mode live in [`MelodyRetro/README.md`](MelodyRetro/README.md) (Chinese) — chap
 **Needs:** JDK 17, Android SDK Platform 35, Build Tools 35.0.0. No Android Studio required.
 
 ```bash
-git clone https://github.com/Sanye223/Melody-Retro.git
-cd Melody-Retro
+git clone https://github.com/Sanye223/Melody-Player.git
+cd Melody-Player
 
 # Windows: bootstrap JDK 17 + the Android SDK into .buildtools/, accept licenses,
 # and write local.properties for you.
@@ -141,13 +143,15 @@ cd MelodyRetro
 Ship it to a device (grant the audio permission on first launch):
 
 ```bash
-adb install -r MelodyRetro/dist/Melody-Retro-2.11.4-release.apk
+adb install -r MelodyRetro/dist/Melody-Player-2.12.2-release.apk
 ```
 
 > Heads up: the release variant is **signed with the debug keystore** on purpose, so you can just
 > install and poke at it. Swap in your own keystore before you distribute anything.
+> Since 2.12 the application ID is `com.melody.player`; it is a separate app from the old
+> `com.melody.retro` build and does not migrate the old app's data.
 
-Tests — 113 cases, 6 of which talk to real endpoints and `assumeTrue`-skip when offline:
+Tests — 141 cases, including live-endpoint smoke tests that `assumeTrue`-skip when offline:
 
 ```bash
 ./gradlew.bat testDebugUnitTest
@@ -162,7 +166,7 @@ Tests — 113 cases, 6 of which talk to real endpoints and `assumeTrue`-skip whe
 │   │   ├── data/       # MediaStore scan, artwork, lyrics, track info, DataStore
 │   │   ├── playback/   # MediaSessionService + PlayerManager
 │   │   └── ui/         # Compose. theme/RetroColors.kt is the artwork color extraction
-│   ├── app/src/test/   # 113 unit tests, incl. live smoke tests
+│   ├── app/src/test/   # 141 unit tests, incl. live smoke tests
 │   ├── tools/          # on-device verification script + sample audio
 │   └── dist/           # prebuilt APKs
 ├── tools/              # toolchain bootstrap + share-package builder
@@ -198,7 +202,7 @@ account, no listening history. Audio, artwork and playlists never leave the devi
 ## Known limits
 
 - It plays music. That's the whole feature set. No playlist management, no EQ, no tag editor,
-  no home-screen widget, no sleep timer.
+  no home-screen widget, no playback speed control, no queue editor.
 - The online features lean on undocumented public endpoints (QQ Music / iTunes / LRCLIB). **They will
   break eventually**, and there's no API key to fall back on. The endpoints and every gotcha we hit
   are documented in [`HANDOFF.md`](HANDOFF.md) (Chinese) §3–4, so the next person doesn't have to
@@ -260,6 +264,6 @@ source included. Full text in [`LICENSE`](LICENSE).
 
 <div align="center">
 
-<sub><code>com.melody.retro</code> · versionCode 30 · 2.11.4-retro</sub>
+<sub><code>com.melody.player</code> · versionCode 35 · 2.12.2</sub>
 
 </div>

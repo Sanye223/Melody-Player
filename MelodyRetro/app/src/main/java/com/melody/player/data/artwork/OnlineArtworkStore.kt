@@ -44,7 +44,8 @@ object OnlineArtworkStore {
      * 索引结构版本。改过匹配逻辑就 +1：旧版本写下的负缓存会被丢掉，
      * 否则升级后仍会因为"以前判定过没有"而一周不重试。
      */
-    private const val INDEX_VERSION = 2
+    // 4：QQ 搜索改为清洗括号后的关键词，旧版本留下的“确实没封面”结论可能来自搜错词，全部作废重查一次。
+    private const val INDEX_VERSION = 4
 
     private val mutex = Mutex()
     private val gate = Semaphore(CONCURRENCY)
@@ -95,21 +96,18 @@ object OnlineArtworkStore {
     /**
      * 按需补一张封面：本地已有就直接返回，没有才联网。
      *
-     * @param force 忽略负缓存，强制重试（"重新获取封面"用）。
+     * @param force 忽略负缓存，强制重试（手动“补全缺失封面”用）；本地已有封面仍直接跳过。
      */
     suspend fun ensure(context: Context, albumId: Long, force: Boolean = false): Result {
         // 0 表示这张专辑根本没有 id；负数是"无标签单曲"的合成 id，要照常联网
         if (albumId == 0L) return Result.NO_MATCH
 
-        // 1) 本地优先：内嵌封面或已缓存，直接返回，零网络开销
-        if (!force) {
-            val local = withContext(Dispatchers.IO) {
-                com.melody.player.data.ArtworkStore.artworkBytes(context, albumId)
-            }
-            if (local != null) return Result.HAVE_LOCAL
-        } else if (cachedFile(context, albumId) != null) {
-            return Result.HAVE_LOCAL
+        // 1) 本地优先：内嵌封面或已缓存，直接返回，零网络开销。
+        // force 只用来绕过负缓存，不能绕过已有的本地封面。
+        val local = withContext(Dispatchers.IO) {
+            com.melody.player.data.ArtworkStore.artworkBytes(context, albumId)
         }
+        if (local != null) return Result.HAVE_LOCAL
 
         // 2) 负缓存：最近查过且没有结果，7 天内不再打扰接口
         if (!force && hasFreshMiss(context, albumId)) return Result.NO_MATCH

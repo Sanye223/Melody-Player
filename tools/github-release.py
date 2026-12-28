@@ -12,21 +12,20 @@ import json
 import subprocess
 import urllib.request
 
-REPO = "Sanye223/Melody-Retro"
-TAG = "v2.11.0"
-NAME = "Melody Retro 2.11.0"
-APK = "MelodyRetro/dist/Melody-Retro-2.11.0-release.apk"
+REPO = "Sanye223/Melody-Player"
+TAG = "v2.12.2"
+NAME = "Melody Player 2.12.2"
+APK = "MelodyRetro/dist/Melody-Player-2.12.2-release.apk"
 
-BODY = """纯本地 Android 音乐播放器，视觉语言参考 [RetroMusicPlayer](https://github.com/RetroMusicPlayer/RetroMusicPlayer)，以 **GPL-3.0** 开源。
+BODY = """本地优先的 Android 音乐播放器，视觉语言参考 [RetroMusicPlayer](https://github.com/RetroMusicPlayer/RetroMusicPlayer)，以 **GPL-3.0** 开源。
 
-## 这个版本做了什么（2.7.0 → 2.11.0）
+## 2.12.2 更新
 
-- **For you 首页**（对齐上游）：最近播放歌手的横幅与问候语、历史播放 / 最近添加 / 我的最爱 / 随机播放四个入口、「新音乐混音」八格拼贴、最多播放与最近播放的专辑 / 艺术家分组，全部点击进入对应列表
-- **收藏（我的最爱）**：播放页顶栏与迷你播放器的心形收藏，收藏列表显示每首的播放次数
-- **播放历史与次数分离**：点开播放立即进历史；播放满 30 秒才计一次数，秒切试听不刷次数；历史页右上角菜单可切「最近播放排序 / 播放次数排序」
-- **个人资料**：自定义 For you 横幅图与昵称
-- **UI 系统化**：圆角梯度（缩略图 12 / 卡片 16 / 大图 24）、迷你播放器顶边分界线、专辑与艺术家页补刷新入口、歌词来源标轻量化
-- **修复**：二级页返回后不能立刻触控（导航转场从 700ms 压到 180ms）
+- **应用名与包名**：应用名改为 **Melody Player**；applicationId 与 namespace 统一为 `com.melody.player`。旧版 `com.melody.retro` 与新版是两个独立应用，收藏、播放历史和设置不会自动迁移
+- **睡眠定时**：设置或播放页可选择 15 / 30 / 60 分钟后自动暂停，或播完当前歌曲后暂停；关闭播放页后仍然有效
+- **在线歌词与封面**：QQ 音乐旧搜索接口失效，改用联想搜索 + 单曲详情补齐专辑、时长与封面 mid；标题带括号、cover 等说明时自动尝试精简关键词；LRCLIB 不再带 album_name 参数，并支持精简标题重试
+- **稳定性修复**：切歌时请求被取消不再误报 `JobCancellationException` 或覆盖新歌的歌词；无音频权限时不再在权限页底部露出多余的播放页面板
+- 单元测试：141 项通过
 
 ## 主要特性
 
@@ -34,19 +33,20 @@ BODY = """纯本地 Android 音乐播放器，视觉语言参考 [RetroMusicPlay
 - **歌词四段兜底**：同名 `.lrc` → 音频内嵌标签（FLAC Vorbis / ID3v2 USLT，离线）→ QQ 音乐（多候选取带时间轴的）→ LRCLIB
 - **歌词动效**：焦点行固定在视口 24%，换行时各行按距离错峰弹簧追上去，形成自上而下的波浪；远处的行渐淡并轻微虚化。全部走 `graphicsLayer`，不参与布局，绝不跳行
 - **自绘进度条**：两端各留一个拇指半径的 inset，按下与拖动都不偏移
-- **完全离线**：无账号、无后端、无埋点。网络请求只用于在线歌词与在线封面，两项都能单独关闭
+- **不需要账号**：无后端、无埋点。网络请求只用于在线歌词与在线封面，两项都能单独关闭
 
 ## 安装
 
-1. 下载下面的 `Melody-Retro-2.11.0-release.apk`
+1. 下载下面的 `Melody-Player-2.12.2-release.apk`
 2. 直接安装（**debug keystore 签名**，方便体验，不用于上架）
 3. 首次启动授予「音乐和音频」权限（Android 13+ 是 `READ_MEDIA_AUDIO`）
+4. 如果你之前装的是 `Melody Retro`（`com.melody.retro`），它会保留为另一个独立应用；需要自行卸载，数据不会自动带过来
 
 要求 Android 7.0（API 24）及以上，targetSdk 35。
 
 ## 文档
 
-- [中文](https://github.com/Sanye223/Melody-Retro#readme) · [English](https://github.com/Sanye223/Melody-Retro/blob/main/README.en.md) · [日本語](https://github.com/Sanye223/Melody-Retro/blob/main/README.ja.md)
+- [中文](https://github.com/Sanye223/Melody-Player#readme) · [English](https://github.com/Sanye223/Melody-Player/blob/main/README.en.md) · [日本語](https://github.com/Sanye223/Melody-Player/blob/main/README.ja.md)
 
 ## 致谢
 

@@ -9,7 +9,7 @@
 #  Usage (from the repo root):
 #    powershell -ExecutionPolicy Bypass -File tools\pack-share.ps1
 #
-#  Output: share\Melody-Retro-<version>-<yyyyMMdd>.zip   (~15 MB)
+#  Output: share\Melody-Player-<version>-<yyyyMMdd>.zip   (~15 MB)
 # =============================================================================
 
 $ErrorActionPreference = 'Stop'
@@ -17,9 +17,9 @@ $ErrorActionPreference = 'Stop'
 $root    = Split-Path -Parent $PSScriptRoot
 $share   = Join-Path $root 'share'
 $staging = Join-Path $share '_staging'
-$version = '2.11.4'
+$version = '2.12.2'
 $stamp   = Get-Date -Format 'yyyyMMdd'
-$zipPath = Join-Path $share "Melody-Retro-$version-$stamp.zip"
+$zipPath = Join-Path $share "Melody-Player-$version-$stamp.zip"
 
 if (Test-Path $staging) { Remove-Item -Recurse -Force $staging }
 New-Item -ItemType Directory -Force -Path $staging | Out-Null
@@ -52,7 +52,7 @@ Copy-Item (Join-Path $PSScriptRoot 'pack-share.ps1')        (Join-Path $staging 
 # prebuilt APK so the other machine can install without building anything
 # 路径跟着 $version 走 —— 写死版本号会漏掉新包（曾发生过：打成 0.3 MB 的空包）
 $apks = @(
-    @{ Src = "MelodyRetro\dist\Melody-Retro-$version-release.apk"; Name = "Melody-Retro-$version-release.apk" }
+    @{ Src = "MelodyRetro\dist\Melody-Player-$version-release.apk"; Name = "Melody-Player-$version-release.apk" }
 )
 foreach ($a in $apks) {
     $p = Join-Path $root $a.Src
@@ -65,8 +65,8 @@ foreach ($a in $apks) {
 
 # a tiny pointer at the top so a fresh reader finds the hand-off doc first
 $readme = @'
-Melody Retro - hand-off package
-===============================
+Melody Player - hand-off package
+================================
 
 Read HANDOFF.md first. It explains:
   - how to bootstrap the build environment (tools/setup-buildtools.ps1)

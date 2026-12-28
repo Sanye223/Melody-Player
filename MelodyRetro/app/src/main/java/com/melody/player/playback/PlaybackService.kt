@@ -2,6 +2,7 @@ package com.melody.player.playback
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.os.Bundle
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Player
@@ -9,6 +10,10 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
 import com.melody.player.MainActivity
 
 /**
@@ -39,10 +44,46 @@ class PlaybackService : MediaSessionService() {
 
         mediaSession = MediaSession.Builder(this, player)
             .setSessionActivity(contentIntent())
+            .setCallback(PlaybackSessionCallback())
             .build()
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
+
+    /**
+     * 自定义会话命令：睡眠定时的「播完当前歌曲后停止」。
+     *
+     * 客户端（[PlayerManager]）是 MediaController，它拿不到 ExoPlayer 专有的
+     * setPauseAtEndOfMediaItems，所以由服务端的回调来设置。
+     */
+    private inner class PlaybackSessionCallback : MediaSession.Callback {
+        override fun onConnect(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+        ): MediaSession.ConnectionResult {
+            val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS
+                .buildUpon()
+                .add(PAUSE_AT_END_COMMAND)
+                .build()
+            return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                .setAvailableSessionCommands(commands)
+                .build()
+        }
+
+        override fun onCustomCommand(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            customCommand: SessionCommand,
+            args: Bundle,
+        ): ListenableFuture<SessionResult> {
+            if (customCommand.customAction == ACTION_PAUSE_AT_END) {
+                val enabled = args.getBoolean(EXTRA_PAUSE_AT_END, false)
+                (session.player as? ExoPlayer)?.pauseAtEndOfMediaItems = enabled
+                return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            }
+            return super.onCustomCommand(session, controller, customCommand, args)
+        }
+    }
 
     private fun contentIntent(): PendingIntent {
         val intent = Intent(this, MainActivity::class.java).apply {
@@ -70,5 +111,12 @@ class PlaybackService : MediaSessionService() {
         }
         mediaSession = null
         super.onDestroy()
+    }
+
+    companion object {
+        internal const val ACTION_PAUSE_AT_END =
+            "com.melody.player.action.SET_PAUSE_AT_END_OF_MEDIA_ITEM"
+        internal const val EXTRA_PAUSE_AT_END = "enabled"
+        internal val PAUSE_AT_END_COMMAND = SessionCommand(ACTION_PAUSE_AT_END, Bundle.EMPTY)
     }
 }
