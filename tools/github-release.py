@@ -13,13 +13,21 @@ import subprocess
 import urllib.request
 
 REPO = "Sanye223/Melody-Player"
-TAG = "v2.14.3"
-NAME = "Melody Player 2.14.3"
-APK = "MelodyRetro/dist/Melody-Player-2.14.3-release.apk"
+TAG = "v2.14.4"
+NAME = "Melody Player 2.14.4"
+APK = "MelodyRetro/dist/Melody-Player-2.14.4-release.apk"
 
 BODY = """本地优先的 Android 音乐播放器，视觉语言参考 [RetroMusicPlayer](https://github.com/RetroMusicPlayer/RetroMusicPlayer)，以 **GPL-3.0** 开源。
 
-## 2.14.3 更新（包含 2.14.2 / 2.14.1 / 2.14.0 的更新）
+## 2.14.4 更新（包含 2.14.3 / 2.14.2 / 2.14.1 / 2.14.0 的更新）
+
+### 2.14.4：进度条跳转有慢速弹簧回弹，歌词不再挤压重叠
+
+- **点进度条 / 连续多次点击跳转时歌词不再挤压重叠**：跨多行跳转时停用逐行弹簧，整页用带明显回弹的弹簧滚动——约 0.8 秒冲到最远、最多过冲约 160px 后回弹，约 1.3 秒回到目标附近并停稳；整页一起平移，行距全程不变，连点也会从当前画面接续、最终对齐
+- **2:40 以后也能滚到焦点位**：保留 56dp 最小底部留白后，歌曲后段列表会提前滚到底；现在用整页视觉上抬补偿把高亮行补到歌词视口 24%，手动拖动时补偿清零，不会出现大片空白
+- **修正高亮歌词行的落点**：之前跳转后当前行会停在屏幕中部偏下（约 48%），现在回到歌词区 24% 的位置（屏幕偏上）；正常换行不受影响
+- **保留原有动效**：相邻行的正常换行仍有自上而下的波浪弹簧；手动拖动时的渐淡 + 模糊、松手 2 秒自动回正、大幅上滑不空白保持原样
+- **测试**：338 项通过（25 个测试类，含真实联网冒烟）
 
 ### 2.14.3：大幅滑动歌词不再消失
 
@@ -80,7 +88,7 @@ BODY = """本地优先的 Android 音乐播放器，视觉语言参考 [RetroMus
 
 ## 安装
 
-1. 下载下面的 `Melody-Player-2.14.3-release.apk`
+1. 下载下面的 `Melody-Player-2.14.4-release.apk`
 2. 直接安装（**debug keystore 签名**，方便体验，不用于上架）
 3. 首次启动授予「音乐和音频」权限（Android 13+ 是 `READ_MEDIA_AUDIO`）
 4. 如果已装 2.12.x / 2.13.x 的 Melody Player（`com.melody.player`），可直接覆盖安装，数据保留

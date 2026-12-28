@@ -4,7 +4,9 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,10 +22,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -46,6 +50,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,6 +62,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -67,6 +73,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -99,6 +106,12 @@ import com.melody.player.ui.components.lyricLineAlpha
 import com.melody.player.ui.components.lyricLineBlurDp
 import com.melody.player.ui.components.lyricRowMotion
 import com.melody.player.ui.components.lyricBottomPaddingPx
+import com.melody.player.ui.components.lyricEndLiftPx
+import com.melody.player.ui.components.lyricEstimatedDeltaPx
+import com.melody.player.ui.components.lyricScrollDeltaPx
+import com.melody.player.ui.components.isLyricFocusJump
+import com.melody.player.ui.components.LYRIC_JUMP_STIFFNESS
+import com.melody.player.ui.components.lyricJumpDampingRatio
 import com.melody.player.ui.components.nowplaying.CoverTransitions
 import com.melody.player.ui.components.nowplaying.PlaybackThemedScreen
 import com.melody.player.ui.components.nowplaying.PlaybackThemes
@@ -113,6 +126,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** 点击歌词行后点亮保持的时长，之后恢复原状。 */
 private const val FLASH_DURATION_MS = 420L
@@ -128,6 +142,37 @@ private const val LYRIC_SCROLL_CORRECTION_PASSES = 2
 
 /** 非焦点行的模糊强度（%），与上游默认值一致。 */
 private const val LYRIC_BLUR_PERCENT = 40
+
+/**
+ * 进度条 / 歌词行大跨度跳转时的整页弹簧动画。
+ *
+ * 跳转时布局会被整页滚动，但列表有滚动边界：歌曲末尾滚不动了，普通滚动的过冲会被
+ * 边界直接夹掉，看起来就是「到后面跳转一下子停住、没有弹簧」。这里改为自己驱动弹簧：
+ * 每一帧把「从跳转开始到现在的总位移」先交给物理滚动，滚到列表边界后剩下的部分由
+ * 视觉上抬（endLift）承担 —— 这样过冲和回弹在任何位置都能完整呈现。
+ * 整页一起平移，行距全程不变，不会像逐行弹簧那样把多行挤到一起。
+ */
+private const val LYRIC_JUMP_CORRECTION_PASSES = 2
+private const val LYRIC_JUMP_CORRECTION_MS = 240
+
+/**
+ * 歌曲尾部可用滚动距离不够时，为了让当前行仍能停在焦点位，整页需要额外向上抬高的像素数。
+ *
+ * 尾部内边距保持最小值（2.14.3 的既定行为），所以最后十几行歌词滚到列表最底后，
+ * 当前行到不了 24% 焦点位。以前遇到这种情况就停住不动，用户反馈「点到 2:40 以后
+ * 歌词不会往上滚」。这里不改滚动边界，只在自动定位完成后，把整张歌词列表做一次
+ * 视觉位移补偿：既让晚段歌词也能抬到焦点位，又不会让手动甩动再次冲进大片空白。
+ */
+private fun endLiftForState(
+    state: LazyListState,
+    focusIndex: Int,
+    focusOffsetPx: Float,
+    desiredFocusOffsetPx: Float,
+): Float {
+    val target = state.layoutInfo.visibleItemsInfo.firstOrNull { it.index == focusIndex } ?: return 0f
+    val residual = lyricScrollDeltaPx(target.offset, focusOffsetPx, desiredFocusOffsetPx)
+    return lyricEndLiftPx(state.canScrollForward, residual)
+}
 
 /** 视口顶部至少留出这么多，矮屏上焦点比例才不至于贴顶。 */
 private val LYRIC_MIN_TOP_PADDING = 56.dp
@@ -384,6 +429,14 @@ private fun LyricsContent(
     val autoScrollShift = remember(listState) { LyricAutoScrollShift() }
     // 换歌后重新做一次「不带动画的定位」，否则会从上一首的位置滑过去
     var hasPositioned by remember(lyrics) { mutableStateOf(false) }
+    // 上一次已经对齐完成的焦点行。当前焦点与它相隔超过一行时说明这次是跳转，
+    // 期间停用逐行弹簧、改由整张列表做带过冲的弹簧滚动；连续快速点进度条时
+    // 旧值一直保留到真正对齐完成，所以整段跳转都走同一套整页动画。
+    var settledFocusIndex by remember(lyrics) { mutableIntStateOf(-1) }
+    // 整张歌词列表的视觉上抬量（像素）：尾部滚动不够时的补偿，以及跳转时越过列表边界
+    // 的过冲/回弹都在这里。只影响绘制位置，不扩大列表滚动范围，所以手动翻歌词不会
+    // 再次滚进空白。由下面的自动定位协程统一驱动，取消时停在当前值、下一次接着动。
+    var endLift by remember(lyrics) { mutableFloatStateOf(0f) }
     // 手动翻歌词时先让人读完，松手 2 秒后才回到当前行
     var deferAutoScroll by remember { mutableStateOf(false) }
     LaunchedEffect(userDragging) {
@@ -393,6 +446,19 @@ private fun LyricsContent(
             delay(MANUAL_SCROLL_RECENTER_MS)
             deferAutoScroll = false
         }
+    }
+    suspend fun animateLyricLift(target: Float) {
+        val start = endLift
+        if (abs(target - start) < 0.01f) {
+            endLift = target
+            return
+        }
+        animate(
+            initialValue = start,
+            targetValue = target,
+            animationSpec = tween(durationMillis = LYRIC_MOTION_MS, easing = LyricMotionEasing),
+        ) { value, _ -> endLift = value }
+        endLift = target
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -404,7 +470,8 @@ private fun LyricsContent(
         BoxWithConstraints(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .clipToBounds(),
         ) {
             val viewportPx = with(density) { maxHeight.toPx() }
             val minTopPx = with(density) { LYRIC_MIN_TOP_PADDING.toPx() }
@@ -415,15 +482,25 @@ private fun LyricsContent(
             val bottomPaddingDp = with(density) {
                 lyricBottomPaddingPx(LYRIC_MIN_BOTTOM_PADDING.toPx()).toDp()
             }
+            val focusJump = isLyricFocusJump(settledFocusIndex, focusIndex)
 
             // 焦点行停在视口 24% 处，不是正中。
             //
-            // 关键：这里不插值滚动。布局直接 dispatchRawDelta 跳到目标位置，
-            // 再由每一行自己的弹簧把「视觉位置」从旧处追回来，并按行距错峰启动 ——
-            // 于是换行是一道自上而下的波浪，而不是整块文字一起平移。
+            // 正常换行（相邻焦点行）：布局直接 dispatchRawDelta 跳到目标位置，再由每一行
+            // 自己的弹簧把「视觉位置」从旧处追回来，按行距错峰启动 —— 自上而下的波浪。
+            // 大跨度跳转（进度条 / 点歌词行 / 改偏移，跨 >1 行）：整页用带过冲回弹的慢弹簧
+            // 滚到新位置，行距全程不变、不会挤压重叠；跳转期间逐行弹簧停用（focusJump）。
+            // 滚到列表末尾后还没走完的位移交给 endLift，过冲不会被滚动边界夹掉。
             // offsetMs 也作为 key：改偏移后即使当前行没变，也会重新对齐焦点行。
             LaunchedEffect(focusIndex, activeIndex, hasTimeline, userDragging, deferAutoScroll, focusOffsetPx, offsetMs) {
-                if (!hasTimeline || userDragging || deferAutoScroll) return@LaunchedEffect
+                if (!hasTimeline) {
+                    endLift = 0f
+                    return@LaunchedEffect
+                }
+                if (userDragging || deferAutoScroll) {
+                    animateLyricLift(0f)
+                    return@LaunchedEffect
+                }
                 // 视口还没测量出来时不要定位，否则焦点行会先落到页头顶部再弹回来
                 val viewport = snapshotFlow {
                     listState.layoutInfo.viewportEndOffset - listState.layoutInfo.viewportStartOffset
@@ -432,18 +509,117 @@ private fun LyricsContent(
                 if (!hasPositioned) {
                     listState.scrollToItem(focusIndex, 0)
                     hasPositioned = true
+                    withFrameNanos { }
+                    endLift = endLiftForState(listState, focusIndex, focusOffsetPx, desired)
+                    settledFocusIndex = focusIndex
                     return@LaunchedEffect
                 }
-                repeat(LYRIC_SCROLL_CORRECTION_PASSES) {
+                // 焦点行当前距离焦点位还差多少像素（正数 = 还要继续向上滚）。
+                // 目标行还在屏幕外时用可见行的平均高度估算，和 Compose 内部同一套思路。
+                fun currentDelta(): Float? {
+                    val info = listState.layoutInfo
+                    val visible = info.visibleItemsInfo
+                    val target = visible.firstOrNull { it.index == focusIndex }
+                    if (target != null) {
+                        return lyricScrollDeltaPx(target.offset, focusOffsetPx, desired)
+                    }
+                    val first = visible.firstOrNull() ?: return null
+                    val averageSize = visible.sumOf { it.size }.toFloat() / visible.size +
+                        info.mainAxisItemSpacing
+                    return lyricEstimatedDeltaPx(
+                        firstVisibleIndex = first.index,
+                        firstVisibleOffsetPx = first.offset,
+                        averageItemSizePx = averageSize,
+                        targetIndex = focusIndex,
+                    )
+                }
+                if (isLyricFocusJump(settledFocusIndex, focusIndex)) {
+                    // 从当前视觉位置出发：已有上抬量算进起始状态，避免新跳转时画面突然掉下去。
+                    val startLift = endLift
+                    var appliedScroll = 0f
+                    var appliedLift = startLift
+
+                    // 把「从跳转开始到现在的总位移」落实到物理滚动；滚到边界后剩下的部分
+                    // 记到 appliedLift（视觉上抬/下移）。反向回弹时先收回上抬量，再往回滚。
+                    fun applyTotal(total: Float) {
+                        val realized = appliedScroll + appliedLift - startLift
+                        val remaining = total - realized
+                        if (remaining > 0f) {
+                            val consumed = listState.dispatchRawDelta(remaining)
+                            appliedScroll += consumed
+                            val rest = remaining - consumed
+                            if (rest > 0f) appliedLift += rest
+                        } else if (remaining < 0f) {
+                            var back = -remaining
+                            if (appliedLift > 0f) {
+                                val lowered = minOf(appliedLift, back)
+                                appliedLift -= lowered
+                                back -= lowered
+                            }
+                            if (back > 0f) {
+                                appliedScroll += listState.dispatchRawDelta(-back)
+                            }
+                        }
+                        endLift = appliedLift
+                    }
+
+                    val startDelta = currentDelta()
+                    if (startDelta == null) {
+                        settledFocusIndex = focusIndex
+                        return@LaunchedEffect
+                    }
+                    val displacement = startDelta - startLift
+                    if (abs(displacement) > LYRIC_SCROLL_THRESHOLD_PX) {
+                        animate(
+                            initialValue = 0f,
+                            targetValue = displacement,
+                            animationSpec = spring(
+                                dampingRatio = lyricJumpDampingRatio(displacement),
+                                stiffness = LYRIC_JUMP_STIFFNESS,
+                                visibilityThreshold = LYRIC_SCROLL_THRESHOLD_PX,
+                            ),
+                        ) { value, _ -> applyTotal(value) }
+                        applyTotal(displacement)
+                    }
+                    withFrameNanos { }
+                    // 估算距离带来的少量误差用不弹的短缓动精确收尾；正常两轮内到位。
+                    // 被新的点击取消时会在这里抛出取消、不会把 settledFocusIndex 标成已完成，
+                    // 下一次继续走跳转分支，连续快点也能顺畅追上。
+                    var total = displacement
+                    repeat(LYRIC_JUMP_CORRECTION_PASSES) {
+                        val delta = currentDelta() ?: return@repeat
+                        // 尾部滚不动时 delta 不为 0，但 endLift 正好补偿同样的量，
+                        // 真正还要修正的视觉误差是两者之差。
+                        val visualError = delta - endLift
+                        if (abs(visualError) <= LYRIC_SCROLL_THRESHOLD_PX) return@repeat
+                        val next = total + visualError
+                        animate(
+                            initialValue = total,
+                            targetValue = next,
+                            animationSpec = tween(
+                                durationMillis = LYRIC_JUMP_CORRECTION_MS,
+                                easing = LyricMotionEasing,
+                            ),
+                        ) { value, _ -> applyTotal(value) }
+                        applyTotal(next)
+                        total = next
+                        withFrameNanos { }
+                    }
+                    withFrameNanos { }
+                    settledFocusIndex = focusIndex
+                    return@LaunchedEffect
+                }
+                for (pass in 0 until LYRIC_SCROLL_CORRECTION_PASSES) {
                     val items = listState.layoutInfo.visibleItemsInfo
-                    if (items.isEmpty()) return@repeat
+                    if (items.isEmpty()) continue
                     val target = items.firstOrNull { it.index == focusIndex }
                     if (target == null) {
                         // 目标行不在视口内（跳转跨度大）：直接落位，下一轮确认
                         listState.scrollToItem(focusIndex, 0)
                     } else {
-                        val delta = target.offset - desired
-                        if (abs(delta) <= LYRIC_SCROLL_THRESHOLD_PX) return@LaunchedEffect
+                        // item.offset 不含顶部 contentPadding，实际位置还要加上焦点位这段内边距
+                        val delta = lyricScrollDeltaPx(target.offset, focusOffsetPx, desired)
+                        if (abs(delta) <= LYRIC_SCROLL_THRESHOLD_PX) break
                         if (!listState.isScrollInProgress) {
                             autoScrollShift.record(delta)
                             listState.dispatchRawDelta(delta)
@@ -451,11 +627,18 @@ private fun LyricsContent(
                     }
                     withFrameNanos { }
                 }
+                // 再等一帧，让各行在弹簧停用期间把位置对齐到最终布局，然后才恢复弹簧
+                withFrameNanos { }
+                val liftTarget = endLiftForState(listState, focusIndex, focusOffsetPx, desired)
+                settledFocusIndex = focusIndex
+                animateLyricLift(liftTarget)
             }
 
             LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .offset { IntOffset(0, -endLift.roundToInt()) },
                 contentPadding = PaddingValues(
                     start = 24.dp,
                     end = 24.dp,
@@ -515,7 +698,7 @@ private fun LyricsContent(
                                         .firstOrNull { it.key == "lyric-$index-${line.timeMs}" }
                                         ?.offset?.toFloat()
                                 },
-                                enabled = hasTimeline && !userDragging && !isScrollInProgress,
+                                enabled = hasTimeline && !userDragging && !isScrollInProgress && !focusJump,
                                 distance = distance,
                                 maxTravelPx = viewportPx,
                                 enterShift = autoScrollShift,

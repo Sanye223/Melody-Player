@@ -4,7 +4,7 @@
 **视觉层完全按 [RetroMusicPlayer](https://github.com/RetroMusicPlayer/RetroMusicPlayer) 的设计语言重做**：
 配色由当前歌曲封面决定、整屏竖向渐变、通栏迷你播放器、紧凑网格。
 
-- 包名 `com.melody.player`，应用名「Melody Player」，版本 **2.14.3**，目录 `MelodyRetro/`
+- 包名 `com.melody.player`，应用名「Melody Player」，版本 **2.14.4**，目录 `MelodyRetro/`
 - 最低支持 **Android 7.0（API 24）**，目标 **Android 15（API 35）**
 - 这是项目当前**唯一**的版本。早期基于 Material Design 3 动态取色的「旋律」曾使用
   `com.melody.player`，1.6.2 版已移除；2.12 起 **Melody Player** 重新使用这个 applicationId。
@@ -286,6 +286,10 @@ QQ 音乐没有结果时回退 [LRCLIB](https://lrclib.net)（开放公共歌词
 - 默认水波纹被关闭（整行涟漪在浅色主题下同样像一块大色块），点击反馈只由上述短暂点亮承担。
 - 行位置变化时先把布局**瞬间**移到目标位置（`dispatchRawDelta`），再由每一行自己的弹簧
   （`Modifier.lyricRowMotion`）把视觉位置从旧处追上来，按距离错峰 30ms —— 详见 6.3。
+  进度条 / 点击歌词行 / 改偏移造成**跨多行跳转**时例外：整段停用逐行弹簧、改由整页
+  带明显回弹的弹簧带动（约 0.8 秒冲到最远、最多过冲 160px，约 1.3 秒回到目标附近并停稳），行距全程不变，
+  连续多次点击也不会让行挤成一团；相邻 ±1 行仍保留波浪弹簧。歌曲后段列表滚不动时，
+  用整页视觉上抬把高亮行补到 24% 焦点位（详见 6.3）。
 
 ## 5. 在线专辑封面
 
@@ -504,17 +508,21 @@ FLAC、部分 WAV 的容器头里没有 `KEY_BIT_RATE`（无损是恒定质量 V
 | 环节 | 实现 |
 | --- | --- |
 | 焦点位置 | 视口高度的 **24%**（`lyricFocusOffsetPx`），不是正中 |
-| 布局移动 | `dispatchRawDelta(目标行实测偏移 − 焦点位置)`，**不带滚动动画**，最多两轮纠位确认 |
+| 布局移动 | 相邻行换行：`lyricScrollDeltaPx(item.offset, focusOffsetPx, desired)` = **顶部 contentPadding + item.offset − 焦点位置**（`LazyListItemInfo.offset` 不含 contentPadding，不能直接用 `offset − 焦点位置`），用 `dispatchRawDelta` 瞬移，最多两轮纠位确认；跨多行走整页弹簧（见下一行） |
 | 视觉移动 | 每行自己的 `Modifier.lyricRowMotion`：读本行布局偏移，用闭式弹簧把 `translationY` 从旧位置收到 0 |
 | 错峰 | 距焦点行每远一行延后 **30ms** 启动，换行时是一道自上而下的波浪 |
 | 弹簧 | 质量 .9 / 阻尼 15 / 刚度 90；闭式解，60Hz 与 120Hz 轨迹一致；重定向时继承速度，不顿一下 |
 | 手动拖动 | 拖动期间直接跟手，松手 **2 秒**后才回到当前行 |
+| 大跨度跳转 | 焦点一次跨 **>1 行**（进度条、点击歌词行、改偏移）视为跳转：经 `settledFocusIndex` 判定，整段停用行弹簧（`focusJump`），改为整页弹簧。`spring(stiffness=36, damping=按过冲反算)`：过冲 = min(距离 × 10%, 160px)，约 0.8 秒冲到最远、约 1.3 秒回到目标附近，之后只有很小余摆。逐帧把总位移交给 `dispatchRawDelta`，滚到列表边界后的剩余量与过冲交给整页视觉上抬 `endLift`，因此过冲不会被滚动边界夹掉；连续快速点击会取消前一次动画，从当前画面接续同一套弹簧 |
+| 屏外目标估算 | 目标行不在视口时用 `lyricEstimatedDeltaPx`：以**第一个可见行的真实 `offset`** 为基准按平均行高外推。不能用 `firstVisibleItemScrollOffset`（第一行部分滚出时它可能为 0，曾多估 424px 把目标甩过头）；估算误差最多两轮 240ms 短缓动按真实偏移收尾 |
+| 尾部补偿 | 底部只留 56dp 最小留白后，歌曲后段列表会提前滚到底、高亮行到不了 24%。自动定位完成后用 `lyricEndLiftPx` 计算还差的像素并把整张列表视觉上抬（`endLift`，`offset` 绘制层，不改滚动边界）；手动拖动 / 松手等待回正时动画回 0，避免大片空白 |
 
 **为什么不用 `animateScrollToItem`**
 
-它把整个列表当成一个刚性块平移，所有行同时同速，节奏还由跨过的行数隐式决定 ——
-相邻两行几乎瞬移、跨十行又拖得很长。改成「布局先跳、每行再追」之后，无论跨多远起落手感一致，
-而且天然产生波浪。
+它把整个列表当成一个刚性块平移、默认弹簧很硬（实测约 0.2 秒完成），而且有过冲时会直接被滚动
+边界夹掉，歌曲后段看起来「一下子停住、没有弹簧」。正常换行改用「布局先跳、每行再追」之后，
+无论跨多远起落手感一致，而且天然产生波浪；大跨度跳转则用自定义的整页慢弹簧（见上表），
+过冲部分交由 `endLift` 承担，所以中段和尾段都有同样的回弹。
 
 **层级**
 
@@ -535,7 +543,7 @@ FLAC、部分 WAV 的容器头里没有 `KEY_BIT_RATE`（无损是恒定质量 V
 
 > 参考实现：[Kifranei/Halcyon](https://github.com/Kifranei/Halcyon)（Apache-2.0）的
 > `ReferenceLyricMotion.kt` 与 `AppleMusicLyricsView.kt`。本仓库的 `ui/components/LyricFocusMotion.kt`
-> 是移植版本，曲线、弹簧参数与层级数值与上游一致；纯逻辑部分有 `LyricFocusMotionTest`（13 项）覆盖。
+> 是移植版本，曲线、弹簧参数与层级数值与上游一致；纯逻辑部分有 `LyricFocusMotionTest`（17 项）覆盖。
 
 ### 6.4 持久化
 
@@ -596,12 +604,12 @@ app/src/main/java/com/melody/player/          # applicationId 与 namespace 都�
 │       └── RetroColors.kt       # ★ 封面取色：accent / 渐变 / 迷你播放器底色
 └── util/                        # AudioPermission、Format（时长格式化）
 
-app/src/test/java/com/melody/player/          # 共 333 项，见第 9 节
+app/src/test/java/com/melody/player/          # 共 338 项，见第 9 节
 ├── LyricsLogicTest.kt           # LRC 解析 / 定位 / 在线候选排序（12 项）
 ├── QqMusicLogicTest.kt          # QQ 联想搜索 / 单曲详情 JSON / 实体还原 / 选歌（14 项）
 ├── QueryTextTest.kt             # 搜索词清洗与精简候选（7 项）
 ├── EmbeddedLyricsTest.kt        # 内嵌歌词标签解析（13 项）
-├── LyricFocusMotionTest.kt      # 歌词弹簧动效参数（13 项）
+├── LyricFocusMotionTest.kt      # 歌词弹簧动效参数 / 焦点落点增量 / 跳转判定 / 跳转弹簧过冲与阻尼 / 屏外目标估算（17 项）
 ├── LyricDefaultsMigrationTest.kt# 歌词默认值迁移边界（6 项）
 ├── PlaybackGestureTest.kt       # 进度条换算 / 抽屉手势 / 收放规则（20 项）
 ├── OnlineArtworkLogicTest.kt    # 打分 / 归一化 / 文件名解析 / iTunes / 图片校验（22 项）
@@ -641,7 +649,7 @@ tools/
 
 ### 9.1 已完成的自动化验证
 
-全部用例：**333 项通过 / 0 失败 / 0 跳过**（25 个测试类，含真实联网冒烟；断网时联网用例会自动跳过）。
+全部用例：**338 项通过 / 0 失败 / 0 跳过**（25 个测试类，含真实联网冒烟；断网时联网用例会自动跳过）。
 
 | 项目 | 命令 | 结果 |
 | --- | --- | --- |

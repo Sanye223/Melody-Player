@@ -12,9 +12,9 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202024.10-4285F4?logo=jetpackcompose&logoColor=white)
 ![Media3](https://img.shields.io/badge/Media3-1.4.1-FF6F00)
-![Version](https://img.shields.io/badge/version-2.14.3-1f6feb)
+![Version](https://img.shields.io/badge/version-2.14.4-1f6feb)
 [![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
-![Tests](https://img.shields.io/badge/tests-333%20passed-2ea043)
+![Tests](https://img.shields.io/badge/tests-338%20passed-2ea043)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 
 
@@ -81,6 +81,7 @@
 > **2.14.0 新增**：页面网格样式独立设置、歌曲菜单补全、歌曲详情弹窗、18 套播放页主题 / 6 种封面样式 / 8 种切换动效 / 轮播 / 雪花 / 模糊、AMOLED / Manrope / 自定义配色、7 款桌面小组件、8 种语言。
 > **2.14.1 / 2.14.2**：歌词页隐藏睡眠/收藏按钮与分页圆点；网格样式与歌曲列表排序从设置页移到各页右上角三点菜单，歌单页新增「卡片列表 / 双列网格」样式。
 > **2.14.3**：彻底修复大幅上滑 / 甩动歌词后滚进末尾空白、歌词大片消失并在 2 秒后才回正的问题；去掉尾部大段空白，惯性滚动期间不再叠加逐行弹簧（避免错位重叠），原有的滑动渐淡与虚化效果保留。
+> **2.14.4**：重做全屏歌词页的进度条跳转动效。点击底部进度条（包括连续多次快速点击）时，整页用带明显回弹的弹簧滚到目标行：约 0.8 秒冲到最远、最多过冲约 160px，约 1.3 秒回到目标附近再停稳，行距全程不变、不再挤压重叠；相邻行的正常换行仍保留自上而下的波浪弹簧。同时修正高亮行落点（之前停在屏幕中部偏下，现在回到歌词视口 24%）。歌曲后段（约 2:40 以后，列表已滚到底）通过整页视觉上抬补偿，高亮行也能继续滚到焦点位；底部仍只保留 56dp 最小留白，手动拖动时补偿自动清零，不会出现大片空白。
 > 本版**没有**加入“封面区任意位置左右滑切歌”和“全屏沉浸模式”。
 
 ## 两个核心链路
@@ -158,13 +159,13 @@ cd MelodyRetro
 [Releases](https://github.com/Sanye223/Melody-Player/releases/latest) 下载 APK：
 
 ```bash
-adb install -r MelodyRetro/dist/Melody-Player-2.14.3-release.apk
+adb install -r MelodyRetro/dist/Melody-Player-2.14.4-release.apk
 ```
 
 > Release 包用的是 **debug 签名**，目的是能直接装上体验。要正式分发请换成你自己的 keystore。
 > 从 2.12 起包名为 `com.melody.player`，和旧版 `com.melody.retro` 是两个独立应用，旧版数据不会自动迁移。
 
-跑测试（333 项，含真实联网冒烟测试，断网时自动跳过）：
+跑测试（338 项，含真实联网冒烟测试，断网时自动跳过）：
 
 ```bash
 ./gradlew.bat testDebugUnitTest
@@ -179,7 +180,7 @@ adb install -r MelodyRetro/dist/Melody-Player-2.14.3-release.apk
 │   │   ├── data/          # MediaStore 扫描、封面、歌词、歌曲信息、DataStore
 │   │   ├── playback/      # MediaSessionService + PlayerManager
 │   │   └── ui/            # Compose 界面，theme/RetroColors.kt 是封面取色
-│   ├── app/src/test/      # 333 项单元测试（含真实联网冒烟）
+│   ├── app/src/test/      # 338 项单元测试（含真实联网冒烟）
 │   ├── tools/             # 真机验证脚本 + 测试音频
 │   └── dist/              # 打好的 APK
 ├── tools/                 # 环境自举 + 分享包打包脚本
@@ -289,6 +290,6 @@ the Free Software Foundation, either version 3 of the License, or
 
 <div align="center">
 
-<sub><code>com.melody.player</code> · versionCode 43 · 2.14.3</sub>
+<sub><code>com.melody.player</code> · versionCode 44 · 2.14.4</sub>
 
 </div>

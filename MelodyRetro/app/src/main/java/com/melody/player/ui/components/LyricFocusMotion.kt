@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
+import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -98,6 +99,92 @@ internal class LyricAutoScrollShift {
     /** 窗口期内返回上次的位移；手动滚动、普通布局变化都返回 0。 */
     fun recent(windowMs: Long = 250L): Float =
         if (atNanos != 0L && System.nanoTime() - atNanos <= windowMs * 1_000_000L) deltaPx else 0f
+}
+
+/**
+ * 把焦点行对齐到焦点位所需的滚动增量（正数 = 内容继续向上滚）。
+ *
+ * `LazyListItemInfo.offset` 是相对内容区（不含 contentPadding）的偏移，
+ * 而焦点位是从列表视口顶部开始算的；内容区顶部还隔着 [topContentPaddingPx]。
+ * 所以焦点行的实际位置是 `topContentPaddingPx + itemOffsetPx`，增量必须按这个来算。
+ * 如果直接拿 `itemOffsetPx - desiredFocusOffsetPx`，顶部内边距会被多算一次，
+ * 焦点行就会停到大约两倍焦点位（视口中部偏下）的位置。
+ */
+internal fun lyricScrollDeltaPx(
+    itemOffsetPx: Int,
+    topContentPaddingPx: Float,
+    desiredFocusOffsetPx: Float,
+): Float = topContentPaddingPx + itemOffsetPx - desiredFocusOffsetPx
+
+/**
+ * 目标行还在视口外时，估算它距离焦点位还有多远（正数 = 还要继续向上滚）。
+ *
+ * 以第一个可见行的真实偏移为基准、按平均行高往后推。不能拿
+ * `firstVisibleItemScrollOffset` 代替首个可见行的偏移：第一行已经部分滚出视口时
+ * 那个值可能是 0，推出来的距离会多出好几百像素，整页弹簧就会把目标甩过头。
+ * 估算只负责把目标带进视口，到位后还有一次短缓动按真实偏移精确收尾。
+ */
+internal fun lyricEstimatedDeltaPx(
+    firstVisibleIndex: Int,
+    firstVisibleOffsetPx: Int,
+    averageItemSizePx: Float,
+    targetIndex: Int,
+): Float = firstVisibleOffsetPx + averageItemSizePx * (targetIndex - firstVisibleIndex)
+
+/**
+ * 歌曲尾部滚动距离不够时，自动定位后整张列表还需向上抬多少像素。
+ *
+ * 只影响绘制位置，不改变列表的滚动边界：已经滚到列表底（canScrollForward == false）
+ * 且当前行仍在焦点位下方时，用这段位移补偿；还能继续往下滚、或者已经到位时都不抬。
+ * 手动翻歌词期间调用方会把目标清零，所以不会把列表重新抬出大片空白。
+ */
+internal fun lyricEndLiftPx(canScrollForward: Boolean, residualPx: Float): Float =
+    if (canScrollForward) 0f else residualPx.coerceAtLeast(0f)
+
+/**
+ * 焦点行一次跨过不止一行时，视为「跳转」：进度条/歌词行点击、改动歌词偏移等。
+ * 跳转不做逐行波浪弹簧——多行同时追向相差几百像素的新位置，会在途中挤成一团；
+ * 改由整页的过冲弹簧滚动来承担动画（见 NowPlayingScreen 的跳转分支）。
+ */
+internal fun isLyricFocusJump(previousIndex: Int, newIndex: Int): Boolean =
+    previousIndex >= 0 && abs(newIndex - previousIndex) > 1
+
+/**
+ * 整页跳转弹簧的刚度：决定整体快慢。
+ *
+ * 用户反馈 0.2 秒的默认滚动「太快」、1 秒的缓动「还是太快，而且没有弹簧」；
+ * 真弹簧按反馈依次取过 50 → 32 → 34 → 36，最终定为 36（以 1.0× 系统动画缩放为准）：
+ * 大跨度跳转大约 0.8 秒冲到最远、约 1.3 秒回到目标附近，之后只剩很小的余摆，
+ * 观感是有明显回弹的弹簧，既不是一闪而过，也不会慢得拖沓。
+ * 周期与 √刚度 成反比：再调快慢只动这个常数，过冲比例与像素上限不变。
+ */
+internal const val LYRIC_JUMP_STIFFNESS = 36f
+
+/** 短距离跳转的第一次过冲比例（10%：回弹更明显，又不会把行甩出屏幕）。 */
+internal const val LYRIC_JUMP_OVERSHOOT_RATIO = 0.10f
+
+/** 过冲的像素上限：跳得越远阻尼越大，长距离跳转不会把目标行甩到屏幕最顶上。 */
+internal const val LYRIC_JUMP_MAX_OVERSHOOT_PX = 160f
+
+/**
+ * 整页跳转弹簧的阻尼比。
+ *
+ * 欠阻尼弹簧的第一次过冲比例是 `exp(-πζ / sqrt(1 - ζ²))`；这里反过来按
+ * 「目标过冲量 = min(距离 × 10%, 160px)」求阻尼比：
+ * 短距离跳转能看到明显的回弹，长距离跳转的过冲被限制在 160px 以内。
+ * 过冲完全发生在整页平移上（滚到列表末尾后由视觉上抬承担），
+ * 不会像逐行弹簧那样把相邻行挤到一起。
+ */
+internal fun lyricJumpDampingRatio(
+    distancePx: Float,
+    overshootRatio: Float = LYRIC_JUMP_OVERSHOOT_RATIO,
+    maxOvershootPx: Float = LYRIC_JUMP_MAX_OVERSHOOT_PX,
+): Float {
+    val distance = abs(distancePx)
+    if (distance < 1f) return 1f
+    val ratio = minOf(overshootRatio, maxOvershootPx / distance).coerceIn(0.001f, 0.5f)
+    val log = ln(ratio)
+    return -log / sqrt((Math.PI * Math.PI).toFloat() + log * log)
 }
 
 /**

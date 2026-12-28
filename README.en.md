@@ -13,9 +13,9 @@ online lyric and cover-art lookups.
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202024.10-4285F4?logo=jetpackcompose&logoColor=white)
 ![Media3](https://img.shields.io/badge/Media3-1.4.1-FF6F00)
-![Version](https://img.shields.io/badge/version-2.14.3-1f6feb)
+![Version](https://img.shields.io/badge/version-2.14.4-1f6feb)
 [![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
-![Tests](https://img.shields.io/badge/tests-333%20passed-2ea043)
+![Tests](https://img.shields.io/badge/tests-338%20passed-2ea043)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 
 [简体中文](README.md) | **English** | [日本語](README.ja.md)
@@ -32,7 +32,7 @@ online lyric and cover-art lookups.
 | **Why** | Half your library has no lyrics, no cover art, no tags. This one goes and gets them. |
 | **How** | `MediaStore` + Media3/ExoPlayer, Compose UI, zero backend, no account |
 | **Stack** | Kotlin 2.0.21 · `compileSdk 35` · `minSdk 24` |
-| **State** | 333 unit tests green, including live endpoint smoke tests |
+| **State** | 338 unit tests green, including live endpoint smoke tests |
 
 No telemetry. Two network switches, both off = zero requests.
 
@@ -80,6 +80,7 @@ exist or don't scroll. Three things here are deliberately different:
 > **New in 2.14.0**: independent grid styles for home and lists, a complete song menu (play next, queue, add to playlist, details, jump to album/artist, share, ringtone, delete) with a song-details dialog, 18 player themes / 6 cover styles / 8 cover transitions / carousel / snowfall / blur, AMOLED black, Manrope font, custom accent / wallpaper accent / dark desaturation / app-wide artwork colors, 7 home-screen widgets, and 8 languages (简体中文, 繁體中文, English, 日本語, 한국어, Español, Français, Deutsch). “Swipe anywhere on the cover to skip” and full-screen immersive mode are intentionally not included.
 > **2.14.1 / 2.14.2**: hid the sleep/favourite buttons and page dots on the lyrics page; grid styles and song sorting moved from Settings to each page's top-right ⋮ menu, and the playlists page gained a card-list / two-column-grid style switch.
 > **2.14.3**: fully fixed lyrics going blank after a long upward swipe / fast fling and only returning two seconds later; the oversized blank tail padding is gone and the per-row springs no longer fight inertial scrolling, while the original fade-and-blur effect during scrolling is preserved.
+> **2.14.4**: reworked progress-bar seeking in the full-screen lyrics view. Tapping (or rapidly tapping) the bottom progress bar now scrolls the whole page with a spring that has a clearly visible bounce: it peaks at its farthest point around 0.8 s with up to ~160 px of overshoot, then returns near the target around 1.3 s and settles, with the row spacing unchanged so lines no longer bunch up or overlap. Normal one-line advances keep the top-to-bottom wave springs. Also corrected the focus-line landing position (it used to stop in the lower middle of the screen; it now sits at 24% of the lyrics viewport). Late-song lines (from about 2:40, where the list has hit its bottom) now keep scrolling up to the focus position through a whole-page visual lift; the 56 dp minimum bottom padding stays, and the lift is cleared while dragging so the old large blank never returns.
 
 ## Under the hood: the two pipelines
 
@@ -158,7 +159,7 @@ cd MelodyRetro
 Ship it to a device (grant the audio permission on first launch):
 
 ```bash
-adb install -r MelodyRetro/dist/Melody-Player-2.14.3-release.apk
+adb install -r MelodyRetro/dist/Melody-Player-2.14.4-release.apk
 ```
 
 > Heads up: the release variant is **signed with the debug keystore** on purpose, so you can just
@@ -166,7 +167,7 @@ adb install -r MelodyRetro/dist/Melody-Player-2.14.3-release.apk
 > Since 2.12 the application ID is `com.melody.player`; it is a separate app from the old
 > `com.melody.retro` build and does not migrate the old app's data.
 
-Tests — 333 cases, including live-endpoint smoke tests that `assumeTrue`-skip when offline:
+Tests — 338 cases, including live-endpoint smoke tests that `assumeTrue`-skip when offline:
 
 ```bash
 ./gradlew.bat testDebugUnitTest
@@ -181,7 +182,7 @@ Tests — 333 cases, including live-endpoint smoke tests that `assumeTrue`-skip 
 │   │   ├── data/       # MediaStore scan, artwork, lyrics, track info, DataStore
 │   │   ├── playback/   # MediaSessionService + PlayerManager
 │   │   └── ui/         # Compose. theme/RetroColors.kt is the artwork color extraction
-│   ├── app/src/test/   # 333 unit tests, incl. live smoke tests
+│   ├── app/src/test/   # 338 unit tests, incl. live smoke tests
 │   ├── tools/          # on-device verification script + sample audio
 │   └── dist/           # prebuilt APKs
 ├── tools/              # toolchain bootstrap + share-package builder
@@ -283,6 +284,6 @@ source included. Full text in [`LICENSE`](LICENSE).
 
 <div align="center">
 
-<sub><code>com.melody.player</code> · versionCode 43 · 2.14.3</sub>
+<sub><code>com.melody.player</code> · versionCode 44 · 2.14.4</sub>
 
 </div>

@@ -14,9 +14,9 @@ Android 向けのローカル優先の音楽プレイヤーです。[RetroMusicP
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202024.10-4285F4?logo=jetpackcompose&logoColor=white)
 ![Media3](https://img.shields.io/badge/Media3-1.4.1-FF6F00)
-![Version](https://img.shields.io/badge/version-2.14.3-1f6feb)
+![Version](https://img.shields.io/badge/version-2.14.4-1f6feb)
 [![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
-![Tests](https://img.shields.io/badge/tests-333%20passed-2ea043)
+![Tests](https://img.shields.io/badge/tests-338%20passed-2ea043)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 
 [简体中文](README.md) | [English](README.en.md) | **日本語**
@@ -47,7 +47,7 @@ Android 向けのローカル優先の音楽プレイヤーです。[RetroMusicP
 | **なぜ** | 手持ちの音源、歌詞もジャケットもタグも入っていないことがざら。それを勝手に取りに行きます |
 | **どう** | `MediaStore` + Media3/ExoPlayer、UI は Compose。サーバーなし、アカウントなし |
 | **環境** | Kotlin 2.0.21 / `compileSdk 35` / `minSdk 24` |
-| **状態** | ユニットテスト 333 件グリーン（実際に外部 API を叩くスモークテストを含む） |
+| **状態** | ユニットテスト 338 件グリーン（実際に外部 API を叩くスモークテストを含む） |
 
 テレメトリはありません。ネットワーク設定を 2 つとも OFF にすれば、リクエストはゼロです。
 
@@ -99,6 +99,7 @@ Android 向けのローカル優先の音楽プレイヤーです。[RetroMusicP
 > **2.14.0 の新機能**：ホーム / リストのグリッドスタイル独立設定、曲メニュー充実と曲詳細ダイアログ、再生ページ 18 テーマ / 6 ジャケットスタイル / 8 切替エフェクト / カルーセル / 雪 / ぼかし、AMOLED・Manrope・カスタム配色、7 種類のホーム画面ウィジェット、8 言語。ジャケット上のどこでも左右スワイプで曲送り、全画面没入モードは入れていません。
 > **2.14.1 / 2.14.2**：歌詞画面ではスリープ / お気に入りボタンとページドットを非表示に。グリッドスタイルと曲の並び順を設定から各ページ右上の ⋮ メニューへ移動し、プレイリストに「カードリスト / 2 列グリッド」を追加しました。
 > **2.14.3**：大きなスワイプ / フリックで歌詞を動かしたあと末尾の余白へ流れて画面がほぼ空白になり、2 秒後に戻ってくる不具合を修正。末尾の過大な余白をやめ、慣性スクロール中は行ごとのスプリングを重ねないようにしました（従来のスクロール中のフェード + ぼかし表現は維持）。
+> **2.14.4**：全画面歌詞ページのプログレスバージャンプを刷新。下部のプログレスバーをタップ（連続タップを含む）すると、ページ全体がはっきり弾むスプリングで移動します。約 0.8 秒で最も行き過ぎ（最大約 160px のオーバーシュート）、約 1.3 秒で目標位置付近に戻って落ち着き、行間は最後まで変わらないため行が重なったり潰れたりしません。隣の行への通常の切り替わりはこれまでどおり上から下へ波状のスプリングになります。ハイライト行の着地位置も修正し（以前は画面中央よりやや下、いまは歌詞ビューポートの 24%）、曲の後半（約 2:40 以降でリストが最下部に達したあと）もページ全体の見かけの持ち上げでハイライト行が焦点位置まで上がり続けます。下部の最小余白 56dp は維持し、手動ドラッグ中は持ち上げを解除するので大きな空白は戻りません。
 
 ## パイプラインの話
 
@@ -176,7 +177,7 @@ cd MelodyRetro
 実機へ（初回起動時に音声の権限を許可してください）：
 
 ```bash
-adb install -r MelodyRetro/dist/Melody-Player-2.14.3-release.apk
+adb install -r MelodyRetro/dist/Melody-Player-2.14.4-release.apk
 ```
 
 > 注意：release ビルドは**わざと debug キーストアで署名**しています。すぐ入れて触れるようにするためです。
@@ -184,7 +185,7 @@ adb install -r MelodyRetro/dist/Melody-Player-2.14.3-release.apk
 > 2.12 からは applicationId が `com.melody.player` です。旧 `com.melody.retro` 版とは別アプリ扱いで、
 > 旧版のデータは引き継がれません。
 
-テスト（333 件。実際に外部 API を叩くスモークテストを含み、圏外なら `assumeTrue` でスキップします）：
+テスト（338 件。実際に外部 API を叩くスモークテストを含み、圏外なら `assumeTrue` でスキップします）：
 
 ```bash
 ./gradlew.bat testDebugUnitTest
@@ -199,7 +200,7 @@ adb install -r MelodyRetro/dist/Melody-Player-2.14.3-release.apk
 │   │   ├── data/       # MediaStore 走査、ジャケット、歌詞、曲情報、DataStore
 │   │   ├── playback/   # MediaSessionService + PlayerManager
 │   │   └── ui/         # Compose。theme/RetroColors.kt がジャケットからの色抽出
-│   ├── app/src/test/   # ユニットテスト 333 件（実通信のスモークテスト込み）
+│   ├── app/src/test/   # ユニットテスト 338 件（実通信のスモークテスト込み）
 │   ├── tools/          # 実機検証スクリプト + サンプル音源
 │   └── dist/           # ビルド済み APK
 ├── tools/              # 環境構築 + 共有パッケージ作成スクリプト
@@ -306,6 +307,6 @@ the Free Software Foundation, either version 3 of the License, or
 
 <div align="center">
 
-<sub><code>com.melody.player</code> · versionCode 43 · 2.14.3</sub>
+<sub><code>com.melody.player</code> · versionCode 44 · 2.14.4</sub>
 
 </div>
