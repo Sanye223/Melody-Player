@@ -13,31 +13,34 @@ import subprocess
 import urllib.request
 
 REPO = "Sanye223/Melody-Player"
-TAG = "v2.12.2"
-NAME = "Melody Player 2.12.2"
-APK = "MelodyRetro/dist/Melody-Player-2.12.2-release.apk"
+TAG = "v2.13.0"
+NAME = "Melody Player 2.13.0"
+APK = "MelodyRetro/dist/Melody-Player-2.13.0-release.apk"
 
 BODY = """本地优先的 Android 音乐播放器，视觉语言参考 [RetroMusicPlayer](https://github.com/RetroMusicPlayer/RetroMusicPlayer)，以 **GPL-3.0** 开源。
 
-## 2.12.2 更新
+## 2.13.0 更新
 
-- **应用名与包名**：应用名改为 **Melody Player**；applicationId 与 namespace 统一为 `com.melody.player`。旧版 `com.melody.retro` 与新版是两个独立应用，收藏、播放历史和设置不会自动迁移
-- **睡眠定时**：设置或播放页可选择 15 / 30 / 60 分钟后自动暂停，或播完当前歌曲后暂停；关闭播放页后仍然有效
-- **在线歌词与封面**：QQ 音乐旧搜索接口失效，改用联想搜索 + 单曲详情补齐专辑、时长与封面 mid；标题带括号、cover 等说明时自动尝试精简关键词；LRCLIB 不再带 album_name 参数，并支持精简标题重试
-- **稳定性修复**：切歌时请求被取消不再误报 `JobCancellationException` 或覆盖新歌的歌词；无音频权限时不再在权限页底部露出多余的播放页面板
-- 单元测试：141 项通过
+- **播放队列**：查看真实播放顺序，点选跳播、长按拖动或上下移重排、删除；歌曲行新增「下一首播放 / 加入播放队列」；随机播放重排真实队列，一轮内不重复
+- **自建歌单**：底部导航新增「歌单」，支持新建 / 重命名 / 删除、添加 / 移出 / 上下移歌曲
+- **扫描设置与排序**：最短时长 0~5 分钟可调、排除指定文件夹；新增按专辑 / 时长 / 年份排序
+- **手动导入歌词**：歌词页可通过系统文件选择器导入 `.lrc`，优先于同名文件、内嵌标签和在线歌词；支持移除
+- **歌词时间偏移**：设置页 ±5 秒可调（正数 = 歌词延后），点击歌词跳转自动扣除偏移
+- **迷你播放器左右滑动切歌**：左滑下一曲、右滑上一曲
+- **界面细节**：For you 标题双色 `Melody Player`，底部导航 5 个 Tab（For you / 歌曲 / 专辑 / 艺术家 / 歌单）
+- 单元测试：235 项通过
 
 ## 主要特性
 
 - **主题色来自当前歌曲封面**：`Palette` 取 `vibrant`，整屏竖向渐变、播放按钮、进度条、迷你播放器、歌词高亮同色，换歌即换色
-- **歌词四段兜底**：同名 `.lrc` → 音频内嵌标签（FLAC Vorbis / ID3v2 USLT，离线）→ QQ 音乐（多候选取带时间轴的）→ LRCLIB
+- **歌词多级兜底**：手动导入 `.lrc` → 同名 `.lrc` → 音频内嵌标签（FLAC Vorbis / ID3v2 USLT，离线）→ QQ 音乐（多候选取带时间轴的）→ LRCLIB
 - **歌词动效**：焦点行固定在视口 24%，换行时各行按距离错峰弹簧追上去，形成自上而下的波浪；远处的行渐淡并轻微虚化。全部走 `graphicsLayer`，不参与布局，绝不跳行
 - **自绘进度条**：两端各留一个拇指半径的 inset，按下与拖动都不偏移
 - **不需要账号**：无后端、无埋点。网络请求只用于在线歌词与在线封面，两项都能单独关闭
 
 ## 安装
 
-1. 下载下面的 `Melody-Player-2.12.2-release.apk`
+1. 下载下面的 `Melody-Player-2.13.0-release.apk`
 2. 直接安装（**debug keystore 签名**，方便体验，不用于上架）
 3. 首次启动授予「音乐和音频」权限（Android 13+ 是 `READ_MEDIA_AUDIO`）
 4. 如果你之前装的是 `Melody Retro`（`com.melody.retro`），它会保留为另一个独立应用；需要自行卸载，数据不会自动带过来

@@ -69,8 +69,22 @@ data class Lyrics(
     }
 }
 
-/** 歌词来源：同名 .lrc 文件 / 在线歌词库 / 没有找到。 */
-enum class LyricsSource { LOCAL_FILE, EMBEDDED, ONLINE, NONE }
+/** 歌词来源：手动导入 / 同名 .lrc 文件 / 内嵌歌词 / 在线歌词库 / 没有找到。 */
+enum class LyricsSource(val label: String?) {
+    /** 用户在歌词页通过系统文件选择器手动导入的歌词（显式导入，优先级最高）。 */
+    MANUAL("手动导入的歌词"),
+
+    /** 与音频同目录、同名的 .lrc。 */
+    LOCAL_FILE("本地歌词文件"),
+
+    /** 音频文件内嵌的歌词标签。 */
+    EMBEDDED("内嵌歌词"),
+
+    /** 在线歌词库（QQ 音乐 / LRCLIB）。 */
+    ONLINE("在线歌词"),
+
+    NONE(null),
+}
 
 data class LyricsResult(
     val lyrics: Lyrics?,
@@ -83,6 +97,63 @@ data class LyricsResult(
     val message: String? = null,
 ) {
     val isEmpty: Boolean get() = lyrics == null || lyrics.lines.isEmpty()
+
+    /**
+     * 歌词来源行展示的文案：
+     * - 手动导入 / 本地 / 内嵌直接使用枚举文案；
+     * - 在线来源附带命中的数据源与命中的曲目（如 `QQ音乐 · 稻香 - 周杰伦`）；
+     * - [LyricsSource.NONE] 返回 null（不展示来源行）。
+     */
+    val sourceLabel: String?
+        get() = when (source) {
+            LyricsSource.NONE -> null
+            LyricsSource.ONLINE -> buildString {
+                append(provider?.takeIf { it.isNotBlank() } ?: "在线歌词")
+                matched?.takeIf { it.isNotBlank() }?.let { append(" · ").append(it) }
+            }
+            else -> source.label
+        }
+}
+
+/**
+ * 歌词时间偏移的纯计算：正数 = 歌词延后（同一进度下标得更晚的歌词行）。
+ *
+ * - 有效播放位置 = 当前进度 + offsetMs，用来定位当前行、决定滚动焦点；
+ * - 点击某行歌词时 seek 到 `line.timeMs - offsetMs`（夹取 >= 0），
+ *   这样 seek 完成后按 `progress + offsetMs` 计算，正好回到被点击的那一行。
+ *
+ * 不依赖 Android，可在 JVM 单元测试里直接覆盖。
+ */
+object LyricTiming {
+
+    /** 有效播放位置：进度 + 偏移（偏移为负时结果可以为负，表示还没到第一句歌词）。 */
+    fun effectivePositionMs(positionMs: Long, offsetMs: Int): Long = positionMs + offsetMs
+
+    /** 点击某行歌词时要 seek 到的播放进度：行时间 - 偏移，夹取不小于 0。 */
+    fun seekTargetMs(lineTimeMs: Long, offsetMs: Int): Long =
+        (lineTimeMs - offsetMs).coerceAtLeast(0L)
+
+    /** 当前播放进度对应的歌词行下标（纯文本 / 未到第一句时返回 -1）。 */
+    fun activeIndexAt(lyrics: Lyrics, positionMs: Long, offsetMs: Int): Int =
+        lyrics.indexAt(effectivePositionMs(positionMs, offsetMs))
+
+    /**
+     * 来源行里的偏移提示：偏移为 0 时返回 null（不显示），否则返回带符号的秒数，
+     * 例如 `+0.5s` / `-1s` / `+1.5s`。界面显示为 `偏移 +0.5s`。
+     */
+    fun formatOffset(offsetMs: Int): String? {
+        if (offsetMs == 0) return null
+        val sign = if (offsetMs > 0) "+" else "-"
+        val total = kotlin.math.abs(offsetMs.toLong())
+        val seconds = total / 1000L
+        val millis = total % 1000L
+        val fraction = when {
+            millis == 0L -> ""
+            millis % 100L == 0L -> ".${millis / 100L}"
+            else -> "." + millis.toString().padStart(3, '0').trimEnd('0')
+        }
+        return "$sign$seconds${fraction}s"
+    }
 }
 
 /** 查询一次歌词所需的上下文信息。 */

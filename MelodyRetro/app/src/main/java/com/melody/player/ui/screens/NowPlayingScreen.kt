@@ -1,5 +1,8 @@
 package com.melody.player.ui.screens
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -36,9 +39,12 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.FileOpen
 import androidx.compose.material.icons.rounded.Notes
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -48,6 +54,7 @@ import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -99,6 +106,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.common.Player
+import com.melody.player.data.model.LyricTiming
 import com.melody.player.data.model.Lyrics
 import com.melody.player.data.model.LyricsQuery
 import com.melody.player.data.model.LyricsResult
@@ -111,10 +119,12 @@ import com.melody.player.data.TrackInfoStore
 import com.melody.player.ui.LocalOnlineLyrics
 import com.melody.player.ui.LocalPlayerActions
 import com.melody.player.ui.LocalLyricFontScale
+import com.melody.player.ui.LocalLyricOffsetMs
 import com.melody.player.ui.LocalLyricSpacing
 import com.melody.player.ui.LocalShowTrackInfo
 import com.melody.player.ui.LocalPlayerState
 import com.melody.player.ui.LyricsViewModel
+import com.melody.player.ui.LyricsNotice
 import com.melody.player.ui.NoInsets
 import com.melody.player.ui.PlayerActions
 import com.melody.player.ui.components.AlbumArt
@@ -123,6 +133,7 @@ import com.melody.player.ui.components.LYRIC_IDLE_SCALE
 import com.melody.player.ui.components.LYRIC_MOTION_MS
 import com.melody.player.ui.components.LyricAutoScrollShift
 import com.melody.player.ui.components.LyricMotionEasing
+import com.melody.player.ui.components.PlayQueueSheet
 import com.melody.player.ui.components.SleepTimerDialog
 import com.melody.player.ui.components.lyricFocusOffsetPx
 import com.melody.player.ui.components.lyricLineAlpha
@@ -216,6 +227,7 @@ fun NowPlayingScreen(onBack: () -> Unit) {
     }
 
     var showSleepTimer by remember { mutableStateOf(false) }
+    var showQueue by remember { mutableStateOf(false) }
     val pagerState = rememberPagerState(pageCount = { 2 })
     val retro = rememberRetroColors(current.albumId)
     val gradientTop by animateColorAsState(retro.gradientTop, tween(560), label = "gradientTop")
@@ -254,6 +266,16 @@ fun NowPlayingScreen(onBack: () -> Unit) {
                             }
                         },
                         actions = {
+                            IconButton(onClick = { showQueue = true }) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.QueueMusic,
+                                    contentDescription = if (state.queueSize > 0) {
+                                        "播放队列（${state.queueSize} 首）"
+                                    } else {
+                                        "播放队列"
+                                    },
+                                )
+                            }
                             IconButton(onClick = { showSleepTimer = true }) {
                                 Icon(
                                     imageVector = Icons.Rounded.Bedtime,
@@ -336,6 +358,13 @@ fun NowPlayingScreen(onBack: () -> Unit) {
             state = state.sleepTimer,
             onSelect = actions.setSleepTimer,
             onDismiss = { showSleepTimer = false },
+        )
+    }
+    if (showQueue) {
+        PlayQueueSheet(
+            state = state,
+            actions = actions,
+            onDismiss = { showQueue = false },
         )
     }
 }
@@ -427,6 +456,27 @@ private fun LyricsPage(state: PlayerUiState, accent: Color) {
     val onlineEnabled = LocalOnlineLyrics.current
     val viewModel: LyricsViewModel = viewModel()
     val ui by viewModel.state.collectAsStateWithLifecycle()
+    val notice by viewModel.notice.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+
+    // 记下点击「导入 .lrc 歌词」时正在播放的曲目：文件选择器打开期间即使用户切了歌，
+    // 返回后也只会导入到当初那首歌，不会把别的歌的歌词写错位置。
+    var importTrackId by remember { mutableStateOf<Long?>(null) }
+    val lrcPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        val target = importTrackId
+        if (uri != null && target != null) {
+            // 导入 + 强制刷新都交给 ViewModel 的 viewModelScope：滑走歌词页也不会把 IO 取消。
+            viewModel.importManualLyrics(trackId = target, uri = uri)
+        }
+    }
+    val launchImport: () -> Unit = {
+        importTrackId = current.id
+        // .lrc 没有统一的 MIME 类型（常见 text/plain、application/octet-stream 或空），
+        // 所以只能用 */*，再靠内容解码 + LRC 解析校验。
+        lrcPicker.launch(arrayOf("*/*"))
+    }
 
     LaunchedEffect(current.id, current.title, onlineEnabled) {
         viewModel.load(
@@ -442,6 +492,19 @@ private fun LyricsPage(state: PlayerUiState, accent: Color) {
         )
     }
 
+    // 手动导入 / 移除的一次性结果提示：弹 Toast 后清掉，避免页面重建时重复弹。
+    LaunchedEffect(notice) {
+        val currentNotice = notice ?: return@LaunchedEffect
+        val text = when (currentNotice) {
+            is LyricsNotice.Imported -> "已导入手动歌词"
+            is LyricsNotice.ImportFailed -> "导入歌词失败：${currentNotice.message}"
+            is LyricsNotice.Removed -> "已移除手动歌词"
+            is LyricsNotice.RemoveFailed -> "移除手动歌词失败：${currentNotice.message}"
+        }
+        Toast.makeText(context.applicationContext, text, Toast.LENGTH_SHORT).show()
+        viewModel.consumeNotice()
+    }
+
     val result = ui.result
     when {
         ui.loading -> LyricsLoading(onlineEnabled)
@@ -450,21 +513,32 @@ private fun LyricsPage(state: PlayerUiState, accent: Color) {
             onlineEnabled = onlineEnabled,
             message = result.message,
             onRetry = viewModel::retry,
+            onImport = launchImport,
         )
 
         else -> LyricsContent(
             result = result,
             positionMs = state.positionMs,
             accent = accent,
+            onImport = launchImport,
+            onRemoveManual = { viewModel.removeManualLyrics(current.id) },
         )
     }
 }
 
 @Composable
-private fun LyricsContent(result: LyricsResult, positionMs: Long, accent: Color) {
+private fun LyricsContent(
+    result: LyricsResult,
+    positionMs: Long,
+    accent: Color,
+    onImport: () -> Unit,
+    onRemoveManual: () -> Unit,
+) {
     val lyrics = result.lyrics ?: return
     val fontScale = LocalLyricFontScale.current
     val spacing = LocalLyricSpacing.current.dp
+    // 歌词时间偏移（正数 = 歌词延后）：有效位置 = 进度 + 偏移，所有定位/滚动都基于它。
+    val offsetMs = LocalLyricOffsetMs.current
     val lyricStyle = MaterialTheme.typography.bodyLarge.copy(
         fontSize = MaterialTheme.typography.bodyLarge.fontSize * fontScale,
         lineHeight = MaterialTheme.typography.bodyLarge.lineHeight * fontScale,
@@ -474,7 +548,12 @@ private fun LyricsContent(result: LyricsResult, positionMs: Long, accent: Color)
 
     // 纯文本歌词没有时间轴：不做焦点动效，整篇一样亮。
     val hasTimeline = lyrics.synced
-    val activeIndex = if (hasTimeline) lyrics.indexAt(positionMs) else -1
+    // 偏移变化会触发重组，这里立即按新偏移重算当前行；下方 LaunchedEffect 也会重新定位。
+    val activeIndex = if (hasTimeline) {
+        LyricTiming.activeIndexAt(lyrics, positionMs, offsetMs)
+    } else {
+        -1
+    }
     // 还没唱到第一句时，布局先锚在第一行
     val focusIndex = if (activeIndex >= 0) activeIndex else 0
 
@@ -505,7 +584,12 @@ private fun LyricsContent(result: LyricsResult, positionMs: Long, accent: Color)
     }
 
     Column(Modifier.fillMaxSize()) {
-        LyricsSourceBadge(result)
+        LyricsSourceBadge(
+            result = result,
+            offsetMs = offsetMs,
+            onImport = onImport,
+            onRemoveManual = onRemoveManual,
+        )
         BoxWithConstraints(
             modifier = Modifier
                 .weight(1f)
@@ -529,7 +613,8 @@ private fun LyricsContent(result: LyricsResult, positionMs: Long, accent: Color)
             // 关键：这里不插值滚动。布局直接 dispatchRawDelta 跳到目标位置，
             // 再由每一行自己的弹簧把「视觉位置」从旧处追回来，并按行距错峰启动 ——
             // 于是换行是一道自上而下的波浪，而不是整块文字一起平移。
-            LaunchedEffect(focusIndex, activeIndex, hasTimeline, userDragging, deferAutoScroll, focusOffsetPx) {
+            // offsetMs 也作为 key：改偏移后即使当前行没变，也会重新对齐焦点行。
+            LaunchedEffect(focusIndex, activeIndex, hasTimeline, userDragging, deferAutoScroll, focusOffsetPx, offsetMs) {
                 if (!hasTimeline || userDragging || deferAutoScroll) return@LaunchedEffect
                 // 视口还没测量出来时不要定位，否则焦点行会先落到页头顶部再弹回来
                 val viewport = snapshotFlow {
@@ -638,7 +723,10 @@ private fun LyricsContent(result: LyricsResult, positionMs: Long, accent: Color)
                             ) {
                                 flashIndex = index
                                 flashTick++
-                                if (line.timeMs >= 0) actions.seekTo(line.timeMs)
+                                // 有效位置 = 进度 + 偏移，所以要落到这一行，seek 目标 = 行时间 - 偏移（>=0）。
+                                if (line.timeMs >= 0) {
+                                    actions.seekTo(LyricTiming.seekTargetMs(line.timeMs, offsetMs))
+                                }
                             }
                             .padding(horizontal = 10.dp, vertical = spacing),
                         contentAlignment = Alignment.CenterStart,
@@ -668,42 +756,80 @@ private fun LyricsContent(result: LyricsResult, positionMs: Long, accent: Color)
 }
 
 @Composable
-private fun LyricsSourceBadge(result: LyricsResult) {
+private fun LyricsSourceBadge(
+    result: LyricsResult,
+    offsetMs: Int,
+    onImport: () -> Unit,
+    onRemoveManual: () -> Unit,
+) {
     val lyrics = result.lyrics
-    val label = when (result.source) {
-        LyricsSource.ONLINE -> buildString {
-            append(result.provider ?: "在线歌词")
-            result.matched?.takeIf { it.isNotBlank() }?.let { append(" · ").append(it) }
-        }
-        LyricsSource.LOCAL_FILE -> "本地歌词文件"
-        LyricsSource.EMBEDDED -> "内嵌歌词"
-        LyricsSource.NONE -> return
-    }
+    val label = result.sourceLabel ?: return
     // 纯文本歌词没有时间轴，不会跟着播放滚动 —— 这里直接说明，免得以为是坏了
     val hint = if (lyrics != null && !lyrics.synced) " · 无时间轴" else ""
-    Row(
+    // 偏移非 0 时在来源行给出提示，例如「偏移 +0.5s」（正数 = 歌词延后）
+    val offsetHint = LyricTiming.formatOffset(offsetMs)?.let { " · 偏移 $it" }.orEmpty()
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 8.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
     ) {
         // 原来是个灰底胶囊，在深色渐变上发脏、又比歌词本身更抢眼；
         // 改成一行 11sp 的轻量说明，信息还在，但退回背景层。
-        Icon(
-            imageVector = if (result.source == LyricsSource.ONLINE) Icons.Rounded.Cloud else Icons.Rounded.Notes,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-            modifier = Modifier.size(13.dp),
-        )
-        Spacer(Modifier.width(5.dp))
-        Text(
-            text = label + hint,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        // 文本居中，右侧留出导入/移除图标的位置，长文案自动省略不重叠。
+        Row(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(horizontal = 78.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = if (result.source == LyricsSource.ONLINE) Icons.Rounded.Cloud else Icons.Rounded.Notes,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                modifier = Modifier.size(13.dp),
+            )
+            Spacer(Modifier.width(5.dp))
+            Text(
+                text = label + hint + offsetHint,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        // 已有歌词时的紧凑操作：导入新 .lrc（覆盖），手动来源额外提供移除。
+        Row(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .padding(end = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(
+                onClick = onImport,
+                modifier = Modifier.size(34.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.FileOpen,
+                    contentDescription = "导入 .lrc 歌词",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                    modifier = Modifier.size(17.dp),
+                )
+            }
+            if (result.source == LyricsSource.MANUAL) {
+                IconButton(
+                    onClick = onRemoveManual,
+                    modifier = Modifier.size(34.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.DeleteOutline,
+                        contentDescription = "移除手动歌词",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -727,7 +853,12 @@ private fun LyricsLoading(onlineEnabled: Boolean) {
 }
 
 @Composable
-private fun NoLyrics(onlineEnabled: Boolean, message: String?, onRetry: () -> Unit) {
+private fun NoLyrics(
+    onlineEnabled: Boolean,
+    message: String?,
+    onRetry: () -> Unit,
+    onImport: () -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -750,18 +881,31 @@ private fun NoLyrics(onlineEnabled: Boolean, message: String?, onRetry: () -> Un
                     append(message)
                     append("\n")
                 }
+                append("可以手动导入 .lrc 歌词文件")
                 if (onlineEnabled) {
-                    append("也可把同名 .lrc 文件放到歌曲所在目录。")
+                    append("，也可以重新搜索在线歌词。")
                 } else {
-                    append("在线歌词已在设置中关闭，\n可开启后自动从 LRCLIB 获取。")
+                    append("；在线歌词已在设置中关闭，\n可在设置里开启后自动搜索。")
                 }
+                append("\n（Android 13 起，放在歌曲同目录的 .lrc 可能无法读取）")
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
+        Spacer(Modifier.height(18.dp))
+        // 无歌词时最直接的补救方式：系统文件选择器选一个本地 .lrc 导入
+        Button(onClick = onImport) {
+            Icon(
+                imageVector = Icons.Rounded.FileOpen,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text("导入 .lrc 歌词")
+        }
         if (onlineEnabled) {
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(4.dp))
             TextButton(onClick = onRetry) {
                 Icon(
                     imageVector = Icons.Rounded.Refresh,

@@ -10,15 +10,20 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.FolderOff
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.MusicNote
@@ -26,7 +31,10 @@ import androidx.compose.material.icons.rounded.Notes
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Tag
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -74,6 +82,7 @@ import kotlinx.coroutines.launch
 fun SettingsScreen(
     settings: AppSettings,
     songCount: Int,
+    folders: List<String>,
     sleepTimer: SleepTimerState,
     onSetSleepTimer: (SleepTimerMode) -> Unit,
     onThemeMode: (Int) -> Unit,
@@ -84,6 +93,9 @@ fun SettingsScreen(
     onShowTrackInfo: (Boolean) -> Unit,
     onLyricFontScale: (Float) -> Unit,
     onLyricSpacing: (Int) -> Unit,
+    onLyricOffsetMs: (Int) -> Unit,
+    onMinDurationMs: (Long) -> Unit,
+    onExcludedDirs: (Set<String>) -> Unit,
     onRescan: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -91,6 +103,7 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
     val backfill by ArtworkBackfill.state.collectAsStateWithLifecycle()
     var showSleepTimer by remember { mutableStateOf(false) }
+    var showExcludedFolders by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -210,6 +223,36 @@ fun SettingsScreen(
                         title = "按艺术家排序",
                         selected = settings.sortOrder == MediaLibraryRepository.SORT_ARTIST,
                         onClick = { onSortOrder(MediaLibraryRepository.SORT_ARTIST) },
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+                    ChoiceRow(
+                        icon = Icons.Rounded.Album,
+                        title = "按专辑排序",
+                        selected = settings.sortOrder == MediaLibraryRepository.SORT_ALBUM,
+                        onClick = { onSortOrder(MediaLibraryRepository.SORT_ALBUM) },
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+                    ChoiceRow(
+                        icon = Icons.Rounded.Timer,
+                        title = "按时长排序（长→短）",
+                        selected = settings.sortOrder == MediaLibraryRepository.SORT_DURATION,
+                        onClick = { onSortOrder(MediaLibraryRepository.SORT_DURATION) },
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+                    ChoiceRow(
+                        icon = Icons.Rounded.CalendarMonth,
+                        title = "按年份排序（新→旧）",
+                        selected = settings.sortOrder == MediaLibraryRepository.SORT_YEAR,
+                        onClick = { onSortOrder(MediaLibraryRepository.SORT_YEAR) },
                     )
                 }
             }
@@ -414,6 +457,66 @@ fun SettingsScreen(
                         color = MaterialTheme.colorScheme.outlineVariant,
                     )
 
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("歌词时间偏移", style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    text = "正数 = 歌词延后，负数 = 歌词提前",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = formatLyricOffset(settings.lyricOffsetMs),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = if (settings.lyricOffsetMs == 0) {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                } else {
+                                    MaterialTheme.colorScheme.primary
+                                },
+                            )
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            TextButton(
+                                onClick = {
+                                    onLyricOffsetMs(
+                                        SettingsRepository.stepLyricOffsetMs(settings.lyricOffsetMs, -1)
+                                    )
+                                },
+                                enabled = settings.lyricOffsetMs > SettingsRepository.MIN_LYRIC_OFFSET_MS,
+                            ) { Text("−0.5s") }
+                            TextButton(
+                                onClick = {
+                                    onLyricOffsetMs(
+                                        SettingsRepository.stepLyricOffsetMs(settings.lyricOffsetMs, 1)
+                                    )
+                                },
+                                enabled = settings.lyricOffsetMs < SettingsRepository.MAX_LYRIC_OFFSET_MS,
+                            ) { Text("+0.5s") }
+                            Spacer(Modifier.weight(1f))
+                            TextButton(
+                                onClick = { onLyricOffsetMs(SettingsRepository.DEFAULT_LYRIC_OFFSET_MS) },
+                                enabled = settings.lyricOffsetMs != SettingsRepository.DEFAULT_LYRIC_OFFSET_MS,
+                            ) { Text("重置") }
+                        }
+                    }
+
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+
                     LyricPreview(
                         fontScale = settings.lyricFontScale,
                         spacingDp = settings.lyricSpacing,
@@ -433,6 +536,99 @@ fun SettingsScreen(
                         )
                         Spacer(Modifier.height(12.dp))
                         Button(onClick = onRescan) { Text("重新扫描") }
+                    }
+
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("扫描设置", style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    text = "最短时长：忽略更短的音频，0 表示不按长度过滤",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = formatMinDuration(settings.minDurationMs),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            TextButton(
+                                onClick = {
+                                    onMinDurationMs(
+                                        SettingsRepository.stepMinDurationMs(settings.minDurationMs, -1)
+                                    )
+                                },
+                                enabled = settings.minDurationMs > SettingsRepository.MIN_SCAN_DURATION_MS,
+                            ) { Text("−5s") }
+                            TextButton(
+                                onClick = {
+                                    onMinDurationMs(
+                                        SettingsRepository.stepMinDurationMs(settings.minDurationMs, 1)
+                                    )
+                                },
+                                enabled = settings.minDurationMs < SettingsRepository.MAX_SCAN_DURATION_MS,
+                            ) { Text("+5s") }
+                            Spacer(Modifier.weight(1f))
+                            TextButton(
+                                onClick = { onMinDurationMs(SettingsRepository.DEFAULT_SCAN_DURATION_MS) },
+                                enabled = settings.minDurationMs != SettingsRepository.DEFAULT_SCAN_DURATION_MS,
+                            ) { Text("恢复默认") }
+                        }
+                    }
+
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showExcludedFolders = true }
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.FolderOff,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Spacer(Modifier.width(16.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("排除的文件夹", style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                text = excludedDirsSummary(settings.excludedDirs.size),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (settings.excludedDirs.isNotEmpty()) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.Rounded.ChevronRight,
+                            contentDescription = "选择排除的文件夹",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }
@@ -466,9 +662,126 @@ fun SettingsScreen(
             onDismiss = { showSleepTimer = false },
         )
     }
+
+    if (showExcludedFolders) {
+        ExcludedFoldersDialog(
+            folders = folders,
+            excluded = settings.excludedDirs,
+            onConfirm = { selected ->
+                onExcludedDirs(selected)
+                showExcludedFolders = false
+            },
+            onDismiss = { showExcludedFolders = false },
+        )
+    }
 }
 
 private fun supportsDynamicColor(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+/** 把歌词偏移格式化为带符号的秒：+0.5s / -0.5s / 0.0s。 */
+private fun formatLyricOffset(offsetMs: Int): String {
+    if (offsetMs == 0) return "0.0s"
+    val sign = if (offsetMs > 0) "+" else "-"
+    return String.format(Locale.US, "%s%.1fs", sign, kotlin.math.abs(offsetMs) / 1000f)
+}
+
+/** 把最短时长格式化为「15 秒 / 1 分 30 秒 / 5 分钟」，让用户一眼看出当前阈值。 */
+private fun formatMinDuration(minDurationMs: Long): String {
+    val totalSeconds = minDurationMs.coerceAtLeast(0L) / 1000L
+    return when {
+        totalSeconds < 60L -> "$totalSeconds 秒"
+        totalSeconds % 60L == 0L -> "${totalSeconds / 60L} 分钟"
+        else -> "${totalSeconds / 60L} 分 ${totalSeconds % 60L} 秒"
+    }
+}
+
+/** 排除文件夹行的摘要文案：未排除 / 已排除 N 个。 */
+private fun excludedDirsSummary(excludedCount: Int): String =
+    if (excludedCount <= 0) "未排除" else "已排除 $excludedCount 个"
+
+/**
+ * 选择要排除的文件夹。
+ *
+ * 进入对话框时拍一份快照，勾选只改本地草稿：点「完成」才真正写回设置，
+ * 取消 / 点空白 / 返回键都不会改动已保存的排除列表。
+ * 列表用 [LazyColumn] + 高度上限，避免目录很多时把对话框撑出屏幕。
+ */
+@Composable
+private fun ExcludedFoldersDialog(
+    folders: List<String>,
+    excluded: Set<String>,
+    onConfirm: (Set<String>) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    // 已排除但本次没扫描到的旧目录也要列出来，否则用户没法取消勾选它
+    val entries = remember(folders, excluded) {
+        (folders + excluded).distinct().sorted()
+    }
+    var draft by remember(excluded) { mutableStateOf(excluded) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("排除的文件夹") },
+        text = {
+            Column {
+                Text(
+                    text = if (entries.isEmpty()) {
+                        "还没有扫描到任何文件夹。"
+                    } else {
+                        "勾选的文件夹（含子文件夹）里的歌曲不会出现在媒体库中。"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (entries.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 280.dp),
+                    ) {
+                        items(entries, key = { it }) { folder ->
+                            val checked = folder in draft
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        draft = if (checked) draft - folder else draft + folder
+                                    }
+                                    .padding(vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Checkbox(
+                                    checked = checked,
+                                    onCheckedChange = { next ->
+                                        draft = if (next) draft + folder else draft - folder
+                                    },
+                                )
+                                Text(
+                                    text = folder,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(draft) }) { Text("完成") }
+        },
+        dismissButton = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(
+                    onClick = { draft = emptySet() },
+                    enabled = draft.isNotEmpty(),
+                ) { Text("全部恢复") }
+                TextButton(onClick = onDismiss) { Text("取消") }
+            }
+        },
+    )
+}
 
 @Composable
 private fun SectionTitle(text: String) {

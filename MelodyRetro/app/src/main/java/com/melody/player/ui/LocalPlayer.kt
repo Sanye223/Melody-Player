@@ -17,6 +17,17 @@ data class PlayerActions(
     val toggleShuffle: () -> Unit = {},
     val cycleRepeatMode: () -> Unit = {},
     val setSleepTimer: (SleepTimerMode) -> Unit = {},
+    // ---- 播放队列相关（都带空默认值：未接入的地方调用也只是不做事，不会崩） ----
+    /** 「下一首播放」：插到当前曲之后；队列为空时直接开始播放。 */
+    val playNext: (Track) -> Unit = {},
+    /** 「加入播放队列」：追加到队尾；队列为空时直接开始播放。 */
+    val addToQueue: (Track) -> Unit = {},
+    /** 点击队列某一项：跳到该曲并播放。 */
+    val queueSeek: (Int) -> Unit = {},
+    /** 从队列移除某一项。 */
+    val queueRemove: (Int) -> Unit = {},
+    /** 把某一项移到新位置（[to] 为移动后的最终下标）。 */
+    val queueMove: (Int, Int) -> Unit = { _, _ -> },
 )
 
 val LocalPlayerActions = staticCompositionLocalOf { PlayerActions() }

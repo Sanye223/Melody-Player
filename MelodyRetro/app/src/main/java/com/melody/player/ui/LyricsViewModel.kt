@@ -1,9 +1,12 @@
 package com.melody.player.ui
 
 import android.app.Application
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.melody.player.data.LyricRepository
+import com.melody.player.data.ManualLyricsImportResult
+import com.melody.player.data.ManualLyricsRepository
 import com.melody.player.data.model.LyricsQuery
 import com.melody.player.data.model.LyricsResult
 import com.melody.player.data.model.LyricsSource
@@ -20,10 +23,21 @@ data class LyricsUiState(
     val queryKey: String? = null,
 )
 
+/** 手动导入 / 移除歌词的一次性提示，界面收到后弹 Toast 并调用 [LyricsViewModel.consumeNotice]。 */
+sealed interface LyricsNotice {
+    data class Imported(val trackId: Long) : LyricsNotice
+    data class ImportFailed(val trackId: Long, val message: String) : LyricsNotice
+    data class Removed(val trackId: Long) : LyricsNotice
+    data class RemoveFailed(val trackId: Long, val message: String) : LyricsNotice
+}
+
 class LyricsViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _state = MutableStateFlow(LyricsUiState())
     val state: StateFlow<LyricsUiState> = _state.asStateFlow()
+
+    private val _notice = MutableStateFlow<LyricsNotice?>(null)
+    val notice: StateFlow<LyricsNotice?> = _notice.asStateFlow()
 
     private var job: Job? = null
     private var lastQuery: LyricsQuery? = null
@@ -69,5 +83,51 @@ class LyricsViewModel(application: Application) : AndroidViewModel(application) 
 
     fun retry() {
         lastQuery?.let { load(it, lastOnlineEnabled, forceRefresh = true) }
+    }
+
+    /**
+     * 把手动选择的 .lrc 导入到当前歌曲，成功后强制刷新歌词（走 [retry] 的请求序号/取消语义）。
+     *
+     * 导入的 IO 在 viewModelScope 里跑，用户滑走歌词页也不会被取消；只有导入完成时
+     * 用户仍停留在同一首歌上，才会刷新歌词，避免把切歌后正在进行的请求顶掉。
+     */
+    fun importManualLyrics(trackId: Long, uri: Uri) {
+        val app = getApplication<Application>()
+        viewModelScope.launch {
+            when (val result = ManualLyricsRepository.importFromUri(app, trackId, uri)) {
+                is ManualLyricsImportResult.Success -> {
+                    _notice.value = LyricsNotice.Imported(trackId)
+                    refreshIfStillShowing(trackId)
+                }
+                is ManualLyricsImportResult.Failure -> {
+                    _notice.value = LyricsNotice.ImportFailed(trackId, result.message)
+                }
+            }
+        }
+    }
+
+    /**
+     * 移除某首歌的手动歌词；成功后强制刷新歌词，让同名本地文件 / 内嵌 / 在线源重新接管。
+     */
+    fun removeManualLyrics(trackId: Long) {
+        val app = getApplication<Application>()
+        viewModelScope.launch {
+            if (ManualLyricsRepository.delete(app, trackId)) {
+                _notice.value = LyricsNotice.Removed(trackId)
+                refreshIfStillShowing(trackId)
+            } else {
+                _notice.value = LyricsNotice.RemoveFailed(trackId, "删除手动歌词文件失败，请重试")
+            }
+        }
+    }
+
+    /** 界面弹完 Toast 后调用，清掉一次性提示（避免页面重建时重复弹）。 */
+    fun consumeNotice() {
+        _notice.value = null
+    }
+
+    /** 只有当前歌词页对应的还是这首歌（且确实加载过）时才强制刷新。 */
+    private fun refreshIfStillShowing(trackId: Long) {
+        if (lastQuery?.id == trackId) retry()
     }
 }

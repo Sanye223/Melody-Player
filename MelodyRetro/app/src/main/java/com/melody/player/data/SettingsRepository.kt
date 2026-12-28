@@ -6,6 +6,8 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -27,6 +29,12 @@ data class AppSettings(
     val lyricSpacing: Int = SettingsRepository.DEFAULT_LYRIC_SPACING,
     /** 历史页排序：0 = 按最近播放，1 = 按播放次数。 */
     val historySort: Int = SettingsRepository.HISTORY_SORT_RECENT,
+    /** 歌词时间偏移，单位毫秒（范围 -5000~5000，正数 = 歌词延后，负数 = 歌词提前）。 */
+    val lyricOffsetMs: Int = SettingsRepository.DEFAULT_LYRIC_OFFSET_MS,
+    /** 扫描媒体库时忽略短于该时长的音频，单位毫秒（0 表示不按长度过滤）。 */
+    val minDurationMs: Long = SettingsRepository.DEFAULT_SCAN_DURATION_MS,
+    /** 扫描媒体库时要排除的文件夹路径（含子目录）。 */
+    val excludedDirs: Set<String> = emptySet(),
 )
 
 private val Context.settingsDataStore by preferencesDataStore(name = "melody_settings")
@@ -49,6 +57,18 @@ object SettingsRepository {
     const val HISTORY_SORT_RECENT = 0
     const val HISTORY_SORT_COUNT = 1
 
+    /** 歌词时间偏移，单位毫秒：范围 ±5 秒，按 0.5 秒步进；正数表示歌词延后。 */
+    const val MIN_LYRIC_OFFSET_MS = -5_000
+    const val MAX_LYRIC_OFFSET_MS = 5_000
+    const val LYRIC_OFFSET_STEP_MS = 500
+    const val DEFAULT_LYRIC_OFFSET_MS = 0
+
+    /** 最短时长设置的范围与步长，单位毫秒。默认 15 秒与旧版写死的过滤值一致。 */
+    const val MIN_SCAN_DURATION_MS = 0L
+    const val MAX_SCAN_DURATION_MS = 300_000L
+    const val SCAN_DURATION_STEP_MS = 5_000L
+    const val DEFAULT_SCAN_DURATION_MS = MediaLibraryRepository.DEFAULT_MIN_DURATION_MS
+
     /** 2.4.4 及更早版本的默认值，仅用于一次性迁移。 */
     private const val LEGACY_LYRIC_FONT_SCALE = 1.0f
     private const val LEGACY_LYRIC_SPACING = 9
@@ -70,6 +90,9 @@ object SettingsRepository {
         val LYRIC_FONT_SCALE = floatPreferencesKey("lyric_font_scale")
         val LYRIC_SPACING = intPreferencesKey("lyric_spacing")
         val HISTORY_SORT = intPreferencesKey("history_sort")
+        val LYRIC_OFFSET_MS = intPreferencesKey("lyric_offset_ms")
+        val MIN_DURATION_MS = longPreferencesKey("min_duration_ms")
+        val EXCLUDED_DIRS = stringSetPreferencesKey("excluded_dirs")
         val SCHEMA = intPreferencesKey("settings_schema")
     }
 
@@ -104,6 +127,25 @@ object SettingsRepository {
     internal fun isLegacyDefaultSpacing(stored: Int?): Boolean =
         stored == null || stored == LEGACY_LYRIC_SPACING
 
+    /** 旧版本没有这些键时取默认值；读到越界的历史脏数据也夹回允许范围。 */
+    internal fun clampLyricOffsetMs(value: Int): Int =
+        value.coerceIn(MIN_LYRIC_OFFSET_MS, MAX_LYRIC_OFFSET_MS)
+
+    internal fun clampMinDurationMs(value: Long): Long =
+        value.coerceIn(MIN_SCAN_DURATION_MS, MAX_SCAN_DURATION_MS)
+
+    /** 按 [steps] 档（每档 500ms）调整歌词偏移，结果始终落在 ±5 秒内。 */
+    internal fun stepLyricOffsetMs(current: Int, steps: Int): Int =
+        clampLyricOffsetMs(clampLyricOffsetMs(current) + steps * LYRIC_OFFSET_STEP_MS)
+
+    /** 按 [steps] 档（每档 5 秒）调整最短时长，结果始终落在 0~300 秒内。 */
+    internal fun stepMinDurationMs(current: Long, steps: Int): Long =
+        clampMinDurationMs(clampMinDurationMs(current) + steps * SCAN_DURATION_STEP_MS)
+
+    /** 空字符串不是合法的文件夹路径，落盘前统一剔除。 */
+    internal fun sanitizeExcludedDirs(dirs: Set<String>): Set<String> =
+        dirs.filter { it.isNotBlank() }.toSet()
+
     fun settings(context: Context): Flow<AppSettings> = context.settingsDataStore.data
         .catch { throwable ->
             if (throwable is IOException) emit(emptyPreferences()) else throw throwable
@@ -119,6 +161,13 @@ object SettingsRepository {
                 lyricFontScale = prefs[Keys.LYRIC_FONT_SCALE] ?: DEFAULT_LYRIC_FONT_SCALE,
                 lyricSpacing = prefs[Keys.LYRIC_SPACING] ?: DEFAULT_LYRIC_SPACING,
                 historySort = prefs[Keys.HISTORY_SORT] ?: HISTORY_SORT_RECENT,
+                lyricOffsetMs = clampLyricOffsetMs(
+                    prefs[Keys.LYRIC_OFFSET_MS] ?: DEFAULT_LYRIC_OFFSET_MS
+                ),
+                minDurationMs = clampMinDurationMs(
+                    prefs[Keys.MIN_DURATION_MS] ?: DEFAULT_SCAN_DURATION_MS
+                ),
+                excludedDirs = sanitizeExcludedDirs(prefs[Keys.EXCLUDED_DIRS] ?: emptySet()),
             )
         }
 
@@ -160,5 +209,23 @@ object SettingsRepository {
 
     suspend fun setHistorySort(context: Context, sort: Int) {
         context.settingsDataStore.edit { it[Keys.HISTORY_SORT] = sort }
+    }
+
+    suspend fun setLyricOffsetMs(context: Context, offsetMs: Int) {
+        context.settingsDataStore.edit {
+            it[Keys.LYRIC_OFFSET_MS] = clampLyricOffsetMs(offsetMs)
+        }
+    }
+
+    suspend fun setMinDurationMs(context: Context, durationMs: Long) {
+        context.settingsDataStore.edit {
+            it[Keys.MIN_DURATION_MS] = clampMinDurationMs(durationMs)
+        }
+    }
+
+    suspend fun setExcludedDirs(context: Context, dirs: Set<String>) {
+        context.settingsDataStore.edit {
+            it[Keys.EXCLUDED_DIRS] = sanitizeExcludedDirs(dirs)
+        }
     }
 }

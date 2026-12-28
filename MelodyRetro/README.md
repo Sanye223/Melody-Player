@@ -4,7 +4,7 @@
 **视觉层完全按 [RetroMusicPlayer](https://github.com/RetroMusicPlayer/RetroMusicPlayer) 的设计语言重做**：
 配色由当前歌曲封面决定、整屏竖向渐变、通栏迷你播放器、紧凑网格。
 
-- 包名 `com.melody.player`，应用名「Melody Player」，版本 **2.12.2**，目录 `MelodyRetro/`
+- 包名 `com.melody.player`，应用名「Melody Player」，版本 **2.13.0**，目录 `MelodyRetro/`
 - 最低支持 **Android 7.0（API 24）**，目标 **Android 15（API 35）**
 - 这是项目当前**唯一**的版本。早期基于 Material Design 3 动态取色的「旋律」曾使用
   `com.melody.player`，1.6.2 版已移除；2.12 起 **Melody Player** 重新使用这个 applicationId。
@@ -74,8 +74,8 @@ Kotlin + Jetpack Compose 重新实现（原项目是 `compileSdk 36` + KSP/Realm
 
 ### 0.4 已知边界
 
-- 只移植了 **视觉与交互风格**，没有搬 RetroMusicPlayer 的代码与功能（播放列表管理、均衡器、
-  标签编辑、桌面小部件、倍速播放、播放队列编辑等都没有）。
+- 只移植了 **视觉与交互风格**，没有搬 RetroMusicPlayer 的代码与功能；均衡器、标签编辑、
+  桌面小部件、倍速播放、M3U 导入导出、跨设备备份都没有。
 - 原仓库本身是 `compileSdk 36` + KSP/Realm + 需要 `public.properties` 里的 Google Play
   授权 key 才能构建，本次没有构建它，只作为设计参考。
 
@@ -85,14 +85,17 @@ Kotlin + Jetpack Compose 重新实现（原项目是 `compileSdk 36` + KSP/Realm
 
 | 分类 | 说明 |
 | --- | --- |
-| 本地扫描 | 通过 `MediaStore` 扫描设备中所有音频（MP3 / FLAC / M4A / OGG / WAV …），自动过滤铃声等短音频，支持按标题 / 添加时间 / 艺术家排序 |
+| 本地扫描 | 通过 `MediaStore` 扫描设备中所有音频（MP3 / FLAC / M4A / OGG / WAV …）；最短时长可调（默认 15 秒）、可排除指定文件夹；支持按标题 / 添加时间 / 艺术家 / 专辑 / 时长 / 年份排序 |
 | 歌曲列表 | 顶栏常驻（滚动只把它压成小标题，不会滑走）；搜索按钮固定在右上角，点开在标题下方展开 MD3 填充式搜索栏，再点收起并清空。实时搜索（歌名 / 艺术家 / 专辑）、当前播放高亮与波形图标 |
 | 专辑 | 自适应网格（`LazyVerticalGrid` + `GridCells.Adaptive`），点击进入专辑详情 |
 | 艺术家 | 圆形封面列表，点击进入艺术家详情 |
-| 播放控制 | 播放 / 暂停 / 上一曲 / 下一曲 / 进度条拖动 / 随机播放 / 单曲循环 / 列表循环 |
+| 播放控制 | 播放 / 暂停 / 上一曲 / 下一曲 / 进度条拖动 / 随机播放 / 单曲循环 / 列表循环；迷你播放器左右滑动切上一曲 / 下一曲 |
+| 播放队列 | 查看真实播放顺序、点选跳播、长按拖动或上下移重排、删除；歌曲行菜单支持「下一首播放 / 加入播放队列」；随机播放重排真实队列，一轮不重复 |
+| 歌单 | 自建歌单：新建 / 重命名 / 删除、添加 / 移出歌曲、上移下移；支持按歌单顺序播放全部或从某首播到末尾 |
 | 播放页手势 | **向下滑动收起**播放页、**在迷你播放器上向上滑动展开**；整块面板一起做位移（对齐 RetroMusicPlayer 的 `BottomSheetBehavior`），**不缩放也不变形**。迷你播放器就长在面板顶部，跟着手指一路上移并淡出；面板尾部与导航栏交叉淡化，松开后按位移与速度决定收起还是回弹 |
 | 滚动歌词 | 解析 LRC（含 `[mm:ss.xx]` 时间轴、offset 偏移），随播放进度逐行滚动并高亮，点击歌词行可跳转；兼容增强型 LRC 的逐字标签 `<mm:ss.xxx>`（自动剥离，不显示成正文） |
-| 歌词来源 | 同名 `.lrc` → **音频内嵌标签**（FLAC `LYRICS` / MP3 `USLT`，离线） → QQ 音乐 → LRCLIB，命中即停 |
+| 歌词来源 | **手动导入 `.lrc`** → 同名 `.lrc` → **音频内嵌标签**（FLAC `LYRICS` / MP3 `USLT`，离线） → QQ 音乐 → LRCLIB，命中即停；手动来源可移除 |
+| 歌词增强 | 歌词页可手动导入/移除 `.lrc`；时间偏移 ±5 秒（设置页，正数 = 歌词延后），来源行显示偏移量；导入做 UTF-8 / GB18030 编码探测与错误校验 |
 | 在线歌词 | 对接 **QQ 音乐**（主源，多候选取带时间轴的那份）与 LRCLIB（兜底），按 标题 + 艺术家 + 时长 自动匹配同步歌词，结果本地缓存，可开关与手动重搜 |
 | 在线封面 | 内嵌封面缺失时，按专辑名/艺术家从 **QQ 音乐 → iTunes** 检索并缓存，支持批量补全，可开关 |
 | 歌曲信息 | 歌手名下方一行小字显示 **格式 • 位深 • 码率 • 采样率**（Retro 同款排版，FLAC/WAV/AIFF 读文件头取位深，码率缺失时按体积估算），开关可关 |
@@ -142,6 +145,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 歌词按以下顺序加载，命中即返回：
 
 ```
+0. 手动导入的 .lrc（filesDir/manual_lyrics/<trackId>.lrc，优先级最高）
 1. 同名 .lrc 文件（本地）
 2. 音频文件内嵌的歌词标签（离线，FLAC 的 LYRICS / MP3 的 USLT）
 3. QQ 音乐（主源）
@@ -150,6 +154,11 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 ### 4.1 本地歌词
+
+歌词页提供「导入 .lrc 歌词」按钮（或已有歌词时来源行右侧的导入图标），通过系统文件选择器
+选中的文件会校验并复制到 `filesDir/manual_lyrics/<trackId>.lrc`，优先于同目录 `.lrc`
+与内嵌标签；手动来源的歌词可从来源行移除。Android 13 起系统通常不允许读取音频同目录的
+`.lrc`，手动导入是更可靠的离线方案。
 
 ```
 /sdcard/Music/周杰伦 - 稻香.mp3
@@ -471,6 +480,7 @@ FLAC、部分 WAV 的容器头里没有 `KEY_BIT_RATE`（无损是恒定质量 V
 | --- | --- | --- | --- |
 | 歌词字号 | 0.8× ~ 1.5×，7 档 | **1.2×** | 同时缩放 `fontSize` 与 `lineHeight`，行高不会挤在一起 |
 | 上下间距 | 2 ~ 24 dp，11 档 | **4 dp** | 歌词行垂直内边距；字号调大后默认收窄，整屏能多看两行 |
+| 歌词时间偏移 | −5.0 ~ +5.0 秒，步长 0.5 秒 | **0 秒** | 正数 = 歌词延后，负数 = 歌词提前；点击歌词行 seek 时会自动扣除偏移 |
 
 > 旧版本默认是 1.0× / 9dp。老用户升级时会做一次性迁移（`SETTINGS_SCHEMA = 2`）：
 > 只有仍停在旧默认或从未写过的项会被改，自己调过的数值一律保留。
@@ -538,18 +548,21 @@ FLAC、部分 WAV 的容器头里没有 `KEY_BIT_RATE`（无损是恒定质量 V
 ## 7. 工程结构
 
 ```
-app/src/main/java/com/melody/player/          # namespace 仍是 com.melody.player
+app/src/main/java/com/melody/player/          # applicationId 与 namespace 都是 com.melody.player
 ├── MainActivity.kt              # 唯一 Activity，edge-to-edge + 主题注入
 ├── MelodyApp.kt                 # Application：初始化封面 Uri 与播放控制器
 ├── data/
-│   ├── MediaLibraryRepository.kt# MediaStore 扫描，派生专辑/艺术家，中文排序，无标签兜底
+│   ├── MediaLibraryRepository.kt# MediaStore 扫描，时长/目录过滤、派生专辑/艺术家、六种排序、无标签兜底
 │   ├── FileNameMeta.kt          # 无 ID3 时从文件名猜「歌名 - 艺术家」
 │   ├── ArtworkStore.kt          # 封面提取（loadThumbnail / 内嵌图片）+ 内存/磁盘缓存
 │   ├── TrackInfo.kt             # 格式/位深/码率/采样率解析（MediaExtractor + 文件头）+ LRU
 │   ├── ArtworkProvider.kt       # content://<pkg>.artwork/album/<id> 供 Coil 与通知使用
-│   ├── LyricRepository.kt       # 歌词加载：本地 .lrc → 在线 → 空；LRC 解析 + 磁盘缓存
+│   ├── LyricRepository.kt       # 歌词加载：手动 → 本地 .lrc → 内嵌 → 在线 → 空；LRC 解析 + 磁盘缓存
+│   ├── ManualLyricsRepository.kt# 手动导入 .lrc 校验/编码探测/落盘与删除
+│   ├── PlaylistRepository.kt    # 自建歌单 DataStore(JSON) 持久化与曲目解析
+│   ├── PlaylistModels.kt        # 歌单模型 + PlaylistCodec / PlaylistLogic 纯逻辑
 │   ├── QueryText.kt             # 搜索词清洗：去括号说明、拆合唱歌手、生成精简候选
-│   ├── SettingsRepository.kt    # DataStore：主题 / 排序 / 歌曲信息 / 歌词字号与间距
+│   ├── SettingsRepository.kt    # DataStore：主题 / 排序 / 歌曲信息 / 歌词字号间距偏移 / 扫描设置
 │   ├── lyrics/
 │   │   ├── QqMusicClient.kt     # QQ 音乐搜索 + 歌词（主源）
 │   │   ├── LrclibClient.kt      # LRCLIB（备用源）
@@ -561,7 +574,8 @@ app/src/main/java/com/melody/player/          # namespace 仍是 com.melody.play
 │   └── model/Models.kt          # Track / Album / Artist / Lyrics
 ├── playback/
 │   ├── PlaybackService.kt       # MediaSessionService（媒体通知、音频焦点、后台播放）
-│   ├── PlayerManager.kt         # MediaController 封装，暴露 StateFlow<PlayerUiState>
+│   ├── PlayerManager.kt         # MediaController 封装，StateFlow<PlayerUiState>、真实队列/随机/睡眠定时
+│   ├── QueueLogic.kt            # 队列插入/移除/移动与随机排列纯逻辑
 │   └── SleepTimer.kt            # 睡眠定时纯逻辑：倒计时 / 播完当前曲停止 / 到点触发
 ├── ui/
 │   ├── AppRoot.kt               # 自适应 Scaffold + NavigationBar/Rail + NavHost + 权限
@@ -569,14 +583,15 @@ app/src/main/java/com/melody/player/          # namespace 仍是 com.melody.play
 │   ├── LocalPlayer.kt           # 播放器 CompositionLocal
 │   ├── LibraryViewModel.kt      # 媒体库状态
 │   ├── LyricsViewModel.kt       # 歌词加载状态（加载中 / 结果 / 来源 / 重试）
-│   ├── components/              # AlbumArt、MiniPlayer、SongRow、睡眠定时对话框、空态/错误态
-│   ├── screens/                 # 歌曲、专辑、艺术家、详情、正在播放、设置
+│   ├── LyricsLocals.kt          # LocalLyricOffsetMs 歌词时间偏移
+│   ├── components/              # AlbumArt、MiniPlayer、QueueSheet、SongRow、睡眠定时对话框、空态/错误态
+│   ├── screens/                 # 歌曲、专辑、艺术家、歌单、详情、正在播放、设置
 │   └── theme/
 │       ├── Theme.kt             # MD3 配色（取色失败时的兜底）+ 系统栏图标
 │       └── RetroColors.kt       # ★ 封面取色：accent / 渐变 / 迷你播放器底色
 └── util/                        # AudioPermission、Format（时长格式化）
 
-app/src/test/java/com/melody/player/          # 共 141 项，见第 9 节
+app/src/test/java/com/melody/player/          # 共 235 项，见第 9 节
 ├── LyricsLogicTest.kt           # LRC 解析 / 定位 / 在线候选排序（12 项）
 ├── QqMusicLogicTest.kt          # QQ 联想搜索 / 单曲详情 JSON / 实体还原 / 选歌（14 项）
 ├── QueryTextTest.kt             # 搜索词清洗与精简候选（7 项）
@@ -588,6 +603,11 @@ app/src/test/java/com/melody/player/          # 共 141 项，见第 9 节
 ├── TrackInfoTest.kt             # 位深解析（FLAC/WAV/AIFF）、码率估算（13 项）
 ├── ForYouSectionsTest.kt        # For you 首页聚合排序（3 项）
 ├── SleepTimerTest.kt            # 睡眠定时模式 / 倒计时 / 曲末停止（9 项）
+├── LibrarySortFilterTest.kt     # 排序 / 时长过滤 / 排除文件夹 / 设置夹取（26 项）
+├── QueueLogicTest.kt            # 随机排列 / 队列增删移纯逻辑（19 项）
+├── PlaylistLogicTest.kt         # 歌单 JSON / 创建重命名 / 添加删除移动（24 项）
+├── ManualLyricsTest.kt          # 手动歌词编码 / 校验 / 偏移换算（17 项）
+├── MiniPlayerSwipeTest.kt       # 迷你播放器左右滑动方向判定（8 项）
 ├── LrclibLiveTest.kt            # 真实联网：QQ 搜索→取词→解析→定位，LRCLIB 兜底（2 项）
 ├── OnlineArtworkLiveTest.kt     # 真实联网：搜索→打分→下载→校验（4 项）
 └── ReportedSongLiveTest.kt      # 真实联网：用户反馈歌曲的歌词 / 封面回归（3 项）
@@ -616,7 +636,7 @@ tools/
 
 ### 9.1 已完成的自动化验证
 
-全部用例：**141 项通过 / 0 失败 / 0 跳过**（含真实联网冒烟；断网时联网用例会自动跳过）。
+全部用例：**235 项通过 / 0 失败 / 0 跳过**（含真实联网冒烟；断网时联网用例会自动跳过）。
 
 | 项目 | 命令 | 结果 |
 | --- | --- | --- |
@@ -627,6 +647,11 @@ tools/
 | 封面匹配打分 / 归一化 / 文件名解析 / iTunes 解析 / 图片校验 | 同上（`OnlineArtworkLogicTest`） | 22 项通过 |
 | 播放手势、进度条换算、抽屉收放 | 同上（`PlaybackGestureTest`） | 20 项通过 |
 | 睡眠定时（倒计时、播完当前曲停止与边界） | 同上（`SleepTimerTest`） | 9 项通过 |
+| 扫描/排序/时长过滤/排除文件夹 | 同上（`LibrarySortFilterTest`） | 26 项通过 |
+| 播放队列与随机排列纯逻辑 | 同上（`QueueLogicTest`） | 19 项通过 |
+| 自建歌单数据层 | 同上（`PlaylistLogicTest`） | 24 项通过 |
+| 手动歌词导入与歌词偏移 | 同上（`ManualLyricsTest`） | 17 项通过 |
+| 迷你播放器左右滑切歌判定 | 同上（`MiniPlayerSwipeTest`） | 8 项通过 |
 | For you 首页聚合排序 | 同上（`ForYouSectionsTest`） | 3 项通过 |
 | 位深解析（FLAC/WAV/AIFF）/ 码率估算 / 格式化 | 同上（`TrackInfoTest`） | 13 项通过 |
 | 真实 QQ / LRCLIB / 封面 / 用户反馈歌曲回归 | 同上（`LrclibLiveTest`、`OnlineArtworkLiveTest`、`ReportedSongLiveTest`） | 9 项通过 |

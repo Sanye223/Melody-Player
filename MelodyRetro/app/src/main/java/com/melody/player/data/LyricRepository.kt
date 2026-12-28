@@ -20,6 +20,9 @@ import java.security.MessageDigest
 /**
  * 歌词加载，按以下顺序尝试：
  *
+ * 0. **用户手动导入的歌词**（`filesDir/manual_lyrics/<trackId>.lrc`，显式导入优先）；
+ *    手动歌词不进内存缓存，每次加载都先看它，因此导入/移除后立即生效；
+ *
  * 1. 与音频同目录、同名的 `.lrc` / `.txt`（本地歌词，最快且离线可用）；
  * 2. **音频文件内嵌的歌词标签**（FLAC 的 `LYRICS`、MP3 的 `USLT`）——
  *    有带时间轴的就直接用，纯文本的留作兜底；
@@ -65,14 +68,22 @@ object LyricRepository {
         onlineEnabled: Boolean,
         forceRefresh: Boolean = false,
     ): LyricsResult = withContext(Dispatchers.IO) {
+        // 0. 手动导入的歌词优先于同名本地文件、内嵌标签和在线源。
+        //    这里不读内存缓存、也不把手动结果写进内存缓存：remove 之后正常加载链自然恢复，
+        //    无论调用方是否传了 forceRefresh 都不会被旧缓存挡住。
+        ManualLyricsRepository.readLyrics(context, query.id)?.let {
+            return@withContext LyricsResult(it, LyricsSource.MANUAL)
+        }
+
         val memoryKey = "${cacheKey(query)}|$onlineEnabled"
         if (!forceRefresh) {
             synchronized(memoryCache) { memoryCache[memoryKey] }?.let {
-                if (!it.isEmpty) return@withContext it
+                // 极端情况下（旧版本/外部注入）内存里可能有 MANUAL 结果，绝不让它盖住“已移除”的状态
+                if (!it.isEmpty && it.source != LyricsSource.MANUAL) return@withContext it
             }
         }
 
-        // 1. 本地同名歌词文件（用户显式放的，优先级最高）
+        // 1. 本地同名歌词文件（与音频同目录、同名；Android 13 起可能因分区存储读不到）
         val local = runCatching { readLocalFile(query.path) }.getOrNull()
         if (local != null) {
             return@withContext LyricsResult(local, LyricsSource.LOCAL_FILE).also { saveMemory(memoryKey, it) }

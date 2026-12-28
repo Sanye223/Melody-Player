@@ -12,9 +12,9 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202024.10-4285F4?logo=jetpackcompose&logoColor=white)
 ![Media3](https://img.shields.io/badge/Media3-1.4.1-FF6F00)
-![Version](https://img.shields.io/badge/version-2.12.2-1f6feb)
+![Version](https://img.shields.io/badge/version-2.13.0-1f6feb)
 [![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
-![Tests](https://img.shields.io/badge/tests-141%20passed-2ea043)
+![Tests](https://img.shields.io/badge/tests-235%20passed-2ea043)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 
 
@@ -54,31 +54,35 @@
    所有缩放只改绘制矩阵，不参与布局，绝不跳行。
 4. **一个手势就上下走。** 播放页向下滑收起、迷你播放器向上滑展开。迷你播放器**长在面板顶上**：
    整块面板一起位移（不缩放也不变形），它就跟着手指一路上移并淡出，而不是钉在底栏里不动。
-   松手按距离和速度决定去留，播放不中断。
+   松手按距离和速度决定去留，播放不中断。收起后在迷你播放器上**左右滑动**还能直接切上一曲 / 下一曲。
 
 ## 功能
 
 | 分类 | 说明 |
 | --- | --- |
-| 本地扫描 | `MediaStore` 扫描全部音频（MP3 / FLAC / M4A / OGG / WAV / AIFF），过滤铃声等短音频，支持按标题 / 添加时间 / 艺术家排序 |
-| 浏览 | 歌曲列表（实时搜索、当前播放高亮）、专辑自适应网格、艺术家圆形列表，各自带详情页 |
-| 播放 | 播放 / 暂停 / 上一曲 / 下一曲 / 进度拖动 / 随机 / 单曲循环 / 列表循环 |
+| 本地扫描 | `MediaStore` 扫描全部音频（MP3 / FLAC / M4A / OGG / WAV / AIFF）；最短时长可调、可排除指定文件夹；支持按标题 / 添加时间 / 艺术家 / 专辑 / 时长 / 年份排序 |
+| 浏览 | 歌曲列表（实时搜索、当前播放高亮）、专辑自适应网格、艺术家圆形列表、自建歌单，各自带详情页 |
+| 播放 | 播放 / 暂停 / 上一曲 / 下一曲 / 进度拖动 / 随机 / 单曲循环 / 列表循环；迷你播放器左右滑动切歌 |
+| 播放队列 | 查看真实播放顺序、点选跳播、长按拖动或上下移重排、删除；歌曲行菜单支持「下一首播放 / 加入播放队列」；随机播放重排真实队列，一轮内不重复 |
+| 歌单 | 自建歌单：新建 / 重命名 / 删除、添加 / 移出歌曲、上移下移；支持按歌单顺序连续播放 |
 | 后台 | `MediaSessionService` + ExoPlayer，通知栏与锁屏控制、音频焦点、拔耳机自动暂停、息屏继续放 |
 | 睡眠定时 | 在设置或播放页选择 15 / 30 / 60 分钟后暂停，或播完当前歌曲自动暂停 |
-| 歌词 | 同名 `.lrc` → 音频内嵌标签 → QQ 音乐 → LRCLIB 四级加载，逐行波浪滚动、点击跳转、结果落盘缓存 |
+| 歌词 | **手动导入 `.lrc`** → 同名 `.lrc` → 音频内嵌标签 → QQ 音乐 → LRCLIB，逐行波浪滚动、点击跳转、结果落盘缓存；支持歌词时间偏移 ±5 秒 |
 | 封面 | 内嵌封面优先，缺失时按 歌名 / 专辑 / 艺术家 联网检索，打分筛选、图片校验、负缓存 |
 | 歌曲信息 | 歌手名下方一行小字：`FLAC • 24-bit • 1411 kb/s • 48 kHz`，可开关 |
 | 外观 | 封面取色、浅色 / 深色 / 跟随系统、手机 `NavigationBar` / 平板 `NavigationRail` 自适应 |
-| 设置 | 歌词字号 0.8~1.5×（默认 1.2×）、行距 2~24dp（默认 4dp，带实时预览）、歌曲信息开关、两个联网开关、睡眠定时，全部 DataStore 持久化 |
+| 设置 | 歌词字号 0.8~1.5×（默认 1.2×）、行距 2~24dp（默认 4dp，带实时预览）、歌词时间偏移、歌曲信息开关、两个联网开关、睡眠定时、扫描设置，全部 DataStore 持久化 |
 
 ## 两个核心链路
 
-**歌词**：同名 `.lrc` 优先，其次读音频自带的歌词标签，都没有才联网；全失败才显示"暂无歌词"。
+**歌词**：手动导入的 `.lrc` 优先级最高，其次同名 `.lrc`、音频自带的歌词标签，都没有才联网；全失败才显示"暂无歌词"。
 标签里的歌词通常带时间轴，所以很多歌**完全不用联网就能滚动**。
 
 ```mermaid
 flowchart LR
-    A[开始播放] --> B{同名 .lrc?}
+    A[开始播放] --> M{"手动导入 .lrc?"}
+    M -->|有| MM[手动歌词<br/>来源「手动导入的歌词」]
+    M -->|没有| B{同名 .lrc?}
     B -->|有| C[本地歌词<br/>显示来源「本地歌词文件」]
     B -->|没有| K{"音频内嵌歌词?"}
     K -->|有且带时间轴| L[内嵌歌词<br/>来源「内嵌歌词」<br/>离线、不联网]
@@ -91,10 +95,14 @@ flowchart LR
     H -->|没搜到| E
     G --> I[写 cacheDir/lyrics/ 缓存]
     I --> J[逐行波浪滚动 + 焦点行分层]
+    MM --> J
+    C --> J
+    L --> J
 ```
 
 > 只拿到纯文本歌词时（没有时间轴）仍会显示，但不会滚动，来源标签上会注明「无时间轴」。
 > QQ 音乐那一步会依次试多个候选，优先取带时间轴的那份 —— 搜索结果里常有同名翻唱顶在前面。
+> 标题里的括号版本说明、`feat.` 等会先清洗成多个候选再搜索；QQ 音乐走联想搜索 + 单曲详情接口。
 
 **封面**：任何一步命中就停，绝不为了"更好看"重复联网。
 
@@ -140,13 +148,13 @@ cd MelodyRetro
 [Releases](https://github.com/Sanye223/Melody-Player/releases/latest) 下载 APK：
 
 ```bash
-adb install -r MelodyRetro/dist/Melody-Player-2.12.2-release.apk
+adb install -r MelodyRetro/dist/Melody-Player-2.13.0-release.apk
 ```
 
 > Release 包用的是 **debug 签名**，目的是能直接装上体验。要正式分发请换成你自己的 keystore。
 > 从 2.12 起包名为 `com.melody.player`，和旧版 `com.melody.retro` 是两个独立应用，旧版数据不会自动迁移。
 
-跑测试（141 项，含真实联网冒烟测试，断网时自动跳过）：
+跑测试（235 项，含真实联网冒烟测试，断网时自动跳过）：
 
 ```bash
 ./gradlew.bat testDebugUnitTest
@@ -157,11 +165,11 @@ adb install -r MelodyRetro/dist/Melody-Player-2.12.2-release.apk
 ```
 .
 ├── MelodyRetro/
-│   ├── app/src/main/java/com/melody/player/     # 源码（namespace 仍是 com.melody.player）
+│   ├── app/src/main/java/com/melody/player/     # 源码（包名 com.melody.player）
 │   │   ├── data/          # MediaStore 扫描、封面、歌词、歌曲信息、DataStore
 │   │   ├── playback/      # MediaSessionService + PlayerManager
 │   │   └── ui/            # Compose 界面，theme/RetroColors.kt 是封面取色
-│   ├── app/src/test/      # 141 项单元测试（含真实联网冒烟）
+│   ├── app/src/test/      # 235 项单元测试（含真实联网冒烟）
 │   ├── tools/             # 真机验证脚本 + 测试音频
 │   └── dist/              # 打好的 APK
 ├── tools/                 # 环境自举 + 分享包打包脚本
@@ -196,7 +204,8 @@ adb install -r MelodyRetro/dist/Melody-Player-2.12.2-release.apk
 
 ## 已知限制
 
-- 只做了**播放**：没有播放列表管理、均衡器、标签编辑、桌面小部件、倍速播放、播放队列编辑。
+- 没有均衡器、标签编辑、桌面小部件、倍速播放、M3U 导入导出、跨设备备份；
+  歌单与设置只保存在本机 DataStore。
 - 在线歌词与封面依赖第三方公开接口（QQ 音乐 / iTunes / LRCLIB），**对方改动就失效**，
   接口细节与踩过的坑记录在 [`HANDOFF.md`](HANDOFF.md) 第 3、4 节。
 - 音乐文件本身没有内嵌封面、文件名也不含歌名和艺术家时，猜不准就只能显示占位图。
@@ -267,6 +276,6 @@ the Free Software Foundation, either version 3 of the License, or
 
 <div align="center">
 
-<sub><code>com.melody.player</code> · versionCode 35 · 2.12.2</sub>
+<sub><code>com.melody.player</code> · versionCode 36 · 2.13.0</sub>
 
 </div>

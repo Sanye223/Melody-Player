@@ -15,6 +15,13 @@ data class LibraryData(
     val tracks: List<Track> = emptyList(),
     val albums: List<Album> = emptyList(),
     val artists: List<Artist> = emptyList(),
+    /**
+     * 原始扫描结果里出现过的所有父目录（去重、升序）。
+     *
+     * 不受当前最短时长 / 排除目录过滤影响：被排除的目录也要留在这里，
+     * 用户才能在设置页重新取消勾选。
+     */
+    val folders: List<String> = emptyList(),
 )
 
 /**
@@ -23,50 +30,24 @@ data class LibraryData(
  */
 class MediaLibraryRepository(private val context: Context) {
 
-    suspend fun load(sortOrder: Int): LibraryData = withContext(Dispatchers.IO) {
-        val tracks = queryTracks()
-        val collator = Collator.getInstance(Locale.SIMPLIFIED_CHINESE)
-
-        val sorted = when (sortOrder) {
-            SORT_RECENT -> tracks.sortedByDescending { it.dateAdded }
-            SORT_ARTIST -> tracks.sortedWith(
-                compareBy<Track, String>(collator) { it.artist }.thenBy(collator) { it.title }
-            )
-            else -> tracks.sortedWith(compareBy(collator) { it.title })
-        }
-
-        val albums = tracks
-            .groupBy { it.albumId }
-            .map { (albumId, list) ->
-                Album(
-                    id = albumId,
-                    title = list.first().album,
-                    artist = list.groupingBy { it.artist }
-                        .eachCount()
-                        .maxByOrNull { it.value }
-                        ?.key
-                        ?: list.first().artist,
-                    year = list.maxOfOrNull { it.year } ?: 0,
-                    tracks = list.sortedWith(
-                        compareBy<Track> { track -> track.trackNumber }.thenBy(collator) { it.title }
-                    ),
-                )
-            }
-            .sortedWith(compareBy(collator) { it.title })
-
-        val artists = tracks
-            .groupBy { it.artistId }
-            .map { (artistId, list) ->
-                Artist(
-                    id = artistId,
-                    name = list.first().artist,
-                    tracks = list.sortedWith(compareBy(collator) { it.title }),
-                    albumCount = list.map { it.albumId }.distinct().size,
-                )
-            }
-            .sortedWith(compareBy(collator) { it.name })
-
-        LibraryData(sorted, albums, artists)
+    /**
+     * 扫描媒体库并构建专辑 / 艺术家聚合。
+     *
+     * @param minDurationMs 忽略短于该时长的音频；旧版写死的 15 秒过滤已移到 [filterTracks]，
+     *   默认值仍为 15 秒，传 0 表示不按长度过滤。
+     * @param excludedDirs 要排除的文件夹路径（含子目录）。
+     */
+    suspend fun load(
+        sortOrder: Int,
+        minDurationMs: Long = DEFAULT_MIN_DURATION_MS,
+        excludedDirs: Set<String> = emptySet(),
+    ): LibraryData = withContext(Dispatchers.IO) {
+        buildLibraryData(
+            rawTracks = queryTracks(),
+            sortOrder = sortOrder,
+            minDurationMs = minDurationMs,
+            excludedDirs = excludedDirs,
+        )
     }
 
     private fun queryTracks(): List<Track> {
@@ -110,8 +91,6 @@ class MediaLibraryRepository(private val context: Context) {
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(idCol)
                 val duration = cursor.getLong(durationCol)
-                // 过滤铃声、提示音等过短音频
-                if (duration < MIN_DURATION_MS) continue
 
                 val rawTitle = cursor.getString(titleCol).orEmpty()
                 val rawArtist = cursor.getString(artistCol)
@@ -201,7 +180,168 @@ class MediaLibraryRepository(private val context: Context) {
         const val SORT_TITLE = 0
         const val SORT_RECENT = 1
         const val SORT_ARTIST = 2
+        const val SORT_ALBUM = 3
+        const val SORT_DURATION = 4
+        const val SORT_YEAR = 5
 
-        private const val MIN_DURATION_MS = 15_000L
+        /**
+         * 默认的最短时长：继续忽略铃声、提示音等短音频。
+         * 设置页可调，范围 0~300 秒（[SettingsRepository.MIN_SCAN_DURATION_MS] 起）。
+         */
+        const val DEFAULT_MIN_DURATION_MS = 15_000L
+
+        /**
+         * 过滤 + 排序 + 目录提取 + 专辑 / 艺术家聚合的纯函数版本，不碰 Android API，
+         * 方便 JVM 单测覆盖；[load] 只负责用 MediaStore 查出原始曲目再交给它。
+         */
+        internal fun buildLibraryData(
+            rawTracks: List<Track>,
+            sortOrder: Int,
+            minDurationMs: Long = DEFAULT_MIN_DURATION_MS,
+            excludedDirs: Set<String> = emptySet(),
+        ): LibraryData {
+            val collator = Collator.getInstance(Locale.SIMPLIFIED_CHINESE)
+            // 目录必须在过滤前提取：被排除 / 过短的曲目所在文件夹也要能重新勾选
+            val folders = extractFolders(rawTracks)
+            val tracks = sortTracks(
+                filterTracks(rawTracks, minDurationMs, excludedDirs),
+                sortOrder,
+                collator,
+            )
+
+            val albums = tracks
+                .groupBy { it.albumId }
+                .map { (albumId, list) ->
+                    Album(
+                        id = albumId,
+                        title = list.first().album,
+                        artist = list.groupingBy { it.artist }
+                            .eachCount()
+                            .maxByOrNull { it.value }
+                            ?.key
+                            ?: list.first().artist,
+                        year = list.maxOfOrNull { it.year } ?: 0,
+                        tracks = list.sortedWith(
+                            compareBy<Track> { track -> track.trackNumber }
+                                .thenBy(collator) { it.title }
+                        ),
+                    )
+                }
+                .sortedWith(compareBy(collator) { it.title })
+
+            val artists = tracks
+                .groupBy { it.artistId }
+                .map { (artistId, list) ->
+                    Artist(
+                        id = artistId,
+                        name = list.first().artist,
+                        tracks = list.sortedWith(compareBy(collator) { it.title }),
+                        albumCount = list.map { it.albumId }.distinct().size,
+                    )
+                }
+                .sortedWith(compareBy(collator) { it.name })
+
+            return LibraryData(
+                tracks = tracks,
+                albums = albums,
+                artists = artists,
+                folders = folders,
+            )
+        }
+
+        /**
+         * 按最短时长与排除目录过滤原始曲目。
+         *
+         * - 时长恰好等于阈值时保留（`duration >= minDurationMs`）；
+         * - `minDurationMs <= 0` 时保留 0 时长曲目，即不按长度过滤；
+         * - 没有 path 的曲目无法归属目录，排除目录对它不生效；
+         * - 排除某个目录会连同其子目录一起排除。
+         */
+        internal fun filterTracks(
+            tracks: List<Track>,
+            minDurationMs: Long = DEFAULT_MIN_DURATION_MS,
+            excludedDirs: Set<String> = emptySet(),
+        ): List<Track> {
+            val threshold = minDurationMs.coerceAtLeast(0L)
+            val excluded = excludedDirs.filter { it.isNotBlank() }.toSet()
+            if (threshold <= 0L && excluded.isEmpty()) return tracks
+            return tracks.filter { track ->
+                track.durationMs >= threshold && !isExcludedByPath(track.path, excluded)
+            }
+        }
+
+        /**
+         * 按排序方式排列曲目：
+         * - [SORT_TITLE] 标题升序
+         * - [SORT_RECENT] 添加时间新→旧
+         * - [SORT_ARTIST] 艺术家升序，再按标题
+         * - [SORT_ALBUM] 专辑升序，再按曲目号，最后按标题
+         * - [SORT_DURATION] 时长长→短，同长度按标题
+         * - [SORT_YEAR] 年份新→旧，同年份按标题（未知年份 0 排最后）
+         * - 其余值回退为标题升序
+         */
+        internal fun sortTracks(
+            tracks: List<Track>,
+            sortOrder: Int,
+            collator: Collator = Collator.getInstance(Locale.SIMPLIFIED_CHINESE),
+        ): List<Track> = when (sortOrder) {
+            SORT_RECENT -> tracks.sortedByDescending { it.dateAdded }
+            SORT_ARTIST -> tracks.sortedWith(
+                compareBy<Track, String>(collator) { it.artist }.thenBy(collator) { it.title }
+            )
+            SORT_ALBUM -> tracks.sortedWith(
+                compareBy<Track, String>(collator) { it.album }
+                    .thenBy { it.trackNumber }
+                    .thenBy(collator) { it.title }
+            )
+            SORT_DURATION -> tracks.sortedWith(
+                compareByDescending<Track> { it.durationMs }.thenBy(collator) { it.title }
+            )
+            SORT_YEAR -> tracks.sortedWith(
+                compareByDescending<Track> { it.year }.thenBy(collator) { it.title }
+            )
+            else -> tracks.sortedWith(compareBy(collator) { it.title })
+        }
+
+        /** 从原始扫描结果提取所有曲目所在父目录，去重并按路径升序排列。 */
+        internal fun extractFolders(tracks: List<Track>): List<String> =
+            tracks.mapNotNull { folderOf(it.path) }.distinct().sorted()
+
+        /** 取曲目路径的父目录；没有 path、空路径或没有目录分隔符时返回 null。 */
+        internal fun folderOf(path: String?): String? {
+            val normalized = path?.trim()?.replace('\\', '/') ?: return null
+            if (normalized.isEmpty()) return null
+            val slash = normalized.lastIndexOf('/')
+            if (slash < 0) return null
+            val parent = normalized.substring(0, slash).trimEnd('/')
+            return parent.ifEmpty { "/" }
+        }
+
+        /**
+         * [folder] 是否落在被排除的 [excludedDir] 内。
+         * 比较前统一分隔符并去掉末尾 `/`，避免 `/Music/`、`/Music` 两种写法不一致；
+         * 前缀匹配要求目录边界，`/Music2` 不会被 `/Music` 误伤。
+         */
+        internal fun isFolderExcluded(folder: String, excludedDir: String): Boolean {
+            val f = normalizeDirPath(folder) ?: return false
+            val e = normalizeDirPath(excludedDir) ?: return false
+            if (f == e) return true
+            if (e == "/") return true
+            return f.startsWith("$e/")
+        }
+
+        /** 曲目路径是否落在任一排除目录内；没有 path 的曲目返回 false。 */
+        internal fun isExcludedByPath(path: String?, excludedDirs: Set<String>): Boolean {
+            val folder = folderOf(path) ?: return false
+            return excludedDirs.any { dir -> isFolderExcluded(folder, dir) }
+        }
+
+        /** 统一目录写法：`\` → `/`、去首尾空白；空串视为无效目录。 */
+        private fun normalizeDirPath(dir: String): String? {
+            val normalized = dir.trim().replace('\\', '/')
+            if (normalized.isEmpty()) return null
+            val trimmed = normalized.trimEnd('/')
+            return trimmed.ifEmpty { "/" }
+        }
     }
 }

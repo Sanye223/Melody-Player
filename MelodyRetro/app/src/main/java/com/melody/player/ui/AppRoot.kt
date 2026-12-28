@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -64,6 +65,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.melody.player.data.AppSettings
+import com.melody.player.data.Playlist
+import com.melody.player.data.PlaylistRepository
 import com.melody.player.data.SettingsRepository
 import com.melody.player.playback.PlayerManager
 import com.melody.player.ui.components.MiniPlayer
@@ -74,6 +77,8 @@ import com.melody.player.ui.screens.AlbumsScreen
 import com.melody.player.ui.screens.ArtistDetailScreen
 import com.melody.player.ui.screens.ArtistsScreen
 import com.melody.player.ui.screens.NowPlayingScreen
+import com.melody.player.ui.screens.PlaylistDetailScreen
+import com.melody.player.ui.screens.PlaylistsScreen
 import com.melody.player.ui.screens.SettingsScreen
 import com.melody.player.ui.screens.SongsScreen
 import com.melody.player.util.AudioPermission
@@ -112,14 +117,18 @@ private object Routes {
 
     const val ALBUMS = "albums"
     const val ARTISTS = "artists"
+    const val PLAYLISTS = "playlists"
     const val SETTINGS = "settings"
     const val ALBUM_ARG = "albumId"
     const val ARTIST_ARG = "artistId"
+    const val PLAYLIST_ARG = "playlistId"
     const val ALBUM_DETAIL = "album/{$ALBUM_ARG}"
     const val ARTIST_DETAIL = "artist/{$ARTIST_ARG}"
+    const val PLAYLIST_DETAIL = "playlist/{$PLAYLIST_ARG}"
 
     fun album(id: Long) = "album/$id"
     fun artist(id: Long) = "artist/$id"
+    fun playlist(id: Long) = "playlist/$id"
 }
 
 private data class TabItem(val route: String, val label: String, val icon: ImageVector)
@@ -129,6 +138,7 @@ private val tabs = listOf(
     TabItem(Routes.SONGS, "歌曲", Icons.Rounded.LibraryMusic),
     TabItem(Routes.ALBUMS, "专辑", Icons.Rounded.Album),
     TabItem(Routes.ARTISTS, "艺术家", Icons.Rounded.Person),
+    TabItem(Routes.PLAYLISTS, "歌单", Icons.Rounded.QueueMusic),
 )
 
 @Composable
@@ -146,6 +156,10 @@ fun AppRoot(settings: AppSettings) {
     val userProfile by remember {
         ProfileRepository.profile(context)
     }.collectAsStateWithLifecycle(initialValue = UserProfile())
+    val playlists by remember {
+        PlaylistRepository.playlists(context)
+    }.collectAsStateWithLifecycle(initialValue = emptyList<Playlist>())
+    val tracksById = remember(library.tracks) { library.tracks.associateBy { it.id } }
     val scope = rememberCoroutineScope()
 
     var hasPermission by remember { mutableStateOf(AudioPermission.isGranted(context)) }
@@ -160,8 +174,14 @@ fun AppRoot(settings: AppSettings) {
         hasPermission = AudioPermission.isGranted(context)
     }
 
-    LaunchedEffect(hasPermission, settings.sortOrder) {
-        if (hasPermission) libraryViewModel.refresh(settings.sortOrder)
+    LaunchedEffect(hasPermission, settings.sortOrder, settings.minDurationMs, settings.excludedDirs) {
+        if (hasPermission) {
+            libraryViewModel.refresh(
+                sortOrder = settings.sortOrder,
+                minDurationMs = settings.minDurationMs,
+                excludedDirs = settings.excludedDirs,
+            )
+        }
     }
 
     // 用户从系统设置页返回后重新检查一次权限
@@ -187,6 +207,11 @@ fun AppRoot(settings: AppSettings) {
             toggleShuffle = PlayerManager::toggleShuffle,
             cycleRepeatMode = PlayerManager::cycleRepeatMode,
             setSleepTimer = PlayerManager::setSleepTimer,
+            playNext = PlayerManager::playNext,
+            addToQueue = PlayerManager::addToQueue,
+            queueSeek = PlayerManager::queueSeek,
+            queueRemove = PlayerManager::queueRemove,
+            queueMove = PlayerManager::queueMove,
         )
     }
 
@@ -221,6 +246,7 @@ fun AppRoot(settings: AppSettings) {
         LocalShowTrackInfo provides settings.showTrackInfo,
         LocalLyricFontScale provides settings.lyricFontScale,
         LocalLyricSpacing provides settings.lyricSpacing,
+        LocalLyricOffsetMs provides settings.lyricOffsetMs,
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val wide = maxWidth >= 720.dp
@@ -320,6 +346,58 @@ fun AppRoot(settings: AppSettings) {
                                 )
                             }
 
+                            composable(Routes.PLAYLISTS) {
+                                PlaylistsScreen(
+                                    playlists = playlists,
+                                    tracksById = tracksById,
+                                    onOpenPlaylist = { id -> navController.navigate(Routes.playlist(id)) },
+                                    onCreatePlaylist = { name ->
+                                        scope.launch { PlaylistRepository.create(context, name) }
+                                    },
+                                    onRenamePlaylist = { id, name ->
+                                        scope.launch { PlaylistRepository.rename(context, id, name) }
+                                    },
+                                    onDeletePlaylist = { id ->
+                                        scope.launch { PlaylistRepository.delete(context, id) }
+                                    },
+                                )
+                            }
+
+                            composable(
+                                route = Routes.PLAYLIST_DETAIL,
+                                arguments = listOf(navArgument(Routes.PLAYLIST_ARG) { type = NavType.LongType }),
+                            ) { entry ->
+                                val playlistId = entry.arguments?.getLong(Routes.PLAYLIST_ARG) ?: 0L
+                                val playlist = playlists.firstOrNull { it.id == playlistId }
+                                PlaylistDetailScreen(
+                                    playlist = playlist,
+                                    tracks = playlist?.let {
+                                        PlaylistRepository.resolveTracks(it, tracksById)
+                                    }.orEmpty(),
+                                    allTracks = library.tracks,
+                                    onBack = { navController.popBackStack() },
+                                    onPlayAll = { list -> actions.playQueue(list, 0) },
+                                    onAddTracks = { ids ->
+                                        scope.launch { PlaylistRepository.addTracks(context, playlistId, ids) }
+                                    },
+                                    onRemoveTrack = { trackId ->
+                                        scope.launch { PlaylistRepository.removeTrack(context, playlistId, trackId) }
+                                    },
+                                    onMoveTrack = { from, to ->
+                                        scope.launch { PlaylistRepository.moveTrack(context, playlistId, from, to) }
+                                    },
+                                    onRename = { name ->
+                                        scope.launch { PlaylistRepository.rename(context, playlistId, name) }
+                                    },
+                                    onDelete = {
+                                        scope.launch {
+                                            PlaylistRepository.delete(context, playlistId)
+                                            navController.popBackStack()
+                                        }
+                                    },
+                                )
+                            }
+
                             composable(
                                 route = Routes.LIST,
                                 arguments = listOf(navArgument(Routes.LIST_ARG) { type = NavType.StringType }),
@@ -350,7 +428,12 @@ fun AppRoot(settings: AppSettings) {
                                         navController.navigate(Routes.SETTINGS) { launchSingleTop = true }
                                     },
                                     onRescan = {
-                                        libraryViewModel.refresh(settings.sortOrder, force = true)
+                                        libraryViewModel.refresh(
+                                            settings.sortOrder,
+                                            settings.minDurationMs,
+                                            settings.excludedDirs,
+                                            force = true,
+                                        )
                                     },
                                 )
                             }
@@ -360,7 +443,12 @@ fun AppRoot(settings: AppSettings) {
                                     state = library,
                                     onOpenAlbum = { id -> navController.navigate(Routes.album(id)) },
                                     onRescan = {
-                                        libraryViewModel.refresh(settings.sortOrder, force = true)
+                                        libraryViewModel.refresh(
+                                            settings.sortOrder,
+                                            settings.minDurationMs,
+                                            settings.excludedDirs,
+                                            force = true,
+                                        )
                                     },
                                 )
                             }
@@ -370,7 +458,12 @@ fun AppRoot(settings: AppSettings) {
                                     state = library,
                                     onOpenArtist = { id -> navController.navigate(Routes.artist(id)) },
                                     onRescan = {
-                                        libraryViewModel.refresh(settings.sortOrder, force = true)
+                                        libraryViewModel.refresh(
+                                            settings.sortOrder,
+                                            settings.minDurationMs,
+                                            settings.excludedDirs,
+                                            force = true,
+                                        )
                                     },
                                 )
                             }
@@ -401,6 +494,7 @@ fun AppRoot(settings: AppSettings) {
                                 SettingsScreen(
                                     settings = settings,
                                     songCount = library.tracks.size,
+                                    folders = library.folders,
                                     sleepTimer = playerState.sleepTimer,
                                     onSetSleepTimer = PlayerManager::setSleepTimer,
                                     onThemeMode = { mode ->
@@ -412,7 +506,12 @@ fun AppRoot(settings: AppSettings) {
                                     onSortOrder = { order ->
                                         scope.launch {
                                             SettingsRepository.setSortOrder(context, order)
-                                            libraryViewModel.refresh(order, force = true)
+                                            libraryViewModel.refresh(
+                                                order,
+                                                settings.minDurationMs,
+                                                settings.excludedDirs,
+                                                force = true,
+                                            )
                                         }
                                     },
                                     onOnlineLyrics = { enabled ->
@@ -430,8 +529,22 @@ fun AppRoot(settings: AppSettings) {
                                     onLyricSpacing = { dp ->
                                         scope.launch { SettingsRepository.setLyricSpacing(context, dp) }
                                     },
+                                    onLyricOffsetMs = { ms ->
+                                        scope.launch { SettingsRepository.setLyricOffsetMs(context, ms) }
+                                    },
+                                    onMinDurationMs = { ms ->
+                                        scope.launch { SettingsRepository.setMinDurationMs(context, ms) }
+                                    },
+                                    onExcludedDirs = { dirs ->
+                                        scope.launch { SettingsRepository.setExcludedDirs(context, dirs) }
+                                    },
                                     onRescan = {
-                                        libraryViewModel.refresh(settings.sortOrder, force = true)
+                                        libraryViewModel.refresh(
+                                            settings.sortOrder,
+                                            settings.minDurationMs,
+                                            settings.excludedDirs,
+                                            force = true,
+                                        )
                                     },
                                     onBack = { navController.popBackStack() },
                                 )
