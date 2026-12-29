@@ -15,7 +15,7 @@ online lyric and cover-art lookups.
 ![Media3](https://img.shields.io/badge/Media3-1.4.1-FF6F00)
 ![Version](https://img.shields.io/badge/version-2.14.6-1f6feb)
 [![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
-![Tests](https://img.shields.io/badge/tests-349-2ea043)
+![Tests](https://img.shields.io/badge/tests-350-2ea043)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 
 [简体中文](README.md) | **English** | [日本語](README.ja.md)
@@ -32,7 +32,7 @@ online lyric and cover-art lookups.
 | **Why** | Half your library has no lyrics, no cover art, no tags. This one goes and gets them. |
 | **How** | `MediaStore` + Media3/ExoPlayer, Compose UI, zero backend, no account |
 | **Stack** | Kotlin 2.0.21 · `compileSdk 35` · `minSdk 24` |
-| **State** | 349 unit tests, including live endpoint smoke tests that skip when offline |
+| **State** | 350 unit tests, including live endpoint smoke tests that skip when offline |
 
 No telemetry. Two network switches, both off = zero requests.
 
@@ -82,7 +82,7 @@ exist or don't scroll. Three things here are deliberately different:
 > **2.14.3**: fully fixed lyrics going blank after a long upward swipe / fast fling and only returning two seconds later; the oversized blank tail padding is gone and the per-row springs no longer fight inertial scrolling, while the original fade-and-blur effect during scrolling is preserved.
 > **2.14.4**: reworked progress-bar seeking in the full-screen lyrics view. Tapping (or rapidly tapping) the bottom progress bar now scrolls the whole page with a spring that has a clearly visible bounce: it peaks at its farthest point around 0.8 s with up to ~160 px of overshoot, then returns near the target around 1.3 s and settles, with the row spacing unchanged so lines no longer bunch up or overlap. Normal one-line advances keep the top-to-bottom wave springs. Also corrected the focus-line landing position (it used to stop in the lower middle of the screen; it now sits at 24% of the lyrics viewport). Late-song lines (from about 2:40, where the list has hit its bottom) now keep scrolling up to the focus position through a whole-page visual lift; the 56 dp minimum bottom padding stays, and the lift is cleared while dragging so the old large blank never returns.
 > **2.14.5**: Songs / Albums / Artists / Playlists now use a RetroMusicPlayer-style two-level top-right menu (chevron submenus) with grid size 1–4, grid style, sorting and Settings; Artists adds “show album artists”, Playlists adds New playlist, and For you drops its ⋮ menu for a Settings gear. The playback queue gesture was reworked: it opens at the initial ~8-row height; dragging the list content upward expands it, while dragging down first returns it to that initial height and holds there (one continuous swipe does not dismiss it); after a ~0.2 s pause at the collapsed height, continuing downward dismisses it, and a direct pull-down from the collapsed state also dismisses it. Fixed the cover / lyrics shifting down when switching to the lyrics page (sleep and favourite buttons plus page dots now keep same-size placeholders), and fixed Spanish / Japanese and other bottom-nav labels wrapping onto two lines and misaligning (single-line labels that shrink to fit).
-> **2.14.6**: The top-right “Grid size” menu on Songs / Albums / Artists / Playlists is trimmed to four choices, 1–4 columns (5–8 removed); all four pages share the same set. A previously saved 5–8 is clamped to 4, and the default layout is unchanged (Songs / Playlists 1 column, Albums / Artists 2 columns).
+> **2.14.6**: The top-right “Grid size” menu on Songs / Albums / Artists / Playlists is trimmed to four choices, 1–4 columns (5–8 removed); all four pages share the same set. A previously saved 5–8 is clamped to 4, and the default layout is unchanged (Songs / Playlists 1 column, Albums / Artists 2 columns). For you's “Most played albums” and “Recently played albums” return to the default square-card style (an existing non-default style is reset once on upgrade and can still be changed in Settings → Grid styles). On the default player theme, the sleep/favourite buttons and page dots now travel with the cover: they slide out with it when swiping to lyrics and slide back in with it when swiping right from lyrics to the cover.
 
 ## Under the hood: the two pipelines
 
@@ -169,7 +169,7 @@ adb install -r MelodyRetro/dist/Melody-Player-2.14.6-release.apk
 > Since 2.12 the application ID is `com.melody.player`; it is a separate app from the old
 > `com.melody.retro` build and does not migrate the old app's data.
 
-Tests — 349 cases, including live-endpoint smoke tests that `assumeTrue`-skip when offline:
+Tests — 350 cases, including live-endpoint smoke tests that `assumeTrue`-skip when offline:
 
 ```bash
 ./gradlew.bat testDebugUnitTest
@@ -184,7 +184,7 @@ Tests — 349 cases, including live-endpoint smoke tests that `assumeTrue`-skip 
 │   │   ├── data/       # MediaStore scan, artwork, lyrics, track info, DataStore
 │   │   ├── playback/   # MediaSessionService + PlayerManager
 │   │   └── ui/         # Compose. theme/RetroColors.kt is the artwork color extraction
-│   ├── app/src/test/   # 349 unit tests, incl. live smoke tests
+│   ├── app/src/test/   # 350 unit tests, incl. live smoke tests
 │   ├── tools/          # on-device verification script + sample audio
 │   └── dist/           # prebuilt APKs
 ├── tools/              # toolchain bootstrap + share-package builder

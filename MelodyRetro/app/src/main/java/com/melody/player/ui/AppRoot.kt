@@ -172,9 +172,8 @@ fun AppRoot(settings: AppSettings) {
 
     var hasPermission by remember { mutableStateOf(AudioPermission.isGranted(context)) }
 
-    // 歌词字号/间距的新默认值（1.2× / 4dp）只对老数据生效一次；
-    // 用户自己调过的数值保持不变
-    LaunchedEffect(Unit) { SettingsRepository.migrateLyricDefaultsIfNeeded(context) }
+    // 一次性设置迁移（每阶段只跑一次）：歌词字号/间距的新默认值、首页专辑样式恢复默认
+    LaunchedEffect(Unit) { SettingsRepository.migrateSettingsIfNeeded(context) }
 
     // 语言设置变化时更新运行时语言包；Text 包装会订阅 AppLanguage.currentTag 自动重组
     LaunchedEffect(settings.language) { AppLanguage.setLanguage(settings.language) }

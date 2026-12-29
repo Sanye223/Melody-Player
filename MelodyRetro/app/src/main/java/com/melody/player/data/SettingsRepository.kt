@@ -210,7 +210,7 @@ object SettingsRepository {
     private const val LEGACY_LYRIC_SPACING = 9
 
     /** 设置项版本。改动默认值时必须 +1，老用户才会跟着升级。 */
-    private const val SETTINGS_SCHEMA = 2
+    private const val SETTINGS_SCHEMA = 3
 
     const val THEME_SYSTEM = 0
     const val THEME_LIGHT = 1
@@ -260,27 +260,42 @@ object SettingsRepository {
     }
 
     /**
-     * 把仍是「旧默认值」的歌词字号/间距升级到新的默认值，只执行一次。
-     *
-     * 只动等于旧默认（1.0× / 9dp）或从未写过的项 —— 用户自己调过的数值一律保留，
-     * 否则等于替人做决定。
+     * 一次性设置迁移（按 schema 分阶段，每阶段只跑一次）：
+     * - 1 → 2：把仍是旧默认的歌词字号/间距（1.0× / 9dp）升级到 1.2× / 4dp；
+     *   用户自己调过的数值保留；
+     * - 2 → 3：把首页专辑样式恢复为默认的方形卡片（旧版本里可能被设成了彩色卡片）。
+     * 迁移只做这一次，之后用户仍可在设置里自由改回其它样式。
      */
-    suspend fun migrateLyricDefaultsIfNeeded(context: Context) {
+    suspend fun migrateSettingsIfNeeded(context: Context) {
         val prefs = context.settingsDataStore.data
             .catch { throwable ->
                 if (throwable is IOException) emit(emptyPreferences()) else throw throwable
             }
             .first()
-        if ((prefs[Keys.SCHEMA] ?: 1) >= SETTINGS_SCHEMA) return
+        val previousSchema = prefs[Keys.SCHEMA] ?: 1
+        if (previousSchema >= SETTINGS_SCHEMA) return
 
         val font = prefs[Keys.LYRIC_FONT_SCALE]
         val spacing = prefs[Keys.LYRIC_SPACING]
+        val homeAlbumStyle = prefs[Keys.HOME_ALBUM_GRID_STYLE]
         context.settingsDataStore.edit { p ->
-            if (isLegacyDefaultFontScale(font)) p[Keys.LYRIC_FONT_SCALE] = DEFAULT_LYRIC_FONT_SCALE
-            if (isLegacyDefaultSpacing(spacing)) p[Keys.LYRIC_SPACING] = DEFAULT_LYRIC_SPACING
+            if (previousSchema < 2) {
+                if (isLegacyDefaultFontScale(font)) p[Keys.LYRIC_FONT_SCALE] = DEFAULT_LYRIC_FONT_SCALE
+                if (isLegacyDefaultSpacing(spacing)) p[Keys.LYRIC_SPACING] = DEFAULT_LYRIC_SPACING
+            }
+            if (shouldResetHomeAlbumStyle(previousSchema, homeAlbumStyle)) {
+                p[Keys.HOME_ALBUM_GRID_STYLE] = DEFAULT_HOME_ALBUM_GRID_STYLE
+            }
             p[Keys.SCHEMA] = SETTINGS_SCHEMA
         }
     }
+
+    /**
+     * 2.14.6 之前的旧数据里，首页专辑格常被设为「彩色卡片」(1) 等非默认样式；
+     * 升级时若仍是旧 schema 且存过非默认值，就一次性恢复默认的方形卡片。
+     */
+    internal fun shouldResetHomeAlbumStyle(previousSchema: Int, stored: Int?): Boolean =
+        previousSchema < 3 && stored != null && stored != DEFAULT_HOME_ALBUM_GRID_STYLE
 
     /** 该字号是否仍是旧默认（`null` 表示用户从未写过）。 */
     internal fun isLegacyDefaultFontScale(stored: Float?): Boolean =

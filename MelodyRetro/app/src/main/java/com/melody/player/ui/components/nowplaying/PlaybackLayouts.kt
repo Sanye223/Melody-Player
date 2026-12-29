@@ -449,6 +449,9 @@ private fun surfacePanelPalette(ui: PlaybackUi): PlaybackPalette =
 
 // ------------------------------------------------------------------ 10 Adaptive（2.13.3 原样）
 
+/** 默认主题的分页圆点行高（上下各 6dp 内边距 + 8dp 圆点）；歌词页留同高空位，切页不上下跳。 */
+private val AdaptiveDotsSlotHeight = 20.dp
+
 @Composable
 private fun AdaptivePlaybackLayout(ui: PlaybackUi) {
     val palette = ui.palette
@@ -462,7 +465,10 @@ private fun AdaptivePlaybackLayout(ui: PlaybackUi) {
                 .padding(padding)
                 .fillMaxSize(),
         ) {
-            // 按钮叠在 Pager 区域的底部空白里（红框位置），不作为 Column 的独立一行占高度
+            // 睡眠/收藏操作行与分页圆点都属于封面页：放进 Pager 的第 0 页，
+            // 这样左右滑切页时它们会跟封面一起滑走 / 滑回来，而不是定在原地。
+            // Pager 高度比旧版多 20dp（原圆点行的高度）：第 0 页底部放圆点，
+            // 第 1 页用同高 Spacer 占位，封面、歌词与进度条的纵向位置保持不变。
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -473,25 +479,49 @@ private fun AdaptivePlaybackLayout(ui: PlaybackUi) {
                     modifier = Modifier.fillMaxSize(),
                 ) { page ->
                     if (page == 0) {
-                        AdaptiveArtworkPage(ui)
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            // 按钮叠在封面页 Pager 区域的底部空白里（红框位置），不占 Column 高度
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f),
+                            ) {
+                                AdaptiveArtworkPage(ui)
+                                // 覆盖 LocalOnLyricsPage：滑到一半 currentPage 已变成歌词页时，
+                                // 正在滑出的封面页仍要保留按钮，直到整页一起滑出屏幕。
+                                CompositionLocalProvider(LocalOnLyricsPage provides false) {
+                                    PlaybackActionRow(
+                                        state = ui.state,
+                                        current = ui.current,
+                                        onOpenSleepTimer = ui.onOpenSleepTimer,
+                                        palette = palette,
+                                        modifier = Modifier.align(Alignment.BottomCenter),
+                                    )
+                                }
+                            }
+                            CompositionLocalProvider(LocalOnLyricsPage provides false) {
+                                PlaybackDots(
+                                    count = 2,
+                                    current = ui.pagerState.currentPage,
+                                    palette = palette,
+                                    compact = true,
+                                )
+                            }
+                        }
                     } else {
-                        PlaybackLyrics(ui)
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f),
+                            ) {
+                                PlaybackLyrics(ui)
+                            }
+                            Spacer(Modifier.height(AdaptiveDotsSlotHeight))
+                        }
                     }
                 }
-                PlaybackActionRow(
-                    state = ui.state,
-                    current = ui.current,
-                    onOpenSleepTimer = ui.onOpenSleepTimer,
-                    palette = palette,
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                )
             }
-            PlaybackDots(
-                count = 2,
-                current = ui.pagerState.currentPage,
-                palette = palette,
-                compact = true,
-            )
             StandardSeekBar(ui)
             PlaybackTransport(
                 state = ui.state,

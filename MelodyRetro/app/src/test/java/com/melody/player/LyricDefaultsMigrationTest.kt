@@ -59,4 +59,17 @@ class LyricDefaultsMigrationTest {
         assertTrue(SettingsRepository.DEFAULT_LYRIC_SPACING < 9)
         assertTrue(SettingsRepository.DEFAULT_LYRIC_FONT_SCALE > 1.0f)
     }
+
+    @Test
+    fun `legacy installs reset home album style to default once`() {
+        // 旧 schema 下存过非默认样式 → 升级时恢复默认方形卡片。
+        assertTrue(SettingsRepository.shouldResetHomeAlbumStyle(previousSchema = 2, stored = 1))
+        assertTrue(SettingsRepository.shouldResetHomeAlbumStyle(previousSchema = 1, stored = 0))
+        assertTrue(SettingsRepository.shouldResetHomeAlbumStyle(previousSchema = 2, stored = 2))
+        // 已经是默认值 / 从未写过 → 不用写。
+        assertFalse(SettingsRepository.shouldResetHomeAlbumStyle(previousSchema = 2, stored = 4))
+        assertFalse(SettingsRepository.shouldResetHomeAlbumStyle(previousSchema = 2, stored = null))
+        // 已经迁到 schema 3 后，用户主动选择的非默认样式必须保留。
+        assertFalse(SettingsRepository.shouldResetHomeAlbumStyle(previousSchema = 3, stored = 1))
+    }
 }
