@@ -12,8 +12,8 @@ android {
         applicationId = "com.melody.player"
         minSdk = 24
         targetSdk = 35
-        versionCode = 44
-        versionName = "2.14.4"
+        versionCode = 45
+        versionName = "2.14.5"
         vectorDrawables { useSupportLibrary = true }
     }
 

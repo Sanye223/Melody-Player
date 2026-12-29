@@ -47,8 +47,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -70,6 +76,7 @@ import com.melody.player.data.PlaylistRepository
 import com.melody.player.data.SettingsRepository
 import com.melody.player.playback.PlayerManager
 import com.melody.player.ui.components.MiniPlayer
+import com.melody.player.ui.components.PlayQueueSheet
 import com.melody.player.ui.components.PlayerSheetOverlay
 import com.melody.player.ui.components.rememberPlayerSheetState
 import com.melody.player.ui.screens.AlbumDetailScreen
@@ -249,9 +256,12 @@ fun AppRoot(settings: AppSettings) {
     // 播放页不再是一个导航目的地，而是盖在主界面上的抽屉 ——
     // 这样下滑收起时下面的歌曲列表仍然在，才能做出「缩回迷你播放器」的连贯动画
     val sheetState = rememberPlayerSheetState()
+    // 播放队列是盖在播放页之上的独立弹层：放在 AppRoot 最外层，和播放页抽屉的手势互不干扰。
+    // 放在播放页内部时，队列里的下拉会被抽屉的 draggable / nestedScroll 当成「收起播放页」。
+    var showQueue by remember { mutableStateOf(false) }
 
-    // 播放页展开时，系统返回键先收起它
-    BackHandler(enabled = sheetState.isOpen) { sheetState.collapse(scope) }
+    // 播放页展开时，系统返回键先收起它；队列打开时由队列自己的 BackHandler 先关队列
+    BackHandler(enabled = sheetState.isOpen && !showQueue) { sheetState.collapse(scope) }
 
     fun navigateTab(route: String) {
         navController.navigate(route) {
@@ -359,11 +369,8 @@ fun AppRoot(settings: AppSettings) {
                                     onOpenUserInfo = {
                                         navController.navigate(Routes.USER_INFO) { launchSingleTop = true }
                                     },
-                                    onHomeArtistGridStyle = { style ->
-                                        scope.launch { SettingsRepository.setHomeArtistGridStyle(context, style) }
-                                    },
-                                    onHomeAlbumGridStyle = { style ->
-                                        scope.launch { SettingsRepository.setHomeAlbumGridStyle(context, style) }
+                                    onOpenSettings = {
+                                        navController.navigate(Routes.SETTINGS) { launchSingleTop = true }
                                     },
                                 )
                             }
@@ -395,8 +402,14 @@ fun AppRoot(settings: AppSettings) {
                                     onDeletePlaylist = { id ->
                                         scope.launch { PlaylistRepository.delete(context, id) }
                                     },
-                                    onPlaylistStyle = { style ->
-                                        scope.launch { SettingsRepository.setPlaylistStyle(context, style) }
+                                    onPlaylistGridSize = { size ->
+                                        scope.launch { SettingsRepository.setPlaylistGridSize(context, size) }
+                                    },
+                                    onPlaylistSortOrder = { order ->
+                                        scope.launch { SettingsRepository.setPlaylistSortOrder(context, order) }
+                                    },
+                                    onOpenSettings = {
+                                        navController.navigate(Routes.SETTINGS) { launchSingleTop = true }
                                     },
                                 )
                             }
@@ -474,6 +487,12 @@ fun AppRoot(settings: AppSettings) {
                                             )
                                         }
                                     },
+                                    onSongGridSize = { size ->
+                                        scope.launch { SettingsRepository.setSongGridSize(context, size) }
+                                    },
+                                    onSongGridStyle = { style ->
+                                        scope.launch { SettingsRepository.setSongGridStyle(context, style) }
+                                    },
                                     onOpenSettings = {
                                         navController.navigate(Routes.SETTINGS) { launchSingleTop = true }
                                     },
@@ -495,6 +514,15 @@ fun AppRoot(settings: AppSettings) {
                                     onAlbumGridStyle = { style ->
                                         scope.launch { SettingsRepository.setAlbumGridStyle(context, style) }
                                     },
+                                    onAlbumGridSize = { size ->
+                                        scope.launch { SettingsRepository.setAlbumGridSize(context, size) }
+                                    },
+                                    onAlbumSortOrder = { order ->
+                                        scope.launch { SettingsRepository.setAlbumSortOrder(context, order) }
+                                    },
+                                    onOpenSettings = {
+                                        navController.navigate(Routes.SETTINGS) { launchSingleTop = true }
+                                    },
                                     onRescan = {
                                         libraryViewModel.refresh(
                                             settings.sortOrder,
@@ -512,6 +540,18 @@ fun AppRoot(settings: AppSettings) {
                                     onOpenArtist = { id -> navController.navigate(Routes.artist(id)) },
                                     onArtistGridStyle = { style ->
                                         scope.launch { SettingsRepository.setArtistGridStyle(context, style) }
+                                    },
+                                    onArtistGridSize = { size ->
+                                        scope.launch { SettingsRepository.setArtistGridSize(context, size) }
+                                    },
+                                    onArtistSortOrder = { order ->
+                                        scope.launch { SettingsRepository.setArtistSortOrder(context, order) }
+                                    },
+                                    onShowAlbumArtists = { enabled ->
+                                        scope.launch { SettingsRepository.setShowAlbumArtists(context, enabled) }
+                                    },
+                                    onOpenSettings = {
+                                        navController.navigate(Routes.SETTINGS) { launchSingleTop = true }
                                     },
                                     onRescan = {
                                         libraryViewModel.refresh(
@@ -622,6 +662,12 @@ fun AppRoot(settings: AppSettings) {
                                     onLanguage = { tag ->
                                         scope.launch { SettingsRepository.setLanguage(context, tag) }
                                     },
+                                    onHomeArtistGridStyle = { style ->
+                                        scope.launch { SettingsRepository.setHomeArtistGridStyle(context, style) }
+                                    },
+                                    onHomeAlbumGridStyle = { style ->
+                                        scope.launch { SettingsRepository.setHomeAlbumGridStyle(context, style) }
+                                    },
                                     onRescan = {
                                         libraryViewModel.refresh(
                                             settings.sortOrder,
@@ -650,6 +696,7 @@ fun AppRoot(settings: AppSettings) {
                         albumId = playerState.current?.albumId ?: 0L,
                         onCollapse = { sheetState.collapse(scope) },
                         onExpand = { sheetState.expand(scope) },
+                        onOpenQueue = { showQueue = true },
                     )
                 }
             }
@@ -661,6 +708,16 @@ fun AppRoot(settings: AppSettings) {
                     onNavigate = ::navigateTab,
                     progress = sheetState.progress,
                     modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            }
+
+            // 队列弹层必须画在播放页、底栏之上：从播放页打开后，向下滑只关闭队列回到播放页，
+            // 不会穿透成「下滑收起播放页」。关闭/返回键也只清掉这一层。
+            if (showQueue) {
+                PlayQueueSheet(
+                    state = playerState,
+                    actions = actions,
+                    onDismiss = { showQueue = false },
                 )
             }
         }
@@ -681,6 +738,7 @@ private fun PlayerSheetContent(
     albumId: Long,
     onCollapse: () -> Unit,
     onExpand: () -> Unit,
+    onOpenQueue: () -> Unit,
 ) {
     val retro = rememberRetroColors(albumId)
     val background = Brush.verticalGradient(
@@ -702,7 +760,7 @@ private fun PlayerSheetContent(
                 .fillMaxSize()
                 .graphicsLayer { alpha = playerAlphaAt(state.progress) },
         ) {
-            NowPlayingScreen(onBack = onCollapse)
+            NowPlayingScreen(onBack = onCollapse, onOpenQueue = onOpenQueue)
         }
 
         // 迷你播放器完全淡出后卸载（等价上游的 isGone），
@@ -723,6 +781,116 @@ private fun PlayerSheetContent(
 
 /** M3 `NavigationBar` 的容器高度（不含系统导航栏 inset），占位要与它对齐。 */
 private val NavigationBarHeight = 80.dp
+
+/**
+ * 底部导航标签的字号约束。
+ *
+ * M3 `NavigationBar` 用 `labelMedium`（12sp + 0.5sp 字距）；5 个 Tab 挤出 8dp 间距后，
+ * 360dp 屏上每个标签实际只剩约 58dp 可用宽度。es 的 "Canciones"、ja 的
+ * "アーティスト"/"プレイリスト" 放不下就会折成两行，把图标顶上去、整条底栏文字跑位。
+ * 这里改为单行 + 按可用宽度自动缩字：宁可略小，也不折行、不省略。
+ */
+private val BottomNavLabelBaseFontSize = 12.sp
+// 7sp 是兜底下限：360dp + 系统字体 1.3× 时，日语 6 个全角字仍需约 7.2sp 才能完整显示。
+private val BottomNavLabelMinFontSize = 7.sp
+
+/** 缩字时留 2% 余量，抵消测量取整误差，避免刚好卡在边界又溢出 1px。 */
+private const val BottomNavLabelWidthSafety = 0.98f
+
+/**
+ * 单次缩字计算：当前字号下文本宽 [measuredWidthPx] 超过可用宽 [availableWidthPx] 时按比例缩小，
+ * 结果夹在 [minFontSizeSp]..[currentFontSizeSp]；放得下或参数非法时原样返回。
+ * 纯函数，单测见 `BottomNavLabelTest`。
+ */
+internal fun fitBottomNavFontSizeSp(
+    currentFontSizeSp: Float,
+    minFontSizeSp: Float,
+    measuredWidthPx: Int,
+    availableWidthPx: Int,
+): Float {
+    if (currentFontSizeSp <= 0f || minFontSizeSp <= 0f || minFontSizeSp > currentFontSizeSp) {
+        return currentFontSizeSp
+    }
+    if (measuredWidthPx <= 0 || availableWidthPx <= 0 || measuredWidthPx <= availableWidthPx) {
+        return currentFontSizeSp
+    }
+    val targetWidthPx = availableWidthPx * BottomNavLabelWidthSafety
+    return (currentFontSizeSp * targetWidthPx / measuredWidthPx)
+        .coerceIn(minFontSizeSp, currentFontSizeSp)
+}
+
+/**
+ * 用 [TextMeasurer] 在单行、不换行的前提下量宽，放不下就迭代缩小字号，返回最终字号。
+ * 测量不进入布局阶段，所以不会像 `onTextLayout` 那样先闪一帧双行再缩回去。
+ */
+private fun fitBottomNavLabelFontSize(
+    measurer: TextMeasurer,
+    text: String,
+    style: TextStyle,
+    availableWidthPx: Int,
+): TextUnit {
+    if (text.isEmpty() || availableWidthPx <= 0) return BottomNavLabelBaseFontSize
+    var fontSize = BottomNavLabelBaseFontSize
+    // 最多两轮：先按基准字号量；按比例缩小后再量一次，抵消取整/字体度量造成的偏差。
+    repeat(2) {
+        val measuredWidthPx = measurer.measure(
+            text = text,
+            style = style.copy(fontSize = fontSize),
+            overflow = TextOverflow.Clip,
+            softWrap = false,
+            maxLines = 1,
+        ).size.width
+        if (measuredWidthPx <= availableWidthPx) return fontSize
+        fontSize = fitBottomNavFontSizeSp(
+            currentFontSizeSp = fontSize.value,
+            minFontSizeSp = BottomNavLabelMinFontSize.value,
+            measuredWidthPx = measuredWidthPx,
+            availableWidthPx = availableWidthPx,
+        ).sp
+    }
+    return fontSize
+}
+
+/**
+ * 底部导航的单个标签：强制单行、居中，并按 `BoxWithConstraints` 给出的真实可用宽度缩字。
+ *
+ * - `maxLines = 1` + `softWrap = false` 保证任何语言都不会折行；缩到 [BottomNavLabelMinFontSize]
+ *   仍放不下（如超大系统字体）时只裁切，不会把底栏撑高。
+ * - 行高沿用 `labelMedium` 的 16sp，不随字号缩放，所以各 Tab 的标签高度、图标纵向位置一致。
+ * - 去掉 0.5sp 字距，把窄屏下珍贵的宽度留给文字本身。
+ */
+@Composable
+private fun BottomNavLabel(text: String) {
+    // 运行时翻译会订阅 AppLanguage.currentTag：切换语言后这里会用新译文重新测宽。
+    val translated = AppLanguage.translate(text)
+    val typography = MaterialTheme.typography.labelMedium
+    val style = remember(typography) { typography.copy(letterSpacing = 0.sp) }
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center,
+    ) {
+        // 这里的 constraints 已是 NavigationBarItem 扣掉项间距与标签左右 padding 后的真实可用宽度。
+        val availableWidthPx = constraints.maxWidth
+        val fontSize = remember(translated, availableWidthPx, density, style, measurer) {
+            fitBottomNavLabelFontSize(
+                measurer = measurer,
+                text = translated,
+                style = style,
+                availableWidthPx = availableWidthPx,
+            )
+        }
+        Text(
+            text = text,
+            style = style.copy(fontSize = fontSize),
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Clip,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
 
 @Composable
 private fun BottomBarPlaceholder(
@@ -762,7 +930,7 @@ private fun BottomNavigationBar(
                 selected = selectedRoute == tab.route,
                 onClick = { onNavigate(tab.route) },
                 icon = { Icon(tab.icon, contentDescription = null) },
-                label = { Text(tab.label) },
+                label = { BottomNavLabel(tab.label) },
             )
         }
     }

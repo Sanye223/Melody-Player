@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.LibraryAdd
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material3.Button
@@ -64,14 +65,11 @@ import com.melody.player.ui.LocalDisplayPreferences
 import com.melody.player.ui.NoInsets
 import com.melody.player.ui.PlayerActions
 import com.melody.player.ui.components.AlbumArt
-import com.melody.player.ui.components.DisplayMenuSection
-import com.melody.player.ui.components.DisplayOptionsMenuButton
 import com.melody.player.ui.components.EmptyState
 import com.melody.player.ui.components.HomeAlbumCard
 import com.melody.player.ui.components.HomeArtistCard
 import com.melody.player.ui.components.LoadingState
 import com.melody.player.ui.components.normalizeHomeGridStyle
-import com.melody.player.ui.theme.AppearanceOptions
 import java.util.Calendar
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.material3.ButtonColors
@@ -99,8 +97,7 @@ fun ForYouScreen(
     onOpenArtist: (Long) -> Unit,
     onOpenList: (String) -> Unit,
     onOpenUserInfo: () -> Unit,
-    onHomeArtistGridStyle: (Int) -> Unit = {},
-    onHomeAlbumGridStyle: (Int) -> Unit = {},
+    onOpenSettings: () -> Unit = {},
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     // 首页卡片样式（0 圆形 / 1 彩色卡片 / 2 卡片 / 3 小卡片 / 4 方形卡片）：
@@ -162,22 +159,9 @@ fun ForYouScreen(
                     )
                 },
                 actions = {
-                    DisplayOptionsMenuButton(
-                        sections = listOf(
-                            DisplayMenuSection(
-                                title = "首页艺术家样式",
-                                options = AppearanceOptions.homeGridStyles,
-                                selectedId = homeArtistStyle,
-                                onSelect = onHomeArtistGridStyle,
-                            ),
-                            DisplayMenuSection(
-                                title = "首页专辑样式",
-                                options = AppearanceOptions.homeGridStyles,
-                                selectedId = homeAlbumStyle,
-                                onSelect = onHomeAlbumGridStyle,
-                            ),
-                        ),
-                    )
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(Icons.Rounded.Settings, contentDescription = "设置")
+                    }
                 },
                 scrollBehavior = scrollBehavior,
             )

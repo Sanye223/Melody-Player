@@ -14,12 +14,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -48,14 +50,18 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import com.melody.player.ui.LibraryUiState
+import com.melody.player.ui.LocalDisplayPreferences
 import com.melody.player.ui.LocalPlayerActions
 import com.melody.player.ui.LocalPlayerState
 import com.melody.player.ui.NoInsets
 import com.melody.player.ui.components.EmptyState
-import com.melody.player.ui.components.DisplayMenuSection
-import com.melody.player.ui.components.DisplayOptionsMenuButton
 import com.melody.player.ui.components.ErrorState
+import com.melody.player.ui.components.ListSongCard
 import com.melody.player.ui.components.LoadingState
+import com.melody.player.ui.components.MetroMenuChoice
+import com.melody.player.ui.components.MetroMenuItem
+import com.melody.player.ui.components.MetroOptionsMenuButton
+import com.melody.player.ui.components.normalizeListGridStyle
 import com.melody.player.ui.components.SongRow
 import com.melody.player.ui.theme.AppearanceOptions
 
@@ -67,9 +73,14 @@ fun SongsScreen(
     onRescan: () -> Unit,
     sortOrder: Int,
     onSortOrder: (Int) -> Unit = {},
+    onSongGridSize: (Int) -> Unit = {},
+    onSongGridStyle: (Int) -> Unit = {},
 ) {
     val playerState = LocalPlayerState.current
     val actions = LocalPlayerActions.current
+    val prefs = LocalDisplayPreferences.current
+    val songGridSize = prefs.songGridSize.coerceIn(1, 8)
+    val songGridStyle = normalizeListGridStyle(prefs.songGridStyle)
     var query by rememberSaveable { mutableStateOf("") }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
@@ -116,17 +127,33 @@ fun SongsScreen(
                     IconButton(onClick = onRescan) {
                         Icon(Icons.Rounded.Refresh, contentDescription = "重新扫描")
                     }
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(Icons.Rounded.Settings, contentDescription = "设置")
-                    }
-                    DisplayOptionsMenuButton(
-                        sections = listOf(
-                            DisplayMenuSection(
-                                title = "排序方式",
-                                options = AppearanceOptions.songSortOptions,
-                                selectedId = sortOrder,
-                                onSelect = onSortOrder,
+                    MetroOptionsMenuButton(
+                        items = listOf(
+                            MetroMenuItem.SubMenu(
+                                title = "网格大小",
+                                choices = AppearanceOptions.gridSizes.map { option ->
+                                    MetroMenuChoice(option.label, option.id == songGridSize) {
+                                        onSongGridSize(option.id)
+                                    }
+                                },
                             ),
+                            MetroMenuItem.SubMenu(
+                                title = "网格样式",
+                                choices = AppearanceOptions.listGridStyles.map { option ->
+                                    MetroMenuChoice(option.label, option.id == songGridStyle) {
+                                        onSongGridStyle(option.id)
+                                    }
+                                },
+                            ),
+                            MetroMenuItem.SubMenu(
+                                title = "排序",
+                                choices = AppearanceOptions.songSortOptions.map { option ->
+                                    MetroMenuChoice(option.label, option.id == sortOrder) {
+                                        onSortOrder(option.id)
+                                    }
+                                },
+                            ),
+                            MetroMenuItem.Action(title = "设置", onClick = onOpenSettings),
                         ),
                     )
                 },
@@ -169,18 +196,38 @@ fun SongsScreen(
                     onRescan = onRescan,
                 )
 
-                else -> LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 96.dp),
-                    verticalArrangement = Arrangement.Top,
-                ) {
-                    itemsIndexed(filtered, key = { _, track -> track.id }) { index, track ->
-                        SongRow(
-                            track = track,
-                            isCurrent = playerState.current?.id == track.id,
-                            isPlaying = playerState.isPlaying,
-                            onClick = { actions.playQueue(filtered, index) },
-                        )
+                else -> if (songGridSize > 1) {
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(songGridSize),
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        gridItemsIndexed(filtered, key = { _, track -> track.id }) { index, track ->
+                            ListSongCard(
+                                track = track,
+                                style = songGridStyle,
+                                index = index,
+                                isCurrent = playerState.current?.id == track.id,
+                                onClick = { actions.playQueue(filtered, index) },
+                            )
+                        }
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = 96.dp),
+                        verticalArrangement = Arrangement.Top,
+                    ) {
+                        itemsIndexed(filtered, key = { _, track -> track.id }) { index, track ->
+                            SongRow(
+                                track = track,
+                                isCurrent = playerState.current?.id == track.id,
+                                isPlaying = playerState.isPlaying,
+                                onClick = { actions.playQueue(filtered, index) },
+                            )
+                        }
                     }
                 }
             }

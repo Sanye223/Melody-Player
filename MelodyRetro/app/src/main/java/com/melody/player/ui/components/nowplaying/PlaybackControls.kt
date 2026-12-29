@@ -677,6 +677,9 @@ internal val LocalOnLyricsPage = staticCompositionLocalOf { false }
  *
  * 默认参数与 2.13.3 的 PlayerActionRow 完全一致（48dp 触控区、居中、中间 24dp 间距、
  * 激活态用 primary）；其它主题可以把它叠在 Pager 底部、独立成行或缩进卡片的信息行里。
+ *
+ * 歌词页不显示这两颗按钮，但仍按相同尺寸占位：否则切页时操作行所在位置的高度变化，
+ * 会让封面、歌词跟着上下移动。
  */
 @Composable
 fun PlaybackActionRow(
@@ -690,7 +693,7 @@ fun PlaybackActionRow(
     verticalPadding: Dp = 2.dp,
     iconSpacing: Dp = 24.dp,
 ) {
-    if (LocalOnLyricsPage.current) return
+    val onLyricsPage = LocalOnLyricsPage.current
     val favIds = LocalFavoriteIds.current
     val toggle = LocalToggleFavorite.current
     val fav = current.id in favIds
@@ -701,34 +704,41 @@ fun PlaybackActionRow(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onOpenSleepTimer) {
-            Icon(
-                imageVector = Icons.Rounded.Bedtime,
-                contentDescription = if (state.sleepTimer.isActive) {
-                    "睡眠定时：${sleepTimerSummary(state.sleepTimer)}"
-                } else {
-                    "睡眠定时"
-                },
-                tint = if (state.sleepTimer.isActive) {
-                    palette.activeActionTint
-                } else {
-                    palette.ink
-                },
-            )
-        }
-        // 两颗按钮之间留出间距，避免 48dp 触控区贴在一起误触
-        Spacer(Modifier.width(iconSpacing))
-        // 收藏当前歌（Retro 播放页同样位置有一颗心）
-        IconButton(onClick = { toggle(current.id) }) {
-            Icon(
-                imageVector = if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                contentDescription = if (fav) "取消收藏" else "收藏",
-                tint = if (fav) {
-                    palette.activeActionTint
-                } else {
-                    palette.ink
-                },
-            )
+        if (onLyricsPage) {
+            // 不可见也不可点，只保留与两颗 IconButton 相同的 48dp 占位和间距。
+            Spacer(Modifier.size(48.dp))
+            Spacer(Modifier.width(iconSpacing))
+            Spacer(Modifier.size(48.dp))
+        } else {
+            IconButton(onClick = onOpenSleepTimer) {
+                Icon(
+                    imageVector = Icons.Rounded.Bedtime,
+                    contentDescription = if (state.sleepTimer.isActive) {
+                        "睡眠定时：${sleepTimerSummary(state.sleepTimer)}"
+                    } else {
+                        "睡眠定时"
+                    },
+                    tint = if (state.sleepTimer.isActive) {
+                        palette.activeActionTint
+                    } else {
+                        palette.ink
+                    },
+                )
+            }
+            // 两颗按钮之间留出间距，避免 48dp 触控区贴在一起误触
+            Spacer(Modifier.width(iconSpacing))
+            // 收藏当前歌（Retro 播放页同样位置有一颗心）
+            IconButton(onClick = { toggle(current.id) }) {
+                Icon(
+                    imageVector = if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                    contentDescription = if (fav) "取消收藏" else "收藏",
+                    tint = if (fav) {
+                        palette.activeActionTint
+                    } else {
+                        palette.ink
+                    },
+                )
+            }
         }
     }
 }
@@ -740,6 +750,8 @@ fun PlaybackActionRow(
  *
  * `compact = true` 时保持 2.13.3 原来的圆点尺寸与间距（不可点，仅指示）；
  * 其它主题用大一点的触控区，点一下可直接切到对应页。
+ *
+ * 歌词页隐藏圆点，但仍保留与封面页完全相同的高度，避免上方内容在切页时整体下移。
  */
 @Composable
 fun PlaybackDots(
@@ -751,7 +763,7 @@ fun PlaybackDots(
     compact: Boolean = false,
     onSelect: ((Int) -> Unit)? = null,
 ) {
-    if (LocalOnLyricsPage.current) return
+    val onLyricsPage = LocalOnLyricsPage.current
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -762,35 +774,41 @@ fun PlaybackDots(
         horizontalArrangement = if (alignStart) Arrangement.Start else Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        repeat(count) { index ->
-            val active = index == current
-            val color by animateColorAsState(
-                targetValue = if (active) palette.dotActive else palette.dotInactive,
-                label = "dotColor",
-            )
-            val dotWidth = if (active) 18.dp else 8.dp
-            val dotModifier = Modifier
-                .size(width = dotWidth, height = 8.dp)
-                .clip(CircleShape)
-                .background(color)
-            if (compact || onSelect == null) {
-                Box(
-                    modifier = Modifier
-                        .padding(horizontal = 4.dp)
-                        .then(dotModifier),
+        if (onLyricsPage) {
+            // 可见时：仅指示的圆点高 8dp；可点击圆点有 24dp 高的触控区。
+            val slotHeight = if (compact || onSelect == null) 8.dp else 24.dp
+            Spacer(Modifier.fillMaxWidth().height(slotHeight))
+        } else {
+            repeat(count) { index ->
+                val active = index == current
+                val color by animateColorAsState(
+                    targetValue = if (active) palette.dotActive else palette.dotInactive,
+                    label = "dotColor",
                 )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .size(width = 28.dp, height = 24.dp)
-                        .clip(CircleShape)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) { onSelect(index) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Box(modifier = dotModifier)
+                val dotWidth = if (active) 18.dp else 8.dp
+                val dotModifier = Modifier
+                    .size(width = dotWidth, height = 8.dp)
+                    .clip(CircleShape)
+                    .background(color)
+                if (compact || onSelect == null) {
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = 4.dp)
+                            .then(dotModifier),
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 28.dp, height = 24.dp)
+                            .clip(CircleShape)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                            ) { onSelect(index) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(modifier = dotModifier)
+                    }
                 }
             }
         }

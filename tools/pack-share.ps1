@@ -17,7 +17,7 @@ $ErrorActionPreference = 'Stop'
 $root    = Split-Path -Parent $PSScriptRoot
 $share   = Join-Path $root 'share'
 $staging = Join-Path $share '_staging'
-$version = '2.14.4'
+$version = '2.14.5'
 $stamp   = Get-Date -Format 'yyyyMMdd'
 $zipPath = Join-Path $share "Melody-Player-$version-$stamp.zip"
 

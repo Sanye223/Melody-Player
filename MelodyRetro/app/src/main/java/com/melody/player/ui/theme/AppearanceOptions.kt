@@ -36,13 +36,16 @@ object AppearanceOptions {
 
     /** 列表页专辑 / 艺术家网格样式（6 种）。 */
     val listGridStyles = listOf(
-        AppearanceOption(0, "网格"),
+        AppearanceOption(0, "正常"),
         AppearanceOption(1, "卡片"),
         AppearanceOption(2, "彩色卡片"),
         AppearanceOption(3, "圆形"),
         AppearanceOption(4, "图片"),
         AppearanceOption(5, "渐变图片"),
     )
+
+    /** 各列表页右上角「网格大小」的 1~8 列选项。 */
+    val gridSizes = (1..8).map { AppearanceOption(it, "$it") }
 
     /** 歌单页显示样式（2 种）。 */
     val playlistStyles = listOf(
@@ -58,6 +61,30 @@ object AppearanceOptions {
         AppearanceOption(MediaLibraryRepository.SORT_ALBUM, "按专辑排序"),
         AppearanceOption(MediaLibraryRepository.SORT_DURATION, "按时长排序（长→短）"),
         AppearanceOption(MediaLibraryRepository.SORT_YEAR, "按年份排序（新→旧）"),
+    )
+
+    /** 专辑页排序选项；id 与 `LibraryOrdering.ALBUM_SORT_*` 对齐。 */
+    val albumSortOptions = listOf(
+        AppearanceOption(com.melody.player.data.LibraryOrdering.ALBUM_SORT_TITLE_ASC, "A-Z"),
+        AppearanceOption(com.melody.player.data.LibraryOrdering.ALBUM_SORT_TITLE_DESC, "Z-A"),
+        AppearanceOption(com.melody.player.data.LibraryOrdering.ALBUM_SORT_ARTIST, "按艺术家排序"),
+        AppearanceOption(com.melody.player.data.LibraryOrdering.ALBUM_SORT_YEAR, "按年份排序（新→旧）"),
+        AppearanceOption(com.melody.player.data.LibraryOrdering.ALBUM_SORT_RECENT, "按添加时间排序"),
+        AppearanceOption(com.melody.player.data.LibraryOrdering.ALBUM_SORT_SONG_COUNT, "按歌曲数量排序"),
+    )
+
+    /** 艺术家页排序选项；id 与 `LibraryOrdering.ARTIST_SORT_*` 对齐。 */
+    val artistSortOptions = listOf(
+        AppearanceOption(com.melody.player.data.LibraryOrdering.ARTIST_SORT_NAME_ASC, "A-Z"),
+        AppearanceOption(com.melody.player.data.LibraryOrdering.ARTIST_SORT_NAME_DESC, "Z-A"),
+    )
+
+    /** 歌单页排序选项；id 与 `LibraryOrdering.PLAYLIST_SORT_*` 对齐。 */
+    val playlistSortOptions = listOf(
+        AppearanceOption(com.melody.player.data.LibraryOrdering.PLAYLIST_SORT_NAME_ASC, "A-Z"),
+        AppearanceOption(com.melody.player.data.LibraryOrdering.PLAYLIST_SORT_NAME_DESC, "Z-A"),
+        AppearanceOption(com.melody.player.data.LibraryOrdering.PLAYLIST_SORT_RECENT, "最近创建"),
+        AppearanceOption(com.melody.player.data.LibraryOrdering.PLAYLIST_SORT_OLDEST, "最早创建"),
     )
 
     /** 18 套播放页主题；默认自适应（10）。 */

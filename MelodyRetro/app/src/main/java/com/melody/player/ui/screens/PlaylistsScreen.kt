@@ -63,12 +63,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.melody.player.data.Playlist
+import com.melody.player.data.LibraryOrdering
 import com.melody.player.data.model.Track
 import com.melody.player.ui.LocalDisplayPreferences
 import com.melody.player.ui.NoInsets
 import com.melody.player.ui.components.AlbumArt
-import com.melody.player.ui.components.DisplayMenuSection
-import com.melody.player.ui.components.DisplayOptionsMenuButton
+import com.melody.player.ui.components.MetroMenuChoice
+import com.melody.player.ui.components.MetroMenuItem
+import com.melody.player.ui.components.MetroOptionsMenuButton
 import com.melody.player.ui.theme.AppearanceOptions
 import com.melody.player.util.formatSummary
 
@@ -96,12 +98,19 @@ fun PlaylistsScreen(
     onCreatePlaylist: (String) -> Unit,
     onRenamePlaylist: (Long, String) -> Unit,
     onDeletePlaylist: (Long) -> Unit,
-    onPlaylistStyle: (Int) -> Unit = {},
+    onPlaylistGridSize: (Int) -> Unit = {},
+    onPlaylistSortOrder: (Int) -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     modifier: Modifier = Modifier,
     loading: Boolean = false,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
-    val playlistStyle = LocalDisplayPreferences.current.playlistStyle.coerceIn(0, 1)
+    val prefs = LocalDisplayPreferences.current
+    val playlistGridSize = prefs.playlistGridSize.coerceIn(1, 8)
+    val playlistSortOrder = LibraryOrdering.normalizePlaylistSort(prefs.playlistSortOrder)
+    val sortedPlaylists = remember(playlists, playlistSortOrder) {
+        LibraryOrdering.sortPlaylists(playlists, playlistSortOrder)
+    }
 
     var showCreateDialog by remember { mutableStateOf(false) }
     var renameTarget by remember { mutableStateOf<Playlist?>(null) }
@@ -117,14 +126,29 @@ fun PlaylistsScreen(
             LargeTopAppBar(
                 title = { Text("歌单") },
                 actions = {
-                    DisplayOptionsMenuButton(
-                        sections = listOf(
-                            DisplayMenuSection(
-                                title = "歌单样式",
-                                options = AppearanceOptions.playlistStyles,
-                                selectedId = playlistStyle,
-                                onSelect = onPlaylistStyle,
+                    MetroOptionsMenuButton(
+                        items = listOf(
+                            MetroMenuItem.SubMenu(
+                                title = "网格大小",
+                                choices = AppearanceOptions.gridSizes.map { option ->
+                                    MetroMenuChoice(option.label, option.id == playlistGridSize) {
+                                        onPlaylistGridSize(option.id)
+                                    }
+                                },
                             ),
+                            MetroMenuItem.SubMenu(
+                                title = "排序",
+                                choices = AppearanceOptions.playlistSortOptions.map { option ->
+                                    MetroMenuChoice(option.label, option.id == playlistSortOrder) {
+                                        onPlaylistSortOrder(option.id)
+                                    }
+                                },
+                            ),
+                            MetroMenuItem.Action(
+                                title = "新建歌单",
+                                onClick = { showCreateDialog = true },
+                            ),
+                            MetroMenuItem.Action(title = "设置", onClick = onOpenSettings),
                         ),
                     )
                 },
@@ -153,8 +177,8 @@ fun PlaylistsScreen(
 
             playlists.isEmpty() -> PlaylistsEmptyState(Modifier.padding(padding))
 
-            playlistStyle == 1 -> LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
+            playlistGridSize > 1 -> LazyVerticalGrid(
+                columns = GridCells.Fixed(playlistGridSize),
                 modifier = Modifier
                     .padding(padding)
                     .fillMaxSize(),
@@ -163,9 +187,9 @@ fun PlaylistsScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
-                    PlaylistsCountHeader(playlists.size)
+                    PlaylistsCountHeader(sortedPlaylists.size)
                 }
-                gridItems(playlists, key = { it.id }) { playlist ->
+                gridItems(sortedPlaylists, key = { it.id }) { playlist ->
                     PlaylistGridCard(
                         playlist = playlist,
                         tracksById = tracksById,
@@ -184,9 +208,9 @@ fun PlaylistsScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 item(key = "header") {
-                    PlaylistsCountHeader(playlists.size)
+                    PlaylistsCountHeader(sortedPlaylists.size)
                 }
-                items(playlists, key = { it.id }) { playlist ->
+                items(sortedPlaylists, key = { it.id }) { playlist ->
                     PlaylistCard(
                         playlist = playlist,
                         tracksById = tracksById,

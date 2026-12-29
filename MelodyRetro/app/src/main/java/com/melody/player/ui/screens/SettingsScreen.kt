@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.ColorLens
 import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.FolderOff
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LightMode
@@ -122,6 +123,8 @@ fun SettingsScreen(
     onDesaturatedColor: (Boolean) -> Unit = {},
     onAdaptiveColorApp: (Boolean) -> Unit = {},
     onLanguage: (String) -> Unit = {},
+    onHomeArtistGridStyle: (Int) -> Unit = {},
+    onHomeAlbumGridStyle: (Int) -> Unit = {},
     onRescan: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -410,6 +413,49 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                }
+            }
+
+            item { SectionTitle("网格样式") }
+
+            item {
+                SettingsGroup {
+                    ValueRow(
+                        icon = Icons.Rounded.GridView,
+                        title = "首页艺术家样式",
+                        value = AppearanceOptions.labelOf(
+                            AppearanceOptions.homeGridStyles,
+                            settings.homeArtistGridStyle,
+                        ),
+                        onClick = {
+                            optionPicker = OptionPickerState(
+                                title = "首页艺术家样式",
+                                options = AppearanceOptions.homeGridStyles,
+                                selectedId = settings.homeArtistGridStyle,
+                                onSelect = onHomeArtistGridStyle,
+                            )
+                        },
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+                    ValueRow(
+                        icon = Icons.Rounded.GridView,
+                        title = "首页专辑样式",
+                        value = AppearanceOptions.labelOf(
+                            AppearanceOptions.homeGridStyles,
+                            settings.homeAlbumGridStyle,
+                        ),
+                        onClick = {
+                            optionPicker = OptionPickerState(
+                                title = "首页专辑样式",
+                                options = AppearanceOptions.homeGridStyles,
+                                selectedId = settings.homeAlbumGridStyle,
+                                onSelect = onHomeAlbumGridStyle,
+                            )
+                        },
+                    )
                 }
             }
 

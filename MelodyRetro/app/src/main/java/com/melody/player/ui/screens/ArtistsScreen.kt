@@ -19,17 +19,20 @@ import com.melody.player.ui.i18n.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
+import com.melody.player.data.LibraryOrdering
 import com.melody.player.ui.LibraryUiState
 import com.melody.player.ui.LocalDisplayPreferences
 import com.melody.player.ui.NoInsets
 import com.melody.player.ui.components.EmptyState
-import com.melody.player.ui.components.DisplayMenuSection
-import com.melody.player.ui.components.DisplayOptionsMenuButton
 import com.melody.player.ui.components.ListArtistCard
 import com.melody.player.ui.components.LoadingState
+import com.melody.player.ui.components.MetroMenuChoice
+import com.melody.player.ui.components.MetroMenuItem
+import com.melody.player.ui.components.MetroOptionsMenuButton
 import com.melody.player.ui.components.normalizeListGridStyle
 import com.melody.player.ui.theme.AppearanceOptions
 
@@ -40,11 +43,27 @@ fun ArtistsScreen(
     onOpenArtist: (Long) -> Unit,
     onRescan: () -> Unit,
     onArtistGridStyle: (Int) -> Unit = {},
+    onArtistGridSize: (Int) -> Unit = {},
+    onArtistSortOrder: (Int) -> Unit = {},
+    onShowAlbumArtists: (Boolean) -> Unit = {},
+    onOpenSettings: () -> Unit = {},
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
-    // 列表艺术家网格样式（0 网格 / 1 卡片 / 2 彩色卡片 / 3 圆形 / 4 图片 / 5 渐变图片）。
+    val prefs = LocalDisplayPreferences.current
+    // 列表艺术家网格样式（0 正常 / 1 卡片 / 2 彩色卡片 / 3 圆形 / 4 图片 / 5 渐变图片）。
     // 默认 3（圆形）延续原来的圆形头像风格；越界值在这里兜底。
-    val artistGridStyle = normalizeListGridStyle(LocalDisplayPreferences.current.artistGridStyle)
+    val artistGridStyle = normalizeListGridStyle(prefs.artistGridStyle)
+    val artistGridSize = prefs.artistGridSize.coerceIn(1, 8)
+    val artistSortOrder = LibraryOrdering.normalizeArtistSort(prefs.artistSortOrder)
+    val showAlbumArtists = prefs.showAlbumArtists
+    val sortedArtists = remember(state.artists, state.albums, artistSortOrder, showAlbumArtists) {
+        val base = if (showAlbumArtists) {
+            LibraryOrdering.artistsByAlbumArtist(state.albums, state.artists)
+        } else {
+            state.artists
+        }
+        LibraryOrdering.sortArtists(base, artistSortOrder)
+    }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -58,14 +77,38 @@ fun ArtistsScreen(
                     IconButton(onClick = onRescan) {
                         Icon(Icons.Rounded.Refresh, contentDescription = "重新扫描")
                     }
-                    DisplayOptionsMenuButton(
-                        sections = listOf(
-                            DisplayMenuSection(
-                                title = "列表艺术家样式",
-                                options = AppearanceOptions.listGridStyles,
-                                selectedId = artistGridStyle,
-                                onSelect = onArtistGridStyle,
+                    MetroOptionsMenuButton(
+                        items = listOf(
+                            MetroMenuItem.SubMenu(
+                                title = "网格大小",
+                                choices = AppearanceOptions.gridSizes.map { option ->
+                                    MetroMenuChoice(option.label, option.id == artistGridSize) {
+                                        onArtistGridSize(option.id)
+                                    }
+                                },
                             ),
+                            MetroMenuItem.SubMenu(
+                                title = "网格样式",
+                                choices = AppearanceOptions.listGridStyles.map { option ->
+                                    MetroMenuChoice(option.label, option.id == artistGridStyle) {
+                                        onArtistGridStyle(option.id)
+                                    }
+                                },
+                            ),
+                            MetroMenuItem.SubMenu(
+                                title = "排序",
+                                choices = AppearanceOptions.artistSortOptions.map { option ->
+                                    MetroMenuChoice(option.label, option.id == artistSortOrder) {
+                                        onArtistSortOrder(option.id)
+                                    }
+                                },
+                            ),
+                            MetroMenuItem.Check(
+                                title = "显示专辑艺术家",
+                                checked = showAlbumArtists,
+                                onCheckedChange = onShowAlbumArtists,
+                            ),
+                            MetroMenuItem.Action(title = "设置", onClick = onOpenSettings),
                         ),
                     )
                 },
@@ -75,14 +118,14 @@ fun ArtistsScreen(
     ) { padding ->
         when {
             state.loading -> LoadingState(Modifier.padding(padding))
-            state.artists.isEmpty() -> EmptyState(
+            sortedArtists.isEmpty() -> EmptyState(
                 noSearchResult = false,
                 onRescan = onRescan,
                 modifier = Modifier.padding(padding),
             )
 
             else -> LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 152.dp),
+                columns = GridCells.Fixed(artistGridSize),
                 modifier = Modifier
                     .padding(padding)
                     .fillMaxSize(),
@@ -90,7 +133,7 @@ fun ArtistsScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                itemsIndexed(state.artists, key = { _, artist -> artist.id }) { index, artist ->
+                itemsIndexed(sortedArtists, key = { _, artist -> artist.id }) { index, artist ->
                     // index 用于彩色卡片轮换主题容器色；其余样式忽略它。
                     ListArtistCard(
                         artist = artist,

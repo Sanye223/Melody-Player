@@ -99,7 +99,6 @@ import com.melody.player.ui.components.LYRIC_IDLE_SCALE
 import com.melody.player.ui.components.LYRIC_MOTION_MS
 import com.melody.player.ui.components.LyricAutoScrollShift
 import com.melody.player.ui.components.LyricMotionEasing
-import com.melody.player.ui.components.PlayQueueSheet
 import com.melody.player.ui.components.SleepTimerDialog
 import com.melody.player.ui.components.lyricFocusOffsetPx
 import com.melody.player.ui.components.lyricLineAlpha
@@ -208,7 +207,10 @@ internal fun seekThumbCenterX(progress: Float, widthPx: Float, insetPx: Float): 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NowPlayingScreen(onBack: () -> Unit) {
+fun NowPlayingScreen(
+    onBack: () -> Unit,
+    onOpenQueue: () -> Unit = {},
+) {
     val state = LocalPlayerState.current
     val actions = LocalPlayerActions.current
     val current = state.current
@@ -225,7 +227,6 @@ fun NowPlayingScreen(onBack: () -> Unit) {
     }
 
     var showSleepTimer by remember { mutableStateOf(false) }
-    var showQueue by remember { mutableStateOf(false) }
     val pagerState = rememberPagerState(pageCount = { 2 })
 
     // 播放页外观全部由设置里的「显示偏好」驱动（主题 / 封面样式 / 换歌动效 / 轮播 / 雪花 / 模糊）。
@@ -272,7 +273,7 @@ fun NowPlayingScreen(onBack: () -> Unit) {
         lyricsPage = { LyricsPage(state, accent = retro.accent) },
         onBack = onBack,
         onOpenSleepTimer = { showSleepTimer = true },
-        onOpenQueue = { showQueue = true },
+        onOpenQueue = onOpenQueue,
         onSelectPage = { page -> scope.launch { pagerState.animateScrollToPage(page) } },
     )
 
@@ -292,13 +293,6 @@ fun NowPlayingScreen(onBack: () -> Unit) {
             state = state.sleepTimer,
             onSelect = actions.setSleepTimer,
             onDismiss = { showSleepTimer = false },
-        )
-    }
-    if (showQueue) {
-        PlayQueueSheet(
-            state = state,
-            actions = actions,
-            onDismiss = { showQueue = false },
         )
     }
 }

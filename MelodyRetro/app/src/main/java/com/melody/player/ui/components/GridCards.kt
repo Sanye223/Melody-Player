@@ -10,9 +10,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import com.melody.player.ui.i18n.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.melody.player.data.model.Album
 import com.melody.player.data.model.Artist
+import com.melody.player.data.model.Track
 
 /**
  * 首页与列表页共用的网格卡片（专辑 / 艺术家两种数据）。
@@ -360,6 +365,63 @@ fun ListArtistCard(
         onClick = onClick,
         modifier = modifier,
     )
+}
+
+/**
+ * 歌曲页在「网格大小」大于 1 时使用的歌曲卡片。
+ *
+ * 视觉样式仍复用列表页的 6 种 [ListGridStyle]（正常 / 卡片 / 彩色卡片 / 圆形 /
+ * 图片 / 渐变图片），标题与副标题换成歌名 / 艺术家；右上角叠放歌曲的更多菜单，
+ * 当前播放曲在左上角显示均衡器小标。网格大小为 1 时歌曲页仍显示原来的
+ * [SongRow] 列表行，保持默认外观不变。
+ */
+@Composable
+fun ListSongCard(
+    track: Track,
+    style: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    index: Int = 0,
+    isCurrent: Boolean = false,
+) {
+    val data = GridCardData(
+        albumId = track.albumId,
+        title = track.title,
+        subtitle = track.artist,
+    )
+    Box(modifier = modifier.fillMaxWidth()) {
+        ListGridCard(
+            data = data,
+            style = style,
+            index = index,
+            isArtist = false,
+            onClick = onClick,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (isCurrent) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(6.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary)
+                    .padding(4.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.GraphicEq,
+                    contentDescription = "正在播放",
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+        }
+        SongMenuButton(
+            track = track,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(2.dp),
+        )
+    }
 }
 
 @Composable

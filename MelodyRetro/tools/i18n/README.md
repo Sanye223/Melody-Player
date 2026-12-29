@@ -13,7 +13,7 @@
 | `fr` | Français | `assets/i18n/fr.json` | task-15 |
 | `de` | Deutsch | `assets/i18n/de.json` | task-15 |
 
-> 当前（2026-12-29）各语言均为 **403 个键**（源码基线 402 + delta 1），`zh-CN.json` 为 `{}`。
+> 当前（2026-12-29）各语言均为 **404 个键**（源码基线 404），`zh-CN.json` 为 `{}`。
 > 实际条数以 `python tools/i18n/verify.py` 输出为准；源码新增文案后必须补齐（见下文“刷新流程”）。
 
 ---
@@ -32,7 +32,7 @@ app/src/main/res/values-en|ja|ko|zh-rTW/
 tools/i18n/
   extract.py                           # 从 Kotlin 源码抽取含中文的字符串字面量
   verify.py                            # 校验键覆盖 / JSON / 占位符 / 片段边界 / values-xx
-  extracted.json                       # extract.py 的产物（基准快照，403 条 + 出现位置）
+extracted.json                       # extract.py 的产物（基准快照，404 条 + 出现位置）
 ```
 
 `AndroidManifest.xml` 的 `@string/app_name` 以及桌面小组件（`RemoteViews`）只能跟随**系统语言**，
@@ -131,7 +131,7 @@ object AppLanguage {
 * 扁平 JSON 对象：`{"源中文字符串": "译文"}`，UTF-8 **无 BOM**、LF、2 空格缩进、`ensure_ascii=false`。
 * **键 = 运行时字符串值**（源码转义已解码：`"…\n…"` 的键包含真实换行字符；引号等按实际字符）。
 * 键由 `extract.py` 从 `app/src/main/java/**/*.kt` 的字符串字面量自动抽取（只收含汉字 `\u4e00-\u9fff` 的字面量；
-  注释、字符字面量、普通标识符不算）。当前 **403** 条。
+注释、字符字面量、普通标识符不算）。当前 **404** 条。
 * 专有名词：`QQ音乐` → `QQ Music` / `QQミュージック` / `QQ뮤직` / `QQ音樂`；`LRCLIB`、`Melody Player`、`Manrope`、`Android` 保留。
 * 中文变形/标点按目标语言习惯本地化；**换行数量必须一致**（校验脚本强制）。
 * 语言名本身也随界面语言本地化（如 English 界面里“简体中文”显示为 `Simplified Chinese`）。
@@ -231,7 +231,7 @@ python tools/i18n/verify.py --todo
 
 ### 当前基准
 
-* `extract.py` 本次运行结果：**403 条唯一词条**，`extracted.json` 与之同步。
+* `extract.py` 本次运行结果：**404 条唯一词条**，`extracted.json` 与之同步。
 * 覆盖范围：`app/src/main/java/com/melody/player/**` 下所有含中文的 Kotlin 字符串字面量 —— `ui/`（全部界面）、
   `playback/SleepTimer.kt`（睡眠定时文案）、`data/` 与 `data/lyrics`、`data/artwork`、`data/model`
   中会展示的错误提示/来源名、`util/Format.kt`、`appwidgets`（若其源码含中文字面量）等。
@@ -280,14 +280,14 @@ python tools/i18n/verify.py --todo
   `--strict`：严格模式（当前会因 ja 6 条、zh-TW 57 条同形译文而失败，属预期，不建议在 CI 用 `--strict`）。
 * 资源校验：`values-en/ja/ko/zh-rTW` 必须包含 `values/` 下每个 `*.xml` 里的全部 `string name`（当前 `strings.xml` 21 + `widget_strings.xml` 24），
   且 `%s/%d` 等 printf 占位符一致。`values-es/fr/de` 不要求。
-* 当前结果（403 键）：**0 错误、2 警告**（ja 6 条与 zh-TW 57 条同形译文，正常）。
+* 当前结果（404 键）：**0 错误、2 警告**（ja 6 条与 zh-TW 59 条同形译文，正常）。
 * `tools/i18n/__pycache__/` 是 Python 运行时生成，已加 `.gitignore`，不要提交。
 
 ---
 
 ## 7. 翻译维护备忘（task-14 语言）
 
-* en/ja/ko/zh-TW 由 task-14 一次性按 403 键生成，后续新增键用 keyed delta 追加（源字符串为键，插入顺序无关）。
+* en/ja/ko/zh-TW 由 task-14 一次性按 403 键生成，后续新增键用 keyed delta 追加（源字符串为键，插入顺序无关）；2.14.5 已同步到 404 键。
 * 术语统一：Playlist=歌单/プレイリスト/재생목록/歌單；Sleep timer=睡眠定时/睡眠タイマー/수면 타이머/睡眠定時；
   Lyrics=歌词/歌詞/가사/歌詞；Now playing=正在播放/再生中/재생 중/正在播放；Shuffle=随机播放/シャッフル/셔플/隨機播放；
   Queue=播放队列/再生キュー/재생 대기열/播放佇列；Favorite=收藏/お気に入り/즐겨찾기/收藏。

@@ -48,6 +48,24 @@ data class AppSettings(
     val albumGridStyle: Int = SettingsRepository.DEFAULT_ALBUM_GRID_STYLE,
     /** 歌单页样式：0 = 卡片列表（默认），1 = 双列网格。 */
     val playlistStyle: Int = SettingsRepository.DEFAULT_PLAYLIST_STYLE,
+    /** 歌曲页网格列数（1 = 列表行，2~8 = 卡片网格）。 */
+    val songGridSize: Int = SettingsRepository.DEFAULT_SONG_GRID_SIZE,
+    /** 专辑页网格列数（1~8）。 */
+    val albumGridSize: Int = SettingsRepository.DEFAULT_ALBUM_GRID_SIZE,
+    /** 艺术家页网格列数（1~8）。 */
+    val artistGridSize: Int = SettingsRepository.DEFAULT_ARTIST_GRID_SIZE,
+    /** 歌单页网格列数（1 = 卡片列表，2~8 = 多列网格）。 */
+    val playlistGridSize: Int = SettingsRepository.DEFAULT_PLAYLIST_GRID_SIZE,
+    /** 歌曲页网格卡片样式（0 正常 / 1 卡片 / 2 彩色卡片 / 3 圆形 / 4 图片 / 5 渐变图片）。 */
+    val songGridStyle: Int = SettingsRepository.DEFAULT_SONG_GRID_STYLE,
+    /** 专辑页排序，取值见 `LibraryOrdering.ALBUM_SORT_*`。 */
+    val albumSortOrder: Int = SettingsRepository.DEFAULT_ALBUM_SORT_ORDER,
+    /** 艺术家页排序，取值见 `LibraryOrdering.ARTIST_SORT_*`。 */
+    val artistSortOrder: Int = SettingsRepository.DEFAULT_ARTIST_SORT_ORDER,
+    /** 歌单页排序，取值见 `LibraryOrdering.PLAYLIST_SORT_*`。 */
+    val playlistSortOrder: Int = SettingsRepository.DEFAULT_PLAYLIST_SORT_ORDER,
+    /** 艺术家页是否按专辑艺术家聚合（以专辑的主艺术家近似）。 */
+    val showAlbumArtists: Boolean = false,
 
     // ------------------------------------------------------------ 播放页外观
     /** 播放页主题 id，取值见 `AppearanceOptions.playbackThemes`。 */
@@ -122,6 +140,18 @@ object SettingsRepository {
     const val PLAYLIST_STYLE_LIST = 0
     const val PLAYLIST_STYLE_GRID = 1
     const val DEFAULT_PLAYLIST_STYLE = PLAYLIST_STYLE_LIST
+
+    // ------------------------------------------------------------ 网格大小 / 排序
+    const val MIN_GRID_SIZE = 1
+    const val MAX_GRID_SIZE = 8
+    const val DEFAULT_SONG_GRID_SIZE = 1
+    const val DEFAULT_ALBUM_GRID_SIZE = 2
+    const val DEFAULT_ARTIST_GRID_SIZE = 2
+    const val DEFAULT_PLAYLIST_GRID_SIZE = 1
+    const val DEFAULT_SONG_GRID_STYLE = 0
+    const val DEFAULT_ALBUM_SORT_ORDER = LibraryOrdering.ALBUM_SORT_TITLE_ASC
+    const val DEFAULT_ARTIST_SORT_ORDER = LibraryOrdering.ARTIST_SORT_NAME_ASC
+    const val DEFAULT_PLAYLIST_SORT_ORDER = LibraryOrdering.PLAYLIST_SORT_NAME_ASC
 
     // ------------------------------------------------------------ 播放页外观
     /** 与上游 NowPlayingScreen 枚举的 id 对齐；缺 13，保持原编号。 */
@@ -203,6 +233,15 @@ object SettingsRepository {
         val ARTIST_GRID_STYLE = intPreferencesKey("artist_grid_style")
         val ALBUM_GRID_STYLE = intPreferencesKey("album_grid_style")
         val PLAYLIST_STYLE = intPreferencesKey("playlist_style")
+        val SONG_GRID_SIZE = intPreferencesKey("song_grid_size")
+        val ALBUM_GRID_SIZE = intPreferencesKey("album_grid_size")
+        val ARTIST_GRID_SIZE = intPreferencesKey("artist_grid_size")
+        val PLAYLIST_GRID_SIZE = intPreferencesKey("playlist_grid_size")
+        val SONG_GRID_STYLE = intPreferencesKey("song_grid_style")
+        val ALBUM_SORT_ORDER = intPreferencesKey("album_sort_order")
+        val ARTIST_SORT_ORDER = intPreferencesKey("artist_sort_order")
+        val PLAYLIST_SORT_ORDER = intPreferencesKey("playlist_sort_order")
+        val SHOW_ALBUM_ARTISTS = booleanPreferencesKey("show_album_artists")
         val PLAYBACK_THEME = intPreferencesKey("playback_theme")
         val ALBUM_COVER_STYLE = intPreferencesKey("album_cover_style")
         val ALBUM_COVER_TRANSFORM = intPreferencesKey("album_cover_transform")
@@ -262,6 +301,17 @@ object SettingsRepository {
     internal fun clampListGridStyle(value: Int): Int = value.coerceIn(0, 5)
 
     internal fun clampPlaylistStyle(value: Int): Int = value.coerceIn(0, 1)
+
+    internal fun clampGridSize(value: Int): Int = value.coerceIn(MIN_GRID_SIZE, MAX_GRID_SIZE)
+
+    internal fun clampAlbumSortOrder(value: Int): Int =
+        value.coerceIn(LibraryOrdering.ALBUM_SORT_TITLE_ASC, LibraryOrdering.ALBUM_SORT_SONG_COUNT)
+
+    internal fun clampArtistSortOrder(value: Int): Int =
+        value.coerceIn(LibraryOrdering.ARTIST_SORT_NAME_ASC, LibraryOrdering.ARTIST_SORT_NAME_DESC)
+
+    internal fun clampPlaylistSortOrder(value: Int): Int =
+        value.coerceIn(LibraryOrdering.PLAYLIST_SORT_NAME_ASC, LibraryOrdering.PLAYLIST_SORT_OLDEST)
 
     private val validPlaybackThemes = setOf(
         PLAYBACK_THEME_NORMAL, PLAYBACK_THEME_FLAT, PLAYBACK_THEME_FULL, PLAYBACK_THEME_PLAIN,
@@ -333,6 +383,31 @@ object SettingsRepository {
                 playlistStyle = clampPlaylistStyle(
                     prefs[Keys.PLAYLIST_STYLE] ?: DEFAULT_PLAYLIST_STYLE
                 ),
+                songGridSize = clampGridSize(
+                    prefs[Keys.SONG_GRID_SIZE] ?: DEFAULT_SONG_GRID_SIZE
+                ),
+                albumGridSize = clampGridSize(
+                    prefs[Keys.ALBUM_GRID_SIZE] ?: DEFAULT_ALBUM_GRID_SIZE
+                ),
+                artistGridSize = clampGridSize(
+                    prefs[Keys.ARTIST_GRID_SIZE] ?: DEFAULT_ARTIST_GRID_SIZE
+                ),
+                playlistGridSize = clampGridSize(
+                    prefs[Keys.PLAYLIST_GRID_SIZE] ?: DEFAULT_PLAYLIST_GRID_SIZE
+                ),
+                songGridStyle = clampListGridStyle(
+                    prefs[Keys.SONG_GRID_STYLE] ?: DEFAULT_SONG_GRID_STYLE
+                ),
+                albumSortOrder = clampAlbumSortOrder(
+                    prefs[Keys.ALBUM_SORT_ORDER] ?: DEFAULT_ALBUM_SORT_ORDER
+                ),
+                artistSortOrder = clampArtistSortOrder(
+                    prefs[Keys.ARTIST_SORT_ORDER] ?: DEFAULT_ARTIST_SORT_ORDER
+                ),
+                playlistSortOrder = clampPlaylistSortOrder(
+                    prefs[Keys.PLAYLIST_SORT_ORDER] ?: DEFAULT_PLAYLIST_SORT_ORDER
+                ),
+                showAlbumArtists = prefs[Keys.SHOW_ALBUM_ARTISTS] ?: false,
                 playbackTheme = clampPlaybackTheme(
                     prefs[Keys.PLAYBACK_THEME] ?: DEFAULT_PLAYBACK_THEME
                 ),
@@ -431,6 +506,42 @@ object SettingsRepository {
 
     suspend fun setPlaylistStyle(context: Context, style: Int) {
         context.settingsDataStore.edit { it[Keys.PLAYLIST_STYLE] = clampPlaylistStyle(style) }
+    }
+
+    suspend fun setSongGridSize(context: Context, size: Int) {
+        context.settingsDataStore.edit { it[Keys.SONG_GRID_SIZE] = clampGridSize(size) }
+    }
+
+    suspend fun setAlbumGridSize(context: Context, size: Int) {
+        context.settingsDataStore.edit { it[Keys.ALBUM_GRID_SIZE] = clampGridSize(size) }
+    }
+
+    suspend fun setArtistGridSize(context: Context, size: Int) {
+        context.settingsDataStore.edit { it[Keys.ARTIST_GRID_SIZE] = clampGridSize(size) }
+    }
+
+    suspend fun setPlaylistGridSize(context: Context, size: Int) {
+        context.settingsDataStore.edit { it[Keys.PLAYLIST_GRID_SIZE] = clampGridSize(size) }
+    }
+
+    suspend fun setSongGridStyle(context: Context, style: Int) {
+        context.settingsDataStore.edit { it[Keys.SONG_GRID_STYLE] = clampListGridStyle(style) }
+    }
+
+    suspend fun setAlbumSortOrder(context: Context, order: Int) {
+        context.settingsDataStore.edit { it[Keys.ALBUM_SORT_ORDER] = clampAlbumSortOrder(order) }
+    }
+
+    suspend fun setArtistSortOrder(context: Context, order: Int) {
+        context.settingsDataStore.edit { it[Keys.ARTIST_SORT_ORDER] = clampArtistSortOrder(order) }
+    }
+
+    suspend fun setPlaylistSortOrder(context: Context, order: Int) {
+        context.settingsDataStore.edit { it[Keys.PLAYLIST_SORT_ORDER] = clampPlaylistSortOrder(order) }
+    }
+
+    suspend fun setShowAlbumArtists(context: Context, enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.SHOW_ALBUM_ARTISTS] = enabled }
     }
 
     suspend fun setPlaybackTheme(context: Context, theme: Int) {

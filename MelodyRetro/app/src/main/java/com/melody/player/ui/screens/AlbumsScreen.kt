@@ -19,17 +19,20 @@ import com.melody.player.ui.i18n.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
+import com.melody.player.data.LibraryOrdering
 import com.melody.player.ui.LibraryUiState
 import com.melody.player.ui.LocalDisplayPreferences
 import com.melody.player.ui.NoInsets
 import com.melody.player.ui.components.EmptyState
-import com.melody.player.ui.components.DisplayMenuSection
-import com.melody.player.ui.components.DisplayOptionsMenuButton
 import com.melody.player.ui.components.ListAlbumCard
 import com.melody.player.ui.components.LoadingState
+import com.melody.player.ui.components.MetroMenuChoice
+import com.melody.player.ui.components.MetroMenuItem
+import com.melody.player.ui.components.MetroOptionsMenuButton
 import com.melody.player.ui.components.normalizeListGridStyle
 import com.melody.player.ui.theme.AppearanceOptions
 
@@ -40,11 +43,19 @@ fun AlbumsScreen(
     onOpenAlbum: (Long) -> Unit,
     onRescan: () -> Unit,
     onAlbumGridStyle: (Int) -> Unit = {},
+    onAlbumGridSize: (Int) -> Unit = {},
+    onAlbumSortOrder: (Int) -> Unit = {},
+    onOpenSettings: () -> Unit = {},
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
-    // 列表专辑网格样式（0 网格 / 1 卡片 / 2 彩色卡片 / 3 圆形 / 4 图片 / 5 渐变图片）。
-    // 由设置页写入的 albumGridStyle 控制，越界值在这里兜底。
-    val albumGridStyle = normalizeListGridStyle(LocalDisplayPreferences.current.albumGridStyle)
+    val prefs = LocalDisplayPreferences.current
+    // 列表专辑网格样式（0 正常 / 1 卡片 / 2 彩色卡片 / 3 圆形 / 4 图片 / 5 渐变图片）。
+    val albumGridStyle = normalizeListGridStyle(prefs.albumGridStyle)
+    val albumGridSize = prefs.albumGridSize.coerceIn(1, 8)
+    val albumSortOrder = LibraryOrdering.normalizeAlbumSort(prefs.albumSortOrder)
+    val sortedAlbums = remember(state.albums, albumSortOrder) {
+        LibraryOrdering.sortAlbums(state.albums, albumSortOrder)
+    }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -58,14 +69,33 @@ fun AlbumsScreen(
                     IconButton(onClick = onRescan) {
                         Icon(Icons.Rounded.Refresh, contentDescription = "重新扫描")
                     }
-                    DisplayOptionsMenuButton(
-                        sections = listOf(
-                            DisplayMenuSection(
-                                title = "列表专辑样式",
-                                options = AppearanceOptions.listGridStyles,
-                                selectedId = albumGridStyle,
-                                onSelect = onAlbumGridStyle,
+                    MetroOptionsMenuButton(
+                        items = listOf(
+                            MetroMenuItem.SubMenu(
+                                title = "网格大小",
+                                choices = AppearanceOptions.gridSizes.map { option ->
+                                    MetroMenuChoice(option.label, option.id == albumGridSize) {
+                                        onAlbumGridSize(option.id)
+                                    }
+                                },
                             ),
+                            MetroMenuItem.SubMenu(
+                                title = "网格样式",
+                                choices = AppearanceOptions.listGridStyles.map { option ->
+                                    MetroMenuChoice(option.label, option.id == albumGridStyle) {
+                                        onAlbumGridStyle(option.id)
+                                    }
+                                },
+                            ),
+                            MetroMenuItem.SubMenu(
+                                title = "排序",
+                                choices = AppearanceOptions.albumSortOptions.map { option ->
+                                    MetroMenuChoice(option.label, option.id == albumSortOrder) {
+                                        onAlbumSortOrder(option.id)
+                                    }
+                                },
+                            ),
+                            MetroMenuItem.Action(title = "设置", onClick = onOpenSettings),
                         ),
                     )
                 },
@@ -82,7 +112,7 @@ fun AlbumsScreen(
             )
 
             else -> LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 152.dp),
+                columns = GridCells.Fixed(albumGridSize),
                 modifier = Modifier
                     .padding(padding)
                     .fillMaxSize(),
@@ -90,7 +120,7 @@ fun AlbumsScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                itemsIndexed(state.albums, key = { _, album -> album.id }) { index, album ->
+                itemsIndexed(sortedAlbums, key = { _, album -> album.id }) { index, album ->
                     // index 用于彩色卡片轮换主题容器色；其余样式忽略它。
                     ListAlbumCard(
                         album = album,

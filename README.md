@@ -12,9 +12,9 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202024.10-4285F4?logo=jetpackcompose&logoColor=white)
 ![Media3](https://img.shields.io/badge/Media3-1.4.1-FF6F00)
-![Version](https://img.shields.io/badge/version-2.14.4-1f6feb)
+![Version](https://img.shields.io/badge/version-2.14.5-1f6feb)
 [![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
-![Tests](https://img.shields.io/badge/tests-338%20passed-2ea043)
+![Tests](https://img.shields.io/badge/tests-349-2ea043)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 
 
@@ -62,11 +62,11 @@
 | 分类 | 说明 |
 | --- | --- |
 | 本地扫描 | `MediaStore` 扫描全部音频（MP3 / FLAC / M4A / OGG / WAV / AIFF）；最短时长可调、可排除指定文件夹；支持按标题 / 添加时间 / 艺术家 / 专辑 / 时长 / 年份排序 |
-| 浏览 | 歌曲列表（实时搜索、当前播放高亮）、专辑 / 艺术家 / 自建歌单及各自详情页；**各页右上角三点菜单调整显示**：首页艺术家 / 首页专辑 / 列表艺术家 / 列表专辑四组网格样式（首页 5 种、列表 6 种）、歌曲列表排序、歌单「卡片列表 / 双列网格」 |
+| 浏览 | 歌曲列表（实时搜索、当前播放高亮）、专辑 / 艺术家 / 自建歌单及各自详情页；**歌曲、专辑、艺术家、歌单四页右上角为 RetroMusicPlayer 同款两级菜单**：网格大小 1~8、网格样式（6 种）、排序、设置；艺术家页可切换「显示专辑艺术家」；For you 首页右上角改为设置齿轮 |
 | 播放 | 播放 / 暂停 / 上一曲 / 下一曲 / 进度拖动 / 随机 / 单曲循环 / 列表循环；迷你播放器左右滑动切歌（三页跟手轮播，左滑下一首从右侧滑入、右滑上一首从左侧滑入） |
 | 歌曲操作 | 歌曲行与歌单曲目行统一「更多」菜单：下一首播放、加入队列、添加到歌单、收藏、歌曲详情弹窗、跳到专辑 / 艺术家、分享文件 / 分享文字、设为铃声、从设备删除 |
 | 播放队列 | 播放页底部控制区最右为队列入口（原随机键位置），随机开关在队列面板标题栏；查看真实播放顺序、点选跳播、长按拖动或上下移重排、删除；歌曲行菜单支持「下一首播放 / 加入播放队列」；随机播放重排真实队列，一轮内不重复 |
-| 歌单 | 自建歌单：新建 / 重命名 / 删除、添加 / 移出歌曲、上移下移；支持按歌单顺序连续播放；右上角三点菜单可切换「卡片列表 / 双列网格」 |
+| 歌单 | 自建歌单：新建 / 重命名 / 删除、添加 / 移出歌曲、上移下移；支持按歌单顺序连续播放；右上角菜单提供网格大小 1~8、排序、新建歌单、设置 |
 | 后台 | `MediaSessionService` + ExoPlayer，通知栏与锁屏控制、音频焦点、拔耳机自动暂停、息屏继续放 |
 | 睡眠定时 | 在设置或播放页选择 15 / 30 / 60 分钟后暂停，或播完当前歌曲自动暂停 |
 | 歌词 | **手动导入 `.lrc`**（仅暂无歌词时显示导入入口）→ 同名 `.lrc` → 音频内嵌标签 → QQ 音乐 → LRCLIB，逐行波浪滚动、点击跳转、结果落盘缓存；支持歌词时间偏移 ±5 秒；已有歌词时隐藏本地导入图标，手动来源可移除 |
@@ -76,12 +76,13 @@
 | 界面 | 封面取色、浅色 / 深色 / 跟随系统、手机 `NavigationBar` / 平板 `NavigationRail` 自适应 |
 | 桌面小组件 | **7 种样式**：全图封面 / 卡片 / 圆形封面 / 经典 / MD3 卡片 / 小尺寸 / 极简文字；显示当前歌曲并支持播放 / 上一曲 / 下一曲 |
 | 多语言 | **简体中文、繁體中文、English、日本語、한국어、Español、Français、Deutsch**，加跟随系统；设置里切换即时生效，不用重开 App |
-| 设置 | 歌词字号 0.8~1.5×（默认 1.2×）、行距 2~24dp（默认 4dp，带实时预览）、歌词时间偏移、歌曲信息开关、两个联网开关、睡眠定时、扫描设置、播放页外观、主题配色与语言，全部 DataStore 持久化；网格样式与歌曲排序已移到各页右上角三点菜单 |
+| 设置 | 歌词字号 0.8~1.5×（默认 1.2×）、行距 2~24dp（默认 4dp，带实时预览）、歌词时间偏移、歌曲信息开关、两个联网开关、睡眠定时、扫描设置、播放页外观、主题配色与语言，全部 DataStore 持久化；首页卡片样式在设置页「网格样式」分组，歌曲 / 专辑 / 艺术家 / 歌单的网格大小、样式与排序在各页右上角菜单 |
 
 > **2.14.0 新增**：页面网格样式独立设置、歌曲菜单补全、歌曲详情弹窗、18 套播放页主题 / 6 种封面样式 / 8 种切换动效 / 轮播 / 雪花 / 模糊、AMOLED / Manrope / 自定义配色、7 款桌面小组件、8 种语言。
 > **2.14.1 / 2.14.2**：歌词页隐藏睡眠/收藏按钮与分页圆点；网格样式与歌曲列表排序从设置页移到各页右上角三点菜单，歌单页新增「卡片列表 / 双列网格」样式。
 > **2.14.3**：彻底修复大幅上滑 / 甩动歌词后滚进末尾空白、歌词大片消失并在 2 秒后才回正的问题；去掉尾部大段空白，惯性滚动期间不再叠加逐行弹簧（避免错位重叠），原有的滑动渐淡与虚化效果保留。
 > **2.14.4**：重做全屏歌词页的进度条跳转动效。点击底部进度条（包括连续多次快速点击）时，整页用带明显回弹的弹簧滚到目标行：约 0.8 秒冲到最远、最多过冲约 160px，约 1.3 秒回到目标附近再停稳，行距全程不变、不再挤压重叠；相邻行的正常换行仍保留自上而下的波浪弹簧。同时修正高亮行落点（之前停在屏幕中部偏下，现在回到歌词视口 24%）。歌曲后段（约 2:40 以后，列表已滚到底）通过整页视觉上抬补偿，高亮行也能继续滚到焦点位；底部仍只保留 56dp 最小留白，手动拖动时补偿自动清零，不会出现大片空白。
+> **2.14.5**：歌曲 / 专辑 / 艺术家 / 歌单四页右上角改为 RetroMusicPlayer 同款两级菜单（带箭头的子菜单）：网格大小 1~8、网格样式、排序、设置；艺术家页增加「显示专辑艺术家」，歌单页可在菜单里新建歌单；For you 首页去掉三点菜单，右上角改为设置齿轮。播放队列手势重做：打开时停在约 8 行的初始高度；按住列表内容向上滑展开，向下滑时先收回并停在刚打开的高度（连续一口气下滑不会直接退出），在折叠高度停顿约 0.2 秒后再继续下滑才退出；折叠状态下直接下拉即可退出。修复播放页切到歌词页时封面 / 歌词整体下移（睡眠、收藏按钮与分页圆点改为同尺寸占位）；修复西班牙语、日语等底栏标签折成两行造成的图标文字错位（强制单行并按可用宽度自动缩字）。
 > 本版**没有**加入“封面区任意位置左右滑切歌”和“全屏沉浸模式”。
 
 ## 两个核心链路
@@ -159,13 +160,13 @@ cd MelodyRetro
 [Releases](https://github.com/Sanye223/Melody-Player/releases/latest) 下载 APK：
 
 ```bash
-adb install -r MelodyRetro/dist/Melody-Player-2.14.4-release.apk
+adb install -r MelodyRetro/dist/Melody-Player-2.14.5-release.apk
 ```
 
 > Release 包用的是 **debug 签名**，目的是能直接装上体验。要正式分发请换成你自己的 keystore。
 > 从 2.12 起包名为 `com.melody.player`，和旧版 `com.melody.retro` 是两个独立应用，旧版数据不会自动迁移。
 
-跑测试（338 项，含真实联网冒烟测试，断网时自动跳过）：
+跑测试（349 项，含真实联网冒烟测试，断网时自动跳过）：
 
 ```bash
 ./gradlew.bat testDebugUnitTest
@@ -180,7 +181,7 @@ adb install -r MelodyRetro/dist/Melody-Player-2.14.4-release.apk
 │   │   ├── data/          # MediaStore 扫描、封面、歌词、歌曲信息、DataStore
 │   │   ├── playback/      # MediaSessionService + PlayerManager
 │   │   └── ui/            # Compose 界面，theme/RetroColors.kt 是封面取色
-│   ├── app/src/test/      # 338 项单元测试（含真实联网冒烟）
+│   ├── app/src/test/      # 349 项单元测试（含真实联网冒烟）
 │   ├── tools/             # 真机验证脚本 + 测试音频
 │   └── dist/              # 打好的 APK
 ├── tools/                 # 环境自举 + 分享包打包脚本
@@ -290,6 +291,6 @@ the Free Software Foundation, either version 3 of the License, or
 
 <div align="center">
 
-<sub><code>com.melody.player</code> · versionCode 44 · 2.14.4</sub>
+<sub><code>com.melody.player</code> · versionCode 45 · 2.14.5</sub>
 
 </div>
