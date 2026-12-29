@@ -54,11 +54,12 @@ class LibraryOrderingTest {
     )
 
     @Test
-    fun `网格大小夹在 1 到 8 且默认值保持旧排版`() {
+    fun `网格大小夹在 1 到 4 且默认值保持旧排版`() {
         assertEquals(1, SettingsRepository.clampGridSize(0))
-        assertEquals(8, SettingsRepository.clampGridSize(99))
+        assertEquals(4, SettingsRepository.clampGridSize(99))
+        assertEquals(4, SettingsRepository.clampGridSize(8))
         assertEquals(1, LibraryOrdering.normalizeGridSize(-3))
-        assertEquals(8, LibraryOrdering.normalizeGridSize(20))
+        assertEquals(4, LibraryOrdering.normalizeGridSize(20))
         val defaults = AppSettings()
         assertEquals(1, defaults.songGridSize)
         assertEquals(2, defaults.albumGridSize)
@@ -66,8 +67,8 @@ class LibraryOrderingTest {
         assertEquals(1, defaults.playlistGridSize)
         assertEquals(0, defaults.songGridStyle)
         assertEquals(false, defaults.showAlbumArtists)
-        assertEquals(8, AppearanceOptions.gridSizes.size)
-        assertEquals((1..8).toList(), AppearanceOptions.gridSizes.map { it.id })
+        assertEquals(4, AppearanceOptions.gridSizes.size)
+        assertEquals((1..4).toList(), AppearanceOptions.gridSizes.map { it.id })
     }
 
     @Test

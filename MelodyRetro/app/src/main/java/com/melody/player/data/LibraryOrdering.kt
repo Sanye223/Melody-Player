@@ -33,7 +33,8 @@ object LibraryOrdering {
     const val PLAYLIST_SORT_OLDEST = 3
 
     const val MIN_GRID_SIZE = 1
-    const val MAX_GRID_SIZE = 8
+    /** 列表页右上角「网格大小」只提供 1~4 列（对齐上游可见的 4 档），超过 4 的旧值夹回 4。 */
+    const val MAX_GRID_SIZE = 4
 
     fun normalizeGridSize(size: Int): Int = size.coerceIn(MIN_GRID_SIZE, MAX_GRID_SIZE)
 

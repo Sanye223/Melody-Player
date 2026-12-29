@@ -106,7 +106,7 @@ fun PlaylistsScreen(
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     val prefs = LocalDisplayPreferences.current
-    val playlistGridSize = prefs.playlistGridSize.coerceIn(1, 8)
+    val playlistGridSize = LibraryOrdering.normalizeGridSize(prefs.playlistGridSize)
     val playlistSortOrder = LibraryOrdering.normalizePlaylistSort(prefs.playlistSortOrder)
     val sortedPlaylists = remember(playlists, playlistSortOrder) {
         LibraryOrdering.sortPlaylists(playlists, playlistSortOrder)

@@ -44,8 +44,8 @@ object AppearanceOptions {
         AppearanceOption(5, "渐变图片"),
     )
 
-    /** 各列表页右上角「网格大小」的 1~8 列选项。 */
-    val gridSizes = (1..8).map { AppearanceOption(it, "$it") }
+    /** 各列表页右上角「网格大小」的 1~4 列选项（只保留 4 档）。 */
+    val gridSizes = (1..4).map { AppearanceOption(it, "$it") }
 
     /** 歌单页显示样式（2 种）。 */
     val playlistStyles = listOf(

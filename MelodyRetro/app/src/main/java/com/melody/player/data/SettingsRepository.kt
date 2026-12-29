@@ -48,13 +48,13 @@ data class AppSettings(
     val albumGridStyle: Int = SettingsRepository.DEFAULT_ALBUM_GRID_STYLE,
     /** 歌单页样式：0 = 卡片列表（默认），1 = 双列网格。 */
     val playlistStyle: Int = SettingsRepository.DEFAULT_PLAYLIST_STYLE,
-    /** 歌曲页网格列数（1 = 列表行，2~8 = 卡片网格）。 */
+    /** 歌曲页网格列数（1 = 列表行，2~4 = 卡片网格）。 */
     val songGridSize: Int = SettingsRepository.DEFAULT_SONG_GRID_SIZE,
-    /** 专辑页网格列数（1~8）。 */
+    /** 专辑页网格列数（1~4）。 */
     val albumGridSize: Int = SettingsRepository.DEFAULT_ALBUM_GRID_SIZE,
-    /** 艺术家页网格列数（1~8）。 */
+    /** 艺术家页网格列数（1~4）。 */
     val artistGridSize: Int = SettingsRepository.DEFAULT_ARTIST_GRID_SIZE,
-    /** 歌单页网格列数（1 = 卡片列表，2~8 = 多列网格）。 */
+    /** 歌单页网格列数（1 = 卡片列表，2~4 = 多列网格）。 */
     val playlistGridSize: Int = SettingsRepository.DEFAULT_PLAYLIST_GRID_SIZE,
     /** 歌曲页网格卡片样式（0 正常 / 1 卡片 / 2 彩色卡片 / 3 圆形 / 4 图片 / 5 渐变图片）。 */
     val songGridStyle: Int = SettingsRepository.DEFAULT_SONG_GRID_STYLE,
@@ -143,7 +143,8 @@ object SettingsRepository {
 
     // ------------------------------------------------------------ 网格大小 / 排序
     const val MIN_GRID_SIZE = 1
-    const val MAX_GRID_SIZE = 8
+    /** 网格大小只有 1~4 四档；读取/写入时统一夹取，旧版本存下的 5~8 自动回落到 4。 */
+    const val MAX_GRID_SIZE = 4
     const val DEFAULT_SONG_GRID_SIZE = 1
     const val DEFAULT_ALBUM_GRID_SIZE = 2
     const val DEFAULT_ARTIST_GRID_SIZE = 2

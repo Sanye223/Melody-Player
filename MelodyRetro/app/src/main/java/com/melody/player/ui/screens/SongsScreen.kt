@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
+import com.melody.player.data.LibraryOrdering
 import com.melody.player.ui.LibraryUiState
 import com.melody.player.ui.LocalDisplayPreferences
 import com.melody.player.ui.LocalPlayerActions
@@ -79,7 +80,7 @@ fun SongsScreen(
     val playerState = LocalPlayerState.current
     val actions = LocalPlayerActions.current
     val prefs = LocalDisplayPreferences.current
-    val songGridSize = prefs.songGridSize.coerceIn(1, 8)
+    val songGridSize = LibraryOrdering.normalizeGridSize(prefs.songGridSize)
     val songGridStyle = normalizeListGridStyle(prefs.songGridStyle)
     var query by rememberSaveable { mutableStateOf("") }
     var searchOpen by rememberSaveable { mutableStateOf(false) }

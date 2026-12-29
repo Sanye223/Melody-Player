@@ -53,7 +53,7 @@ fun ArtistsScreen(
     // 列表艺术家网格样式（0 正常 / 1 卡片 / 2 彩色卡片 / 3 圆形 / 4 图片 / 5 渐变图片）。
     // 默认 3（圆形）延续原来的圆形头像风格；越界值在这里兜底。
     val artistGridStyle = normalizeListGridStyle(prefs.artistGridStyle)
-    val artistGridSize = prefs.artistGridSize.coerceIn(1, 8)
+    val artistGridSize = LibraryOrdering.normalizeGridSize(prefs.artistGridSize)
     val artistSortOrder = LibraryOrdering.normalizeArtistSort(prefs.artistSortOrder)
     val showAlbumArtists = prefs.showAlbumArtists
     val sortedArtists = remember(state.artists, state.albums, artistSortOrder, showAlbumArtists) {

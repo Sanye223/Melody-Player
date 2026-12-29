@@ -51,7 +51,7 @@ fun AlbumsScreen(
     val prefs = LocalDisplayPreferences.current
     // 列表专辑网格样式（0 正常 / 1 卡片 / 2 彩色卡片 / 3 圆形 / 4 图片 / 5 渐变图片）。
     val albumGridStyle = normalizeListGridStyle(prefs.albumGridStyle)
-    val albumGridSize = prefs.albumGridSize.coerceIn(1, 8)
+    val albumGridSize = LibraryOrdering.normalizeGridSize(prefs.albumGridSize)
     val albumSortOrder = LibraryOrdering.normalizeAlbumSort(prefs.albumSortOrder)
     val sortedAlbums = remember(state.albums, albumSortOrder) {
         LibraryOrdering.sortAlbums(state.albums, albumSortOrder)
