@@ -4,7 +4,7 @@
 **视觉层完全按 [RetroMusicPlayer](https://github.com/RetroMusicPlayer/RetroMusicPlayer) 的设计语言重做**：
 配色由当前歌曲封面决定、整屏竖向渐变、通栏迷你播放器、紧凑网格。
 
-- 包名 `com.melody.player`，应用名「Melody Player」，版本 **2.14.6**，目录 `MelodyRetro/`
+- 包名 `com.melody.player`，应用名「Melody Player」，版本 **2.14.7**，目录 `MelodyRetro/`
 - 最低支持 **Android 7.0（API 24）**，目标 **Android 15（API 35）**
 - 这是项目当前**唯一**的版本。早期基于 Material Design 3 动态取色的「旋律」曾使用
   `com.melody.player`，1.6.2 版已移除；2.12 起 **Melody Player** 重新使用这个 applicationId。
@@ -577,7 +577,8 @@ app/src/main/java/com/melody/player/          # applicationId 与 namespace 都�
 │   ├── PlaylistRepository.kt    # 自建歌单 DataStore(JSON) 持久化与曲目解析
 │   ├── PlaylistModels.kt        # 歌单模型 + PlaylistCodec / PlaylistLogic 纯逻辑
 │   ├── QueryText.kt             # 搜索词清洗：去括号说明、拆合唱歌手、生成精简候选
-│   ├── SettingsRepository.kt    # DataStore：主题 / 排序 / 歌曲信息 / 歌词字号间距偏移 / 扫描设置
+│   ├── SettingsRepository.kt    # DataStore：主题 / 排序 / 歌曲信息 / 歌词字号间距偏移 / 扫描设置 / 检查更新
+│   ├── UpdateChecker.kt         # GitHub Releases 最新版本查询、版本比较、24h 节流、JSON 解析
 │   ├── lyrics/
 │   │   ├── QqMusicClient.kt     # QQ 音乐搜索 + 歌词（主源）
 │   │   ├── LrclibClient.kt      # LRCLIB（备用源）
@@ -600,13 +601,13 @@ app/src/main/java/com/melody/player/          # applicationId 与 namespace 都�
 │   ├── LyricsViewModel.kt       # 歌词加载状态（加载中 / 结果 / 来源 / 重试）
 │   ├── LyricsLocals.kt          # LocalLyricOffsetMs 歌词时间偏移
 │   ├── components/              # AlbumArt、MiniPlayer、QueueSheet、SongRow、睡眠定时对话框、空态/错误态
-│   ├── screens/                 # 歌曲、专辑、艺术家、歌单、详情、正在播放、设置
+│   ├── screens/                 # 歌曲、专辑、艺术家、歌单、详情、正在播放、设置（首页 + 分类子页）、关于、许可证
 │   └── theme/
 │       ├── Theme.kt             # MD3 配色（取色失败时的兜底）+ 系统栏图标
 │       └── RetroColors.kt       # ★ 封面取色：accent / 渐变 / 迷你播放器底色
 └── util/                        # AudioPermission、Format（时长格式化）
 
-app/src/test/java/com/melody/player/          # 共 358 项，见第 9 节
+app/src/test/java/com/melody/player/          # 共 382 项，见第 9 节
 ├── LyricsLogicTest.kt           # LRC 解析 / 定位 / 在线候选排序（12 项）
 ├── QqMusicLogicTest.kt          # QQ 联想搜索 / 单曲详情 JSON / 实体还原 / 选歌（14 项）
 ├── QueryTextTest.kt             # 搜索词清洗与精简候选（7 项）
@@ -627,7 +628,8 @@ app/src/test/java/com/melody/player/          # 共 358 项，见第 9 节
 ├── OnlineArtworkLiveTest.kt     # 真实联网：搜索→打分→下载→校验（4 项）
 ├── ReportedSongLiveTest.kt      # 真实联网：用户反馈歌曲的歌词 / 封面回归（3 项）
 ├── BottomNavLabelTest.kt        # 底栏标签单行缩字计算（5 项）
-└── LibraryOrderingTest.kt       # 网格大小夹取、专辑/艺术家/歌单排序、显示专辑艺术家聚合（6 项）
+├── LibraryOrderingTest.kt       # 网格大小夹取、专辑/艺术家/歌单排序、显示专辑艺术家聚合（6 项）
+└── UpdateCheckTest.kt           # 版本比较 / 24h 自动检查节流 / GitHub Release JSON 与跳转页解析（24 项）
 
 tools/
 ├── verify_online_lyrics.sh      # 一键在真机上验证在线歌词（装机 + 授权 + 推音频）
@@ -641,19 +643,20 @@ tools/
 | --- | --- |
 | `READ_MEDIA_AUDIO`（13+）/ `READ_EXTERNAL_STORAGE`（≤12） | 扫描本地音频 |
 | `POST_NOTIFICATIONS`（13+） | 显示媒体播放通知 |
-| `INTERNET` | 仅用于在线歌词（QQ 音乐 / LRCLIB）与在线封面（QQ 音乐 / iTunes），两个开关都关掉后不发起任何网络请求 |
+| `INTERNET` | 用于在线歌词（QQ 音乐 / LRCLIB）、在线封面（QQ 音乐 / iTunes）与检查更新（GitHub Releases）；在线歌词与在线封面两个开关都关掉且未触发/开启检查更新时不发起任何网络请求 |
 | `FOREGROUND_SERVICE(_MEDIA_PLAYBACK)` | 后台播放 |
 | `WAKE_LOCK` | 息屏继续播放 |
 
-音频、封面、播放列表全部留在设备本地；外网只用于「在线歌词」和「在线封面」两个功能，
-用户在设置里把两个开关都关掉后，应用不发起任何网络请求。
+音频、封面、播放列表全部留在设备本地；外网只用于「在线歌词」「在线封面」与「检查更新」，
+用户在设置里把在线歌词与在线封面两个开关都关掉、且未手动检查或开启自动检查更新时，应用不发起任何网络请求。
+自动检查更新默认开启，启动时每天最多一次，可在关于页关闭。
 
 
 ## 9. 验证
 
 ### 9.1 已完成的自动化验证
 
-全部用例：**358 项通过 / 0 失败 / 0 跳过**（28 个测试类，含真实联网冒烟；断网或接口不可达时联网用例会自动跳过）。
+全部用例：**382 项通过 / 0 失败 / 0 跳过**（29 个测试类，含真实联网冒烟；断网或接口不可达时联网用例会自动跳过）。
 
 | 项目 | 命令 | 结果 |
 | --- | --- | --- |
@@ -678,6 +681,7 @@ tools/
 | 18 主题映射 / 封面样式与动效 / 轮播 / 雪花 / 模糊 | 同上（`PlaybackAppearanceLogicTest`） | 24 项通过 |
 | 桌面小组件快照与状态逻辑 | 同上（`WidgetLogicTest`） | 17 项通过 |
 | For you 首页聚合排序 | 同上（`ForYouSectionsTest`） | 3 项通过 |
+| 版本比较 / 24h 自动检查节流 / GitHub Release JSON 与跳转页解析 | 同上（`UpdateCheckTest`） | 24 项通过 |
 | 位深解析（FLAC/WAV/AIFF）/ 码率估算 / 格式化 | 同上（`TrackInfoTest`） | 13 项通过 |
 | 真实 QQ / LRCLIB / 封面 / 用户反馈歌曲回归 | 同上（`LrclibLiveTest`、`OnlineArtworkLiveTest`、`ReportedSongLiveTest`） | 9 项通过 |
 

@@ -24,7 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AcUnit
-import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -34,7 +33,9 @@ import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.FolderOff
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Notes
@@ -75,6 +76,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -92,50 +94,21 @@ import com.melody.player.ui.theme.AppearanceOption
 import com.melody.player.ui.theme.AppearanceOptions
 import kotlinx.coroutines.launch
 
+/** 设置首页：按类型归类的二级菜单入口，每行带图标、标题、当前值摘要与右箭头。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
     songCount: Int,
-    folders: List<String>,
-    sleepTimer: SleepTimerState,
-    onSetSleepTimer: (SleepTimerMode) -> Unit,
-    onThemeMode: (Int) -> Unit,
-    onDynamicColor: (Boolean) -> Unit,
-    onOnlineLyrics: (Boolean) -> Unit,
-    onOnlineArtwork: (Boolean) -> Unit,
-    onShowTrackInfo: (Boolean) -> Unit,
-    onLyricFontScale: (Float) -> Unit,
-    onLyricSpacing: (Int) -> Unit,
-    onLyricOffsetMs: (Int) -> Unit,
-    onMinDurationMs: (Long) -> Unit,
-    onExcludedDirs: (Set<String>) -> Unit,
-    onPlaybackTheme: (Int) -> Unit = {},
-    onAlbumCoverStyle: (Int) -> Unit = {},
-    onAlbumCoverTransform: (Int) -> Unit = {},
-    onCarouselEffect: (Boolean) -> Unit = {},
-    onSnowfall: (Boolean) -> Unit = {},
-    onBlurAmount: (Int) -> Unit = {},
-    onAmoledBlack: (Boolean) -> Unit = {},
-    onUseManropeFont: (Boolean) -> Unit = {},
-    onAccentColor: (Int) -> Unit = {},
-    onWallpaperAccent: (Boolean) -> Unit = {},
-    onDesaturatedColor: (Boolean) -> Unit = {},
-    onAdaptiveColorApp: (Boolean) -> Unit = {},
-    onLanguage: (String) -> Unit = {},
-    onHomeArtistGridStyle: (Int) -> Unit = {},
-    onHomeAlbumGridStyle: (Int) -> Unit = {},
-    onRescan: () -> Unit,
+    hasNewVersion: Boolean,
+    onOpenAppearance: () -> Unit,
+    onOpenPlayback: () -> Unit,
+    onOpenLyrics: () -> Unit,
+    onOpenLibrary: () -> Unit,
+    onLanguage: (String) -> Unit,
+    onOpenAbout: () -> Unit,
     onBack: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val backfill by ArtworkBackfill.state.collectAsStateWithLifecycle()
-    var showSleepTimer by remember { mutableStateOf(false) }
-    var showExcludedFolders by remember { mutableStateOf(false) }
-    // 长选项列表（播放页主题、封面样式）共用一个单选对话框状态
-    var optionPicker by remember { mutableStateOf<OptionPickerState?>(null) }
-    var showAccentColors by remember { mutableStateOf(false) }
     var showLanguagePicker by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -157,9 +130,148 @@ fun SettingsScreen(
                 .padding(padding)
                 .fillMaxSize(),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item { SectionTitle("外观") }
+            item {
+                SettingsGroup {
+                    EntryRow(
+                        icon = Icons.Rounded.Palette,
+                        title = "外观",
+                        summary = themeModeLabel(settings.themeMode),
+                        onClick = onOpenAppearance,
+                    )
+                }
+            }
 
+            item {
+                SettingsGroup {
+                    EntryRow(
+                        icon = Icons.Rounded.Slideshow,
+                        title = "播放页外观",
+                        summary = AppearanceOptions.labelOf(
+                            AppearanceOptions.playbackThemes,
+                            settings.playbackTheme,
+                        ),
+                        onClick = onOpenPlayback,
+                    )
+                }
+            }
+
+            item {
+                SettingsGroup {
+                    EntryRow(
+                        icon = Icons.Rounded.Notes,
+                        title = "歌词设置",
+                        summary = "歌词字号 ${(settings.lyricFontScale * 100).roundToInt()}%",
+                        onClick = onOpenLyrics,
+                    )
+                }
+            }
+
+            item {
+                SettingsGroup {
+                    EntryRow(
+                        icon = Icons.Rounded.LibraryMusic,
+                        title = "媒体库",
+                        summary = "已扫描到 $songCount 首本地歌曲",
+                        onClick = onOpenLibrary,
+                    )
+                }
+            }
+
+            item {
+                SettingsGroup {
+                    EntryRow(
+                        icon = Icons.Rounded.Language,
+                        title = "语言",
+                        summary = languageLabel(settings.language),
+                        onClick = { showLanguagePicker = true },
+                    )
+                }
+            }
+
+            item {
+                SettingsGroup {
+                    EntryRow(
+                        icon = Icons.Rounded.Info,
+                        title = "关于",
+                        summary = if (hasNewVersion) {
+                            "有新版本 v${settings.latestKnownVersion}"
+                        } else {
+                            "版本 ${BuildConfig.VERSION_NAME}"
+                        },
+                        summaryColor = if (hasNewVersion) MaterialTheme.colorScheme.primary else null,
+                        onClick = onOpenAbout,
+                    )
+                }
+            }
+        }
+    }
+
+    if (showLanguagePicker) {
+        LanguagePickerDialog(
+            selectedTag = settings.language,
+            onSelect = onLanguage,
+            onDismiss = { showLanguagePicker = false },
+        )
+    }
+}
+
+/** 分类子页的通用骨架：返回箭头 + 标题 + 可滚动内容。 */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingsSubScreen(
+    title: String,
+    onBack: () -> Unit,
+    content: @Composable (Modifier) -> Unit,
+) {
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = NoInsets,
+        topBar = {
+            TopAppBar(
+                title = { Text(title) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回")
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        content(
+            Modifier
+                .padding(padding)
+                .fillMaxSize(),
+        )
+    }
+}
+
+/** 外观：主题模式、动态取色、配色开关、自定义主色与首页网格样式。 */
+@Composable
+fun AppearanceSettingsScreen(
+    settings: AppSettings,
+    onThemeMode: (Int) -> Unit,
+    onDynamicColor: (Boolean) -> Unit,
+    onAmoledBlack: (Boolean) -> Unit,
+    onUseManropeFont: (Boolean) -> Unit,
+    onWallpaperAccent: (Boolean) -> Unit,
+    onDesaturatedColor: (Boolean) -> Unit,
+    onAdaptiveColorApp: (Boolean) -> Unit,
+    onAccentColor: (Int) -> Unit,
+    onHomeArtistGridStyle: (Int) -> Unit,
+    onHomeAlbumGridStyle: (Int) -> Unit,
+    onBack: () -> Unit,
+) {
+    var optionPicker by remember { mutableStateOf<OptionPickerState?>(null) }
+    var showAccentColors by remember { mutableStateOf(false) }
+
+    SettingsSubScreen(title = "外观", onBack = onBack) { modifier ->
+        LazyColumn(
+            modifier = modifier,
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             item {
                 SettingsGroup {
                     Text(
@@ -304,8 +416,94 @@ fun SettingsScreen(
                 }
             }
 
-            item { SectionTitle("播放页外观") }
+            item { SectionTitle("网格样式") }
 
+            item {
+                SettingsGroup {
+                    ValueRow(
+                        icon = Icons.Rounded.GridView,
+                        title = "首页艺术家样式",
+                        value = AppearanceOptions.labelOf(
+                            AppearanceOptions.homeGridStyles,
+                            settings.homeArtistGridStyle,
+                        ),
+                        onClick = {
+                            optionPicker = OptionPickerState(
+                                title = "首页艺术家样式",
+                                options = AppearanceOptions.homeGridStyles,
+                                selectedId = settings.homeArtistGridStyle,
+                                onSelect = onHomeArtistGridStyle,
+                            )
+                        },
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+                    ValueRow(
+                        icon = Icons.Rounded.GridView,
+                        title = "首页专辑样式",
+                        value = AppearanceOptions.labelOf(
+                            AppearanceOptions.homeGridStyles,
+                            settings.homeAlbumGridStyle,
+                        ),
+                        onClick = {
+                            optionPicker = OptionPickerState(
+                                title = "首页专辑样式",
+                                options = AppearanceOptions.homeGridStyles,
+                                selectedId = settings.homeAlbumGridStyle,
+                                onSelect = onHomeAlbumGridStyle,
+                            )
+                        },
+                    )
+                }
+            }
+        }
+    }
+
+    if (showAccentColors) {
+        AccentColorDialog(
+            selectedArgb = settings.accentColor,
+            onSelect = onAccentColor,
+            onDismiss = { showAccentColors = false },
+        )
+    }
+
+    optionPicker?.let { picker ->
+        OptionPickerDialog(
+            title = picker.title,
+            options = picker.options,
+            selectedId = picker.selectedId,
+            onSelect = picker.onSelect,
+            onDismiss = { optionPicker = null },
+        )
+    }
+}
+
+/** 播放页外观：播放页主题、封面样式与动效、雪花/模糊以及正在播放相关信息。 */
+@Composable
+fun PlaybackAppearanceSettingsScreen(
+    settings: AppSettings,
+    sleepTimer: SleepTimerState,
+    onSetSleepTimer: (SleepTimerMode) -> Unit,
+    onShowTrackInfo: (Boolean) -> Unit,
+    onPlaybackTheme: (Int) -> Unit,
+    onAlbumCoverStyle: (Int) -> Unit,
+    onAlbumCoverTransform: (Int) -> Unit,
+    onCarouselEffect: (Boolean) -> Unit,
+    onSnowfall: (Boolean) -> Unit,
+    onBlurAmount: (Int) -> Unit,
+    onBack: () -> Unit,
+) {
+    var showSleepTimer by remember { mutableStateOf(false) }
+    var optionPicker by remember { mutableStateOf<OptionPickerState?>(null) }
+
+    SettingsSubScreen(title = "播放页外观", onBack = onBack) { modifier ->
+        LazyColumn(
+            modifier = modifier,
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             item {
                 SettingsGroup {
                     ValueRow(
@@ -416,151 +614,6 @@ fun SettingsScreen(
                 }
             }
 
-            item { SectionTitle("网格样式") }
-
-            item {
-                SettingsGroup {
-                    ValueRow(
-                        icon = Icons.Rounded.GridView,
-                        title = "首页艺术家样式",
-                        value = AppearanceOptions.labelOf(
-                            AppearanceOptions.homeGridStyles,
-                            settings.homeArtistGridStyle,
-                        ),
-                        onClick = {
-                            optionPicker = OptionPickerState(
-                                title = "首页艺术家样式",
-                                options = AppearanceOptions.homeGridStyles,
-                                selectedId = settings.homeArtistGridStyle,
-                                onSelect = onHomeArtistGridStyle,
-                            )
-                        },
-                    )
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant,
-                    )
-                    ValueRow(
-                        icon = Icons.Rounded.GridView,
-                        title = "首页专辑样式",
-                        value = AppearanceOptions.labelOf(
-                            AppearanceOptions.homeGridStyles,
-                            settings.homeAlbumGridStyle,
-                        ),
-                        onClick = {
-                            optionPicker = OptionPickerState(
-                                title = "首页专辑样式",
-                                options = AppearanceOptions.homeGridStyles,
-                                selectedId = settings.homeAlbumGridStyle,
-                                onSelect = onHomeAlbumGridStyle,
-                            )
-                        },
-                    )
-                }
-            }
-
-            item { SectionTitle("歌词") }
-
-            item {
-                SettingsGroup {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onOnlineLyrics(!settings.onlineLyrics) }
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Notes,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                        Spacer(Modifier.width(16.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("在线歌词", style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                text = "优先 QQ音乐，其次 LRCLIB；仅发送歌名/艺术家/时长",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Switch(
-                            checked = settings.onlineLyrics,
-                            onCheckedChange = onOnlineLyrics,
-                        )
-                    }
-                }
-            }
-
-            item { SectionTitle("封面") }
-
-            item {
-                SettingsGroup {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onOnlineArtwork(!settings.onlineArtwork) }
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Image,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                        Spacer(Modifier.width(16.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("在线专辑封面", style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                text = "缺少内嵌封面时，按专辑名/艺术家联网检索并缓存在本机",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Switch(
-                            checked = settings.onlineArtwork,
-                            onCheckedChange = onOnlineArtwork,
-                        )
-                    }
-
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant,
-                    )
-
-                    Column(Modifier.padding(16.dp)) {
-                        Text(
-                            text = backfillSummary(backfill),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        if (backfill.running) {
-                            Spacer(Modifier.height(10.dp))
-                            LinearProgressIndicator(
-                                progress = { backfill.progress },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            if (backfill.total > 0) {
-                                Spacer(Modifier.height(6.dp))
-                                Text(
-                                    text = "已检查 ${backfill.processed}/${backfill.total}，新增 ${backfill.fetched} 张",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            TextButton(onClick = { ArtworkBackfill.cancel() }) { Text("停止") }
-                        } else {
-                            Spacer(Modifier.height(10.dp))
-                            Button(
-                                // 手动补全是明确的用户意图：忽略负缓存重试一次，本地已有的封面仍会跳过
-                                onClick = { ArtworkBackfill.start(scope, context, force = true) },
-                                enabled = settings.onlineArtwork,
-                            ) { Text("补全缺失封面") }
-                        }
-                    }
-                }
-            }
-
             item { SectionTitle("正在播放") }
 
             item {
@@ -627,8 +680,76 @@ fun SettingsScreen(
                     }
                 }
             }
+        }
+    }
 
-            item { SectionTitle("歌词设置") }
+    if (showSleepTimer) {
+        SleepTimerDialog(
+            state = sleepTimer,
+            onSelect = onSetSleepTimer,
+            onDismiss = { showSleepTimer = false },
+        )
+    }
+
+    optionPicker?.let { picker ->
+        OptionPickerDialog(
+            title = picker.title,
+            options = picker.options,
+            selectedId = picker.selectedId,
+            onSelect = picker.onSelect,
+            onDismiss = { optionPicker = null },
+        )
+    }
+}
+
+/** 歌词设置：在线歌词开关、字号/间距、时间偏移与实时预览。 */
+@Composable
+fun LyricsSettingsScreen(
+    settings: AppSettings,
+    onOnlineLyrics: (Boolean) -> Unit,
+    onLyricFontScale: (Float) -> Unit,
+    onLyricSpacing: (Int) -> Unit,
+    onLyricOffsetMs: (Int) -> Unit,
+    onBack: () -> Unit,
+) {
+    SettingsSubScreen(title = "歌词设置", onBack = onBack) { modifier ->
+        LazyColumn(
+            modifier = modifier,
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item { SectionTitle("歌词") }
+
+            item {
+                SettingsGroup {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onOnlineLyrics(!settings.onlineLyrics) }
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Notes,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Spacer(Modifier.width(16.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("在线歌词", style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                text = "优先 QQ音乐，其次 LRCLIB；仅发送歌名/艺术家/时长",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = settings.onlineLyrics,
+                            onCheckedChange = onOnlineLyrics,
+                        )
+                    }
+                }
+            }
 
             item {
                 SettingsGroup {
@@ -725,8 +846,101 @@ fun SettingsScreen(
                     )
                 }
             }
+        }
+    }
+}
 
-            item { SectionTitle("媒体库") }
+/** 媒体库：在线封面与补全、重新扫描、最短时长与排除文件夹。 */
+@Composable
+fun LibrarySettingsScreen(
+    settings: AppSettings,
+    songCount: Int,
+    folders: List<String>,
+    onOnlineArtwork: (Boolean) -> Unit,
+    onMinDurationMs: (Long) -> Unit,
+    onExcludedDirs: (Set<String>) -> Unit,
+    onRescan: () -> Unit,
+    onBack: () -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val backfill by ArtworkBackfill.state.collectAsStateWithLifecycle()
+    var showExcludedFolders by remember { mutableStateOf(false) }
+
+    SettingsSubScreen(title = "媒体库", onBack = onBack) { modifier ->
+        LazyColumn(
+            modifier = modifier,
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item { SectionTitle("封面") }
+
+            item {
+                SettingsGroup {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onOnlineArtwork(!settings.onlineArtwork) }
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Image,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Spacer(Modifier.width(16.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("在线专辑封面", style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                text = "缺少内嵌封面时，按专辑名/艺术家联网检索并缓存在本机",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = settings.onlineArtwork,
+                            onCheckedChange = onOnlineArtwork,
+                        )
+                    }
+
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+
+                    Column(Modifier.padding(16.dp)) {
+                        Text(
+                            text = backfillSummary(backfill),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        if (backfill.running) {
+                            Spacer(Modifier.height(10.dp))
+                            LinearProgressIndicator(
+                                progress = { backfill.progress },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            if (backfill.total > 0) {
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    text = "已检查 ${backfill.processed}/${backfill.total}，新增 ${backfill.fetched} 张",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            TextButton(onClick = { ArtworkBackfill.cancel() }) { Text("停止") }
+                        } else {
+                            Spacer(Modifier.height(10.dp))
+                            Button(
+                                // 手动补全是明确的用户意图：忽略负缓存重试一次，本地已有的封面仍会跳过
+                                onClick = { ArtworkBackfill.start(scope, context, force = true) },
+                                enabled = settings.onlineArtwork,
+                            ) { Text("补全缺失封面") }
+                        }
+                    }
+                }
+            }
 
             item {
                 SettingsGroup {
@@ -834,48 +1048,7 @@ fun SettingsScreen(
                     }
                 }
             }
-
-            item { SectionTitle("关于") }
-
-            item {
-                SettingsGroup {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Melody Player", style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            text = "版本 ${BuildConfig.VERSION_NAME}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            text = "本地音乐播放器 · 封面取色 · 仅在线歌词与封面按需联网，不上传音频文件。",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-
-            item { SectionTitle("语言") }
-
-            item {
-                SettingsGroup {
-                    ValueRow(
-                        icon = Icons.Rounded.Language,
-                        title = "应用语言",
-                        value = languageLabel(settings.language),
-                        onClick = { showLanguagePicker = true },
-                    )
-                }
-            }
         }
-    }
-
-    if (showSleepTimer) {
-        SleepTimerDialog(
-            state = sleepTimer,
-            onSelect = onSetSleepTimer,
-            onDismiss = { showSleepTimer = false },
-        )
     }
 
     if (showExcludedFolders) {
@@ -889,35 +1062,16 @@ fun SettingsScreen(
             onDismiss = { showExcludedFolders = false },
         )
     }
-
-    if (showAccentColors) {
-        AccentColorDialog(
-            selectedArgb = settings.accentColor,
-            onSelect = onAccentColor,
-            onDismiss = { showAccentColors = false },
-        )
-    }
-
-    if (showLanguagePicker) {
-        LanguagePickerDialog(
-            selectedTag = settings.language,
-            onSelect = onLanguage,
-            onDismiss = { showLanguagePicker = false },
-        )
-    }
-
-    optionPicker?.let { picker ->
-        OptionPickerDialog(
-            title = picker.title,
-            options = picker.options,
-            selectedId = picker.selectedId,
-            onSelect = picker.onSelect,
-            onDismiss = { optionPicker = null },
-        )
-    }
 }
 
 private fun supportsDynamicColor(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+/** 主题模式的显示文案。 */
+private fun themeModeLabel(mode: Int): String = when (mode) {
+    SettingsRepository.THEME_LIGHT -> "浅色"
+    SettingsRepository.THEME_DARK -> "深色"
+    else -> "跟随系统"
+}
 
 /** 自定义主色的显示文案：0 表示跟随主题，未知色值退回十六进制。 */
 private fun accentColorLabel(argb: Int): String = when {
@@ -1037,7 +1191,7 @@ private fun ExcludedFoldersDialog(
 }
 
 @Composable
-private fun SectionTitle(text: String) {
+internal fun SectionTitle(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.labelLarge,
@@ -1047,7 +1201,7 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun SettingsGroup(content: @Composable () -> Unit) {
+internal fun SettingsGroup(content: @Composable () -> Unit) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -1058,6 +1212,46 @@ private fun SettingsGroup(content: @Composable () -> Unit) {
         Column(modifier = Modifier.fillMaxWidth()) {
             content()
         }
+    }
+}
+
+/** 设置首页的二级菜单入口行：图标 + 标题 + 当前值摘要 + 右箭头。 */
+@Composable
+private fun EntryRow(
+    icon: ImageVector,
+    title: String,
+    summary: String,
+    onClick: () -> Unit,
+    summaryColor: Color? = null,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+        )
+        Spacer(Modifier.width(16.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(
+                text = summary,
+                style = MaterialTheme.typography.bodySmall,
+                color = summaryColor ?: MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Icon(
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = "打开$title",
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -1093,7 +1287,7 @@ private fun ChoiceRow(
 
 /** 带开关的设置行：整行可点，右侧 Switch 同步切换。 */
 @Composable
-private fun SwitchRow(
+internal fun SwitchRow(
     icon: ImageVector,
     title: String,
     summary: String,

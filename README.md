@@ -6,15 +6,15 @@
 
 一个本地优先的 Android 音乐播放器，基于
 [RetroMusicPlayer](https://github.com/RetroMusicPlayer/RetroMusicPlayer) 的设计语言重做，
-主题色由当前歌曲封面实时提取 —— 换一首歌，整个界面跟着变。除按需开启的在线歌词与封面外，所有数据都留在本机。
+主题色由当前歌曲封面实时提取 —— 换一首歌，整个界面跟着变。除按需开启的在线歌词与封面，以及手动或启动时自动触发的检查更新外，所有数据都留在本机。
 
 ![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202024.10-4285F4?logo=jetpackcompose&logoColor=white)
 ![Media3](https://img.shields.io/badge/Media3-1.4.1-FF6F00)
-![Version](https://img.shields.io/badge/version-2.14.6-1f6feb)
+![Version](https://img.shields.io/badge/version-2.14.7-1f6feb)
 [![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
-![Tests](https://img.shields.io/badge/tests-358-2ea043)
+![Tests](https://img.shields.io/badge/tests-382-2ea043)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 
 
@@ -76,7 +76,8 @@
 | 界面 | 封面取色、浅色 / 深色 / 跟随系统、手机 `NavigationBar` / 平板 `NavigationRail` 自适应 |
 | 桌面小组件 | **7 种样式**：全图封面 / 卡片 / 圆形封面 / 经典 / MD3 卡片 / 小尺寸 / 极简文字；显示当前歌曲并支持播放 / 上一曲 / 下一曲 |
 | 多语言 | **简体中文、繁體中文、English、日本語、한국어、Español、Français、Deutsch**，加跟随系统；设置里切换即时生效，不用重开 App |
-| 设置 | 歌词字号 0.8~1.5×（默认 1.2×）、行距 2~24dp（默认 4dp，带实时预览）、歌词时间偏移、歌曲信息开关、两个联网开关、睡眠定时、扫描设置、播放页外观、主题配色与语言，全部 DataStore 持久化；首页卡片样式在设置页「网格样式」分组，歌曲 / 专辑 / 艺术家 / 歌单的网格大小、样式与排序在各页右上角菜单 |
+| 设置 | 按类型归类的二级菜单：**外观**（主题模式、动态取色、AMOLED、Manrope、壁纸取色、降饱和、封面取色、自定义主色、首页网格样式）、**播放页外观**（播放页主题、封面样式 / 动效、轮播、雪花、模糊、歌曲信息、睡眠定时）、**歌词设置**（在线歌词、字号 0.8~1.5×、行距 2~24dp、时间偏移、实时预览）、**媒体库**（在线封面、补全封面、重新扫描、最短时长、排除文件夹）、**语言**（首页入口，点击直接弹出语言选择）、**关于**；入口行带图标、当前值摘要与右箭头，全部 DataStore 持久化 |
+| 关于与更新 | 独立关于页：应用图标与版本号（含 versionCode）、作者版权、GPL-3.0 开源许可、第三方致谢、**查看许可证**（应用内展示 GPL-3.0 全文）、GitHub 仓库 / 更新日志 / 问题反馈链接、隐私说明；**检查更新**（手动 + 启动时自动、24 小时最多一次、可关闭；有新版本时在关于页与设置入口提示并可前往下载页） |
 
 > **2.14.0 新增**：页面网格样式独立设置、歌曲菜单补全、歌曲详情弹窗、18 套播放页主题 / 6 种封面样式 / 8 种切换动效 / 轮播 / 雪花 / 模糊、AMOLED / Manrope / 自定义配色、7 款桌面小组件、8 种语言。
 > **2.14.1 / 2.14.2**：歌词页隐藏睡眠/收藏按钮与分页圆点；网格样式与歌曲列表排序从设置页移到各页右上角三点菜单，歌单页新增「卡片列表 / 双列网格」样式。
@@ -84,6 +85,7 @@
 > **2.14.4**：重做全屏歌词页的进度条跳转动效。点击底部进度条（包括连续多次快速点击）时，整页用带明显回弹的弹簧滚到目标行：约 0.8 秒冲到最远、最多过冲约 160px，约 1.3 秒回到目标附近再停稳，行距全程不变、不再挤压重叠；相邻行的正常换行仍保留自上而下的波浪弹簧。同时修正高亮行落点（之前停在屏幕中部偏下，现在回到歌词视口 24%）。歌曲后段（约 2:40 以后，列表已滚到底）通过整页视觉上抬补偿，高亮行也能继续滚到焦点位；底部仍只保留 56dp 最小留白，手动拖动时补偿自动清零，不会出现大片空白。
 > **2.14.5**：歌曲 / 专辑 / 艺术家 / 歌单四页右上角改为 RetroMusicPlayer 同款两级菜单（带箭头的子菜单）：网格大小 1~4、网格样式、排序、设置；艺术家页增加「显示专辑艺术家」，歌单页可在菜单里新建歌单；For you 首页去掉三点菜单，右上角改为设置齿轮。播放队列手势重做：打开时停在约 8 行的初始高度；按住列表内容向上滑展开，向下滑时先收回并停在刚打开的高度（连续一口气下滑不会直接退出），在折叠高度停顿约 0.2 秒后再继续下滑才退出；折叠状态下直接下拉即可退出。修复播放页切到歌词页时封面 / 歌词整体下移（睡眠、收藏按钮与分页圆点改为同尺寸占位）；修复西班牙语、日语等底栏标签折成两行造成的图标文字错位（强制单行并按可用宽度自动缩字）。
 > **2.14.6**：歌曲 / 专辑 / 艺术家 / 歌单右上角「网格大小」精简为 1~4 列四档（去掉 5~8 列），四个列表页共用同一套选项；旧版本已选的 5~8 自动夹回 4 列，默认排版不变（歌曲 / 歌单 1 列，专辑 / 艺术家 2 列）。For you 的「最多播放的专辑」「最近播放的专辑」恢复为默认的方形卡片样式（旧数据里若存过其它样式，升级时一次性重置，仍可在设置 → 网格样式里改回）。全部 18 套播放页主题的睡眠 / 收藏按钮与分页圆点现在都跟封面一起左右滑动：左滑去歌词页时随封面滑出，从歌词页右滑回封面时随封面滑入；歌词页仍不显示这些控件。播放队列手势重做：折叠态（约 8 行）直接下滑关闭；折叠态上滑跟手展开，一甩上滑展开后列表继续惯性滚动；展开态下滑先滚列表回顶部，到顶后同一次手势收回到折叠高度并停住（带弹性、不退出），再下滑一次才关闭。队列行去掉右侧上移 / 下移箭头，左侧手柄改为按住即可拖动排序并加宽，歌曲内容右移，拖动中的歌曲有对比色底色。
+> **2.14.7**：设置页改为按类型归类的二级菜单（外观 / 播放页外观 / 歌词设置 / 媒体库 / 关于；语言入口留在首页，点击直接弹出语言选择），入口行带图标、当前值摘要与右箭头，各分类子页保留原有全部设置与弹窗；新增独立「关于」页（应用图标与版本号、作者版权、GPL-3.0 开源许可与第三方致谢、应用内许可证页展示 GPL-3.0 全文、GitHub 仓库 / 更新日志 / 问题反馈链接、隐私说明）；新增检查更新（手动检查 + 启动时自动检查，24 小时最多一次，可在关于页关闭自动检查；发现新版本时在设置入口与关于页提示并打开 Release 页，失败提示检查网络；GitHub API 被匿名限流时自动改走 Releases 跳转页取版本号）；新增文案同步 8 种语言。
 > 本版**没有**加入“封面区任意位置左右滑切歌”和“全屏沉浸模式”。
 
 ## 两个核心链路
@@ -161,13 +163,13 @@ cd MelodyRetro
 [Releases](https://github.com/Sanye223/Melody-Player/releases/latest) 下载 APK：
 
 ```bash
-adb install -r MelodyRetro/dist/Melody-Player-2.14.6-release.apk
+adb install -r MelodyRetro/dist/Melody-Player-2.14.7-release.apk
 ```
 
 > Release 包用的是 **debug 签名**，目的是能直接装上体验。要正式分发请换成你自己的 keystore。
 > 从 2.12 起包名为 `com.melody.player`，和旧版 `com.melody.retro` 是两个独立应用，旧版数据不会自动迁移。
 
-跑测试（358 项，含真实联网冒烟测试，断网时自动跳过）：
+跑测试（382 项，含真实联网冒烟测试，断网时自动跳过）：
 
 ```bash
 ./gradlew.bat testDebugUnitTest
@@ -182,7 +184,7 @@ adb install -r MelodyRetro/dist/Melody-Player-2.14.6-release.apk
 │   │   ├── data/          # MediaStore 扫描、封面、歌词、歌曲信息、DataStore
 │   │   ├── playback/      # MediaSessionService + PlayerManager
 │   │   └── ui/            # Compose 界面，theme/RetroColors.kt 是封面取色
-│   ├── app/src/test/      # 358 项单元测试（含真实联网冒烟）
+│   ├── app/src/test/      # 382 项单元测试（含真实联网冒烟）
 │   ├── tools/             # 真机验证脚本 + 测试音频
 │   └── dist/              # 打好的 APK
 ├── tools/                 # 环境自举 + 分享包打包脚本
@@ -211,10 +213,10 @@ adb install -r MelodyRetro/dist/Melody-Player-2.14.6-release.apk
 | `FOREGROUND_SERVICE(_MEDIA_PLAYBACK)` | 后台播放 |
 | `WAKE_LOCK` | 息屏继续播放 |
 | `WRITE_SETTINGS` | 仅「设为铃声」使用；需要先在系统页面允许「修改系统设置」 |
-| `INTERNET` | 仅用于在线歌词与在线封面；两个开关都关掉后不发起任何网络请求 |
+| `INTERNET` | 仅用于在线歌词、在线封面与检查更新（手动触发，或启动时每天最多一次自动检查，可在关于页关闭）；在线歌词与在线封面两个开关都关掉且未触发/开启检查更新时不发起任何网络请求 |
 
-在线请求只发送歌曲的**标题 / 艺术家 / 专辑 / 时长**，不发送设备标识、账号或播放记录。
-音频、封面、播放列表全部留在本机。
+在线请求只发送歌曲的**标题 / 艺术家 / 专辑 / 时长**，检查更新只请求 GitHub 的 `releases/latest`；
+不发送设备标识、账号或播放记录。音频、封面、播放列表全部留在本机。
 
 ## 已知限制
 
@@ -292,6 +294,6 @@ the Free Software Foundation, either version 3 of the License, or
 
 <div align="center">
 
-<sub><code>com.melody.player</code> · versionCode 46 · 2.14.6</sub>
+<sub><code>com.melody.player</code> · versionCode 47 · 2.14.7</sub>
 
 </div>

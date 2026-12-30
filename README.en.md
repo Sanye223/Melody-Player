@@ -7,15 +7,15 @@
 A local-first music player for Android. Not a RetroMusicPlayer fork: it's a from-scratch
 Kotlin + Jetpack Compose rewrite of its design language, with one twist — every accent color is
 pulled from the cover art of whatever's playing. Everything stays on device except the optional
-online lyric and cover-art lookups.
+online lyric and cover-art lookups and the update checks you trigger or leave enabled.
 
 ![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202024.10-4285F4?logo=jetpackcompose&logoColor=white)
 ![Media3](https://img.shields.io/badge/Media3-1.4.1-FF6F00)
-![Version](https://img.shields.io/badge/version-2.14.6-1f6feb)
+![Version](https://img.shields.io/badge/version-2.14.7-1f6feb)
 [![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
-![Tests](https://img.shields.io/badge/tests-358-2ea043)
+![Tests](https://img.shields.io/badge/tests-382-2ea043)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 
 [简体中文](README.md) | **English** | [日本語](README.ja.md)
@@ -32,9 +32,10 @@ online lyric and cover-art lookups.
 | **Why** | Half your library has no lyrics, no cover art, no tags. This one goes and gets them. |
 | **How** | `MediaStore` + Media3/ExoPlayer, Compose UI, zero backend, no account |
 | **Stack** | Kotlin 2.0.21 · `compileSdk 35` · `minSdk 24` |
-| **State** | 350 unit tests, including live endpoint smoke tests that skip when offline |
+| **State** | 382 unit tests, including live endpoint smoke tests that skip when offline |
 
-No telemetry. Two network switches, both off = zero requests.
+No telemetry. Two network switches plus an optional update check (on by default, at most once a day
+on launch, can be turned off); with both switches off and no update check triggered, zero requests.
 
 ## Why bother
 
@@ -75,7 +76,8 @@ exist or don't scroll. Three things here are deliberately different:
 | **Cover art** | Embedded art first; otherwise queried by title / album / artist, scored, validated, cached |
 | **Track info** | One small line under the artist: `FLAC • 24-bit • 1411 kb/s • 48 kHz`. Toggleable |
 | **Looks** | Artwork-driven palette, light / dark / system, `NavigationBar` on phones and `NavigationRail` on tablets |
-| **Settings** | Lyric font scale 0.8–1.5× (default 1.2×), line spacing 2–24dp (default 4dp, live preview), lyric timing offset, track-info toggle, two network toggles, sleep timer, scan settings. All persisted via DataStore; home card styles live in Settings → Grid styles, while Songs / Albums / Artists / Playlists grid size, style and sorting live in each page's top-right menu |
+| **Settings** | Two-level menu grouped by type: **Appearance** (theme mode, dynamic colour, AMOLED, Manrope, wallpaper accent, desaturation, artwork colours, custom accent, home grid styles), **Now playing appearance** (player theme, cover style / transition, carousel, snowfall, blur, track info, sleep timer), **Lyrics settings** (online lyrics, font scale 0.8–1.5×, spacing 2–24dp, timing offset, live preview), **Library** (online covers, backfill covers, rescan, minimum duration, excluded folders), **Language** (a home entry that opens the language picker directly) and **About**; each entry shows an icon, a current-value summary and a chevron, all persisted via DataStore |
+| **About & updates** | Dedicated About screen: app icon and version (including versionCode), author and copyright, GPL-3.0 open-source licence, third-party credits, an in-app licence viewer with the full GPL-3.0 text, GitHub repository / changelog / issue links and a privacy note; **check for updates** (manual plus an automatic check at launch, at most once every 24 hours, can be turned off; a newer version is flagged on the About screen and the Settings entry with a link to the release page) |
 
 > **New in 2.14.0**: independent grid styles for home and lists, a complete song menu (play next, queue, add to playlist, details, jump to album/artist, share, ringtone, delete) with a song-details dialog, 18 player themes / 6 cover styles / 8 cover transitions / carousel / snowfall / blur, AMOLED black, Manrope font, custom accent / wallpaper accent / dark desaturation / app-wide artwork colors, 7 home-screen widgets, and 8 languages (简体中文, 繁體中文, English, 日本語, 한국어, Español, Français, Deutsch). “Swipe anywhere on the cover to skip” and full-screen immersive mode are intentionally not included.
 > **2.14.1 / 2.14.2**: hid the sleep/favourite buttons and page dots on the lyrics page; grid styles and song sorting moved from Settings to each page's top-right ⋮ menu, and the playlists page gained a card-list / two-column-grid style switch.
@@ -83,6 +85,7 @@ exist or don't scroll. Three things here are deliberately different:
 > **2.14.4**: reworked progress-bar seeking in the full-screen lyrics view. Tapping (or rapidly tapping) the bottom progress bar now scrolls the whole page with a spring that has a clearly visible bounce: it peaks at its farthest point around 0.8 s with up to ~160 px of overshoot, then returns near the target around 1.3 s and settles, with the row spacing unchanged so lines no longer bunch up or overlap. Normal one-line advances keep the top-to-bottom wave springs. Also corrected the focus-line landing position (it used to stop in the lower middle of the screen; it now sits at 24% of the lyrics viewport). Late-song lines (from about 2:40, where the list has hit its bottom) now keep scrolling up to the focus position through a whole-page visual lift; the 56 dp minimum bottom padding stays, and the lift is cleared while dragging so the old large blank never returns.
 > **2.14.5**: Songs / Albums / Artists / Playlists now use a RetroMusicPlayer-style two-level top-right menu (chevron submenus) with grid size 1–4, grid style, sorting and Settings; Artists adds “show album artists”, Playlists adds New playlist, and For you drops its ⋮ menu for a Settings gear. The playback queue gesture was reworked: it opens at the initial ~8-row height; dragging the list content upward expands it, while dragging down first returns it to that initial height and holds there (one continuous swipe does not dismiss it); after a ~0.2 s pause at the collapsed height, continuing downward dismisses it, and a direct pull-down from the collapsed state also dismisses it. Fixed the cover / lyrics shifting down when switching to the lyrics page (sleep and favourite buttons plus page dots now keep same-size placeholders), and fixed Spanish / Japanese and other bottom-nav labels wrapping onto two lines and misaligning (single-line labels that shrink to fit).
 > **2.14.6**: The top-right “Grid size” menu on Songs / Albums / Artists / Playlists is trimmed to four choices, 1–4 columns (5–8 removed); all four pages share the same set. A previously saved 5–8 is clamped to 4, and the default layout is unchanged (Songs / Playlists 1 column, Albums / Artists 2 columns). For you's “Most played albums” and “Recently played albums” return to the default square-card style (an existing non-default style is reset once on upgrade and can still be changed in Settings → Grid styles). On all 18 player themes, the sleep/favourite buttons and page dots now travel with the cover: they slide out with it when swiping to lyrics and slide back in with it when swiping right from lyrics to the cover. The playback queue gesture is reworked: from the folded height (~8 rows) swipe down to dismiss; swipe up to expand with the finger, and a quick upward flick carries the list into inertial scrolling after expanding; when expanded, swiping down first scrolls the list back to the top, then the same gesture collapses the sheet to the folded height and stops there with a spring bounce (it does not dismiss); swipe down again from the folded height to dismiss. The up/down arrow buttons on each queue row are removed, the left drag handle is wider and starts dragging immediately on press, the song content shifts right, and the dragged song gets a contrasting tinted background.
+> **2.14.7**: Settings is now a two-level menu grouped by type (Appearance / Now playing appearance / Lyrics settings / Library / About; the Language entry stays on the home screen and opens the language picker directly), with an icon, current-value summary and chevron on each entry while every existing setting and dialog is preserved in its category screen. Added a dedicated About screen (app icon and version, author/copyright, GPL-3.0 licence and third-party credits, an in-app GPL-3.0 licence viewer, GitHub repository / changelog / issue links, privacy note) and update checking (manual check plus an automatic check at launch, at most once every 24 hours, with a toggle on the About screen; a newer version is flagged on the Settings entry and About screen and opens the release page, failures show a network hint; if the GitHub API is rate-limited, the check falls back to the Releases redirect page to read the version). All new strings are translated into the 8 supported languages.
 
 ## Under the hood: the two pipelines
 
@@ -161,7 +164,7 @@ cd MelodyRetro
 Ship it to a device (grant the audio permission on first launch):
 
 ```bash
-adb install -r MelodyRetro/dist/Melody-Player-2.14.6-release.apk
+adb install -r MelodyRetro/dist/Melody-Player-2.14.7-release.apk
 ```
 
 > Heads up: the release variant is **signed with the debug keystore** on purpose, so you can just
@@ -169,7 +172,7 @@ adb install -r MelodyRetro/dist/Melody-Player-2.14.6-release.apk
 > Since 2.12 the application ID is `com.melody.player`; it is a separate app from the old
 > `com.melody.retro` build and does not migrate the old app's data.
 
-Tests — 350 cases, including live-endpoint smoke tests that `assumeTrue`-skip when offline:
+Tests — 382 cases, including live-endpoint smoke tests that `assumeTrue`-skip when offline:
 
 ```bash
 ./gradlew.bat testDebugUnitTest
@@ -184,7 +187,7 @@ Tests — 350 cases, including live-endpoint smoke tests that `assumeTrue`-skip 
 │   │   ├── data/       # MediaStore scan, artwork, lyrics, track info, DataStore
 │   │   ├── playback/   # MediaSessionService + PlayerManager
 │   │   └── ui/         # Compose. theme/RetroColors.kt is the artwork color extraction
-│   ├── app/src/test/   # 350 unit tests, incl. live smoke tests
+│   ├── app/src/test/   # 382 unit tests, incl. live smoke tests
 │   ├── tools/          # on-device verification script + sample audio
 │   └── dist/           # prebuilt APKs
 ├── tools/              # toolchain bootstrap + share-package builder
@@ -213,10 +216,11 @@ Tests — 350 cases, including live-endpoint smoke tests that `assumeTrue`-skip 
 | `FOREGROUND_SERVICE(_MEDIA_PLAYBACK)` | Background playback |
 | `WAKE_LOCK` | Keep playing with the screen off |
 | `WRITE_SETTINGS` | Only for “Set as ringtone”; requires allowing “Modify system settings” first |
-| `INTERNET` | Online lyrics and cover art only. Both toggles off = no requests at all |
+| `INTERNET` | Online lyrics, cover art and update checks only (manual, or an automatic check at most once a day on launch, which can be turned off on the About screen). With both network toggles off and no update check triggered, no requests are made |
 
-Online requests carry **title / artist / album / duration** and nothing else — no device ID, no
-account, no listening history. Audio, artwork and playlists never leave the device.
+Online requests carry **title / artist / album / duration** and nothing else; update checks only
+query GitHub's `releases/latest` — no device ID, no account, no listening history. Audio, artwork
+and playlists never leave the device.
 
 ## Known limits
 
@@ -286,6 +290,6 @@ source included. Full text in [`LICENSE`](LICENSE).
 
 <div align="center">
 
-<sub><code>com.melody.player</code> · versionCode 46 · 2.14.6</sub>
+<sub><code>com.melody.player</code> · versionCode 47 · 2.14.7</sub>
 
 </div>

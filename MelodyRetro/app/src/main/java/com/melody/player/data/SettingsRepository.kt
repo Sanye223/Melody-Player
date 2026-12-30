@@ -98,6 +98,16 @@ data class AppSettings(
     // ------------------------------------------------------------ 多语言
     /** 应用语言：auto / zh-CN / zh-TW / en / ja / ko / es / fr / de。 */
     val language: String = SettingsRepository.LANGUAGE_AUTO,
+
+    // ------------------------------------------------------------ 检查更新
+    /** 启动时是否自动检查更新（每天最多一次）；关闭后启动不联网检查，手动检查仍可用。 */
+    val autoCheckUpdates: Boolean = true,
+    /** 上次检查更新的时间戳（毫秒），用于 24 小时节流。 */
+    val lastUpdateCheckAt: Long = 0L,
+    /** 最近一次检查到的最新版本号（不含 v 前缀）；空字符串表示还没有结果。 */
+    val latestKnownVersion: String = "",
+    /** 最近一次检查到的最新版本 Release 页面地址。 */
+    val latestReleaseUrl: String = "",
 )
 
 private val Context.settingsDataStore by preferencesDataStore(name = "melody_settings")
@@ -256,6 +266,10 @@ object SettingsRepository {
         val DESATURATED_COLOR = booleanPreferencesKey("desaturated_color")
         val ADAPTIVE_COLOR_APP = booleanPreferencesKey("adaptive_color_app")
         val LANGUAGE = stringPreferencesKey("language")
+        val AUTO_CHECK_UPDATES = booleanPreferencesKey("auto_check_updates")
+        val LAST_UPDATE_CHECK_AT = longPreferencesKey("last_update_check_at")
+        val LATEST_KNOWN_VERSION = stringPreferencesKey("latest_known_version")
+        val LATEST_RELEASE_URL = stringPreferencesKey("latest_release_url")
         val SCHEMA = intPreferencesKey("settings_schema")
     }
 
@@ -443,6 +457,10 @@ object SettingsRepository {
                 desaturatedColor = prefs[Keys.DESATURATED_COLOR] ?: false,
                 adaptiveColorApp = prefs[Keys.ADAPTIVE_COLOR_APP] ?: false,
                 language = clampLanguage(prefs[Keys.LANGUAGE] ?: LANGUAGE_AUTO),
+                autoCheckUpdates = prefs[Keys.AUTO_CHECK_UPDATES] ?: true,
+                lastUpdateCheckAt = (prefs[Keys.LAST_UPDATE_CHECK_AT] ?: 0L).coerceAtLeast(0L),
+                latestKnownVersion = prefs[Keys.LATEST_KNOWN_VERSION] ?: "",
+                latestReleaseUrl = prefs[Keys.LATEST_RELEASE_URL] ?: "",
             )
         }
 
@@ -611,5 +629,26 @@ object SettingsRepository {
     suspend fun setLanguage(context: Context, tag: String) {
         val normalized = clampLanguage(tag)
         context.settingsDataStore.edit { it[Keys.LANGUAGE] = normalized }
+    }
+
+    suspend fun setAutoCheckUpdates(context: Context, enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.AUTO_CHECK_UPDATES] = enabled }
+    }
+
+    /**
+     * 记录一次更新检查：始终写入检查时间用于 24 小时节流；
+     * [latestVersion] / [releaseUrl] 为空时保留上一次查到的版本信息（例如本次失败）。
+     */
+    suspend fun recordUpdateCheck(
+        context: Context,
+        checkedAtMs: Long,
+        latestVersion: String? = null,
+        releaseUrl: String? = null,
+    ) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.LAST_UPDATE_CHECK_AT] = checkedAtMs.coerceAtLeast(0L)
+            if (latestVersion != null) prefs[Keys.LATEST_KNOWN_VERSION] = latestVersion
+            if (releaseUrl != null) prefs[Keys.LATEST_RELEASE_URL] = releaseUrl
+        }
     }
 }
