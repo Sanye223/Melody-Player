@@ -1,14 +1,18 @@
 package com.melody.player.ui.components
 
-import android.os.SystemClock
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateDecay
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.splineBasedDecay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
@@ -38,8 +42,6 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -65,7 +67,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -97,15 +99,58 @@ private val QueueRowHeight = 68.dp
  */
 private val QueueCollapsedTopInset = 110.dp
 
-/** 向下滑超过这段距离（或松手速度够快）就关闭队列弹层，回到打开队列前的播放页。 */
+/** 越过折叠高度后继续向下拖超过这段距离（或松手速度够快）就关闭队列弹层。 */
 private val QueueDismissDrag = 64.dp
 
+/** 松手时向下速度超过它（px/s）也算滑够了；反方向用于回弹到展开。 */
+internal const val QUEUE_DISMISS_FLING_VELOCITY = 700f
+
+/** 一次向下拖动后的展开进度与退出位移（px）。 */
+internal data class QueuePullResult(
+    val progress: Float,
+    val exitDragPx: Float,
+)
+
 /**
- * 展开状态下往下拖时，先收回到折叠高度（约 8 行）并在这里“卡住”：
- * 手指必须停顿至少这么久，再继续往下滑才会真正退出队列。
- * 连续一口气往下滑不会直接退出，避免误触。
+ * 把一次向下拖动量分配给「收起展开量」与「越过折叠高度后的退出位移」。
+ *
+ * 只有从折叠高度起手的手势（allowExit = true）越过折叠高度后才累加退出位移；
+ * 从展开态起手的手势（allowExit = false）最多收回到折叠高度并停住，
+ * 必须松手后再滑一次才能关闭弹层。
  */
-private const val QueueExitPauseMs = 200L
+internal fun pullQueueDown(
+    progress: Float,
+    exitDragPx: Float,
+    dragPx: Float,
+    collapsedTopInsetPx: Float,
+    exitTargetPx: Float,
+    allowExit: Boolean = true,
+): QueuePullResult {
+    val current = progress.coerceIn(0f, 1f)
+    val currentExit = exitDragPx.coerceAtLeast(0f)
+    if (dragPx <= 0f || collapsedTopInsetPx <= 0f) return QueuePullResult(current, currentExit)
+    val collapsePx = current * collapsedTopInsetPx
+    val used = minOf(dragPx, collapsePx)
+    val nextProgress = (current - used / collapsedTopInsetPx).coerceIn(0f, 1f)
+    val extra = dragPx - used
+    val nextExit = if (allowExit && extra > 0f && nextProgress <= 0.001f) {
+        (currentExit + extra).coerceIn(0f, exitTargetPx.coerceAtLeast(0f))
+    } else {
+        currentExit
+    }
+    return QueuePullResult(nextProgress, nextExit)
+}
+
+/**
+ * 松手时是否关闭队列：只有手指确实越过折叠高度进入退出阶段（exitDragPx > 0），
+ * 且拖出距离超过阈值或向下速度够快时才关闭；纯列表惯性不会进入退出阶段。
+ */
+internal fun shouldDismissQueueOnRelease(
+    exitDragPx: Float,
+    dismissDragPx: Float,
+    downwardVelocityPxPerSec: Float,
+): Boolean = exitDragPx > 0f &&
+    (exitDragPx > dismissDragPx || downwardVelocityPxPerSec > QUEUE_DISMISS_FLING_VELOCITY)
 
 /**
  * 视为「已完全展开」的进度阈值。
@@ -126,15 +171,14 @@ private val QueueRowShape = RoundedCornerShape(14.dp)
  * - 展示真实播放队列：[PlayerUiState.queue] 的顺序就是实际播放顺序（随机播放时是重排后的顺序），
  *   当前曲用主题色底色 + 「正在播放」字样高亮；
  * - 点击某一项跳到该曲并播放；右侧按钮从队列移除；
- * - 左侧手柄**长按后上下拖动**可重排（松手时只发一次 queueMove）；
- *   旁边的上移 / 下移小箭头是辅助操作（长队列、无障碍场景也能移动）；
+ * - 左侧手柄**按住即可上下拖动**重排（无需长按等待，松手时只发一次 queueMove）；
  * - 空队列时给出提示。
  *
  * 弹出方式（不直接用 M3 ModalBottomSheet，因为它要么只到半屏、要么直接铺满并顶到状态栏）：
  * - 打开时停在「折叠高度」，约露出 8 行；
  * - 在弹层上向上滑会实时跟手拉高，最高到状态栏下沿为止（全屏但不盖通知栏）；
- * - 松手按拖动距离与速度决定展开/收回到折叠高度；展开后往下拖先收回到折叠高度并停顿，
- *   停顿后继续下拉才关闭队列（折叠时直接下拉则立即关闭）；队列弹层挂在 AppRoot 最外层，
+ * - 松手按拖动距离与速度决定展开/收回到折叠高度；展开后往下拖只收回到折叠高度并停住，
+ *   松手后再滑一次才滑出关闭（折叠时直接下拉则立即进入退出）；队列弹层挂在 AppRoot 最外层，
  *   下拉不会带动下面的播放页抽屉；
  * - 展开后列表才接管上下滑动（折叠时上滑优先把弹层拉起来）；点遮罩、右上角关闭按钮或返回键都会收起。
  *
@@ -160,20 +204,20 @@ fun PlayQueueSheet(
     var progress by remember { mutableFloatStateOf(0f) }
     var settleJob by remember { mutableStateOf<Job?>(null) }
     var dragStartProgress by remember { mutableFloatStateOf(0f) }
-    var dragTotalY by remember { mutableFloatStateOf(0f) }
     val velocityTracker = remember { VelocityTracker() }
-    // 折叠高度之后继续向下拖的整页位移（px）。展开状态下往下拖时，先收起展开量并停在
-    // 折叠高度（档位）；手指停顿后继续往下滑才累加到 exitDragPx 里，面板跟着手指滑向屏幕底部。
-    // 松手后够远就接着滑出并卸载，不够就弹回折叠高度。
+    // 折叠高度之后继续向下拖的整页位移（px）。只有从折叠高度起手的手势才会累加：
+    // 面板跟着手指滑向屏幕底部，松手后够远/够快就滑出并卸载，不够就弹回折叠高度。
+    // 从展开态起手的手势最多收回到折叠高度并停住，不会在同一次手势里直接退出。
     var exitDragPx by remember { mutableFloatStateOf(0f) }
-    // 当前手势是否已经越过「折叠档位」进入可退出的第二阶段；停顿前为 false，只停在折叠高度。
-    var exitArmed by remember { mutableStateOf(false) }
-    // 上一次拖动/嵌套滚动事件的时间（uptimeMillis），用来判断手指是否在折叠档位停顿过。
-    var lastDragUptime by remember { mutableStateOf(0L) }
-    var lastPullUptime by remember { mutableStateOf(0L) }
     // 列表区下拉时暂时保持 LazyColumn 可滚动，让同一次手势能继续收到嵌套滚动事件；
     // 松手（onPreFling/onPostFling）后复位。
     var pullingDown by remember { mutableStateOf(false) }
+    // 当前列表区手势是否从折叠高度起手（只有它能进入退出阶段）
+    var pullCanExit by remember { mutableStateOf(false) }
+    // 上一次列表区滚动是否来自惯性滚动（SideEffect）：惯性还没结束时再次下滑要当成新手势处理
+    var pullFromFling by remember { mutableStateOf(false) }
+    // 当前整页拖动手势是否从折叠高度起手（只有它能进入退出阶段）
+    var dragCanExit by remember { mutableStateOf(false) }
     // 整页完全滑出需要的位移，在 BoxWithConstraints 里按实际屏幕高度更新
     var exitTargetPx by remember { mutableFloatStateOf(1f) }
     // 打开动画：0 = 还藏在屏幕底部之外，1 = 停在初始折叠高度（约 8 行）。
@@ -181,13 +225,14 @@ fun PlayQueueSheet(
     var introJob by remember { mutableStateOf<Job?>(null) }
     // 下拉关闭只触发一次，避免嵌套滚动回调在退场动画期间重复触发
     var dismissRequested by remember { mutableStateOf(false) }
-    val progressState = rememberUpdatedState(progress)
+    // 收回到折叠高度后停住时的弹性位移（px，正数向下）：快速下滑撞到折叠高度后轻微下沉再弹回
+    var foldedBouncePx by remember { mutableFloatStateOf(0f) }
+    var foldedBounceJob by remember { mutableStateOf<Job?>(null) }
+    // 折叠态上甩展开后，把松手时的向上速度交给列表继续惯性滚动
+    var listFlingJob by remember { mutableStateOf<Job?>(null) }
 
     fun settleTo(target: Float) {
         settleJob?.cancel()
-        exitArmed = false
-        lastDragUptime = 0L
-        lastPullUptime = 0L
         val safeTarget = target.coerceIn(0f, 1f)
         settleJob = scope.launch {
             if (exitDragPx > 0f) {
@@ -223,14 +268,79 @@ fun PlayQueueSheet(
         }
     }
 
+    /**
+     * 收回到折叠高度停住时的弹性：按向下速度给面板一点下沉再弹回。
+     * 先等当前收起弹簧结束，避免两段动画叠在一起。
+     */
+    fun bounceFoldedSheet(downwardVelocityPxPerSec: Float) {
+        if (downwardVelocityPxPerSec < 250f) return
+        foldedBounceJob?.cancel()
+        val settling = settleJob?.takeIf { it.isActive }
+        val initialVelocity = downwardVelocityPxPerSec.coerceIn(0f, 1800f)
+        foldedBounceJob = scope.launch {
+            if (settling != null) {
+                settling.join()
+                if (settling.isCancelled) return@launch
+            }
+            animate(
+                initialValue = 0f,
+                targetValue = 0f,
+                initialVelocity = initialVelocity,
+                animationSpec = spring(
+                    dampingRatio = 0.42f,
+                    stiffness = 260f,
+                    visibilityThreshold = 0.5f,
+                ),
+            ) { value, _ ->
+                foldedBouncePx = value
+            }
+            foldedBouncePx = 0f
+        }
+    }
+
+    /**
+     * 折叠态一甩上滑：先弹开到全屏，再把松手时的向上速度交给列表继续惯性滚动。
+     */
+    fun settleExpandedAndFlingList(upwardVelocityPxPerSec: Float) {
+        settleTo(1f)
+        val settling = settleJob?.takeIf { it.isActive }
+        listFlingJob?.cancel()
+        listFlingJob = scope.launch {
+            if (settling != null) {
+                settling.join()
+                if (settling.isCancelled) return@launch
+            }
+            val decay = splineBasedDecay<Float>(density)
+            var last = 0f
+            AnimationState(
+                initialValue = 0f,
+                initialVelocity = upwardVelocityPxPerSec,
+            ).animateDecay(decay) {
+                val delta = value - last
+                last = value
+                // 惯性速度为负（向上甩）；dispatchRawDelta 正数才是向前滚列表
+                val scrollDelta = -delta
+                if (listState.dispatchRawDelta(scrollDelta) == 0f) cancelAnimation()
+            }
+        }
+    }
+
     /** 平滑退场：整块队列向下滑出屏幕、遮罩淡出，动画结束后再真正卸载。 */
     fun closeWithAnimation() {
-        if (dismissRequested || exitDragPx >= exitTargetPx) return
+        if (dismissRequested) return
         dismissRequested = true
         // 打开动画还没走完就关闭时，先结束入场，避免两个位移方向互相打架
         introJob?.cancel()
         enterFraction = 1f
         settleJob?.cancel()
+        foldedBounceJob?.cancel()
+        foldedBouncePx = 0f
+        listFlingJob?.cancel()
+        // 已经被拖出屏幕之外：不需要再播放退场动画，直接卸载
+        if (exitDragPx >= exitTargetPx) {
+            onDismiss()
+            return
+        }
         scope.launch {
             animate(
                 initialValue = exitDragPx,
@@ -254,77 +364,78 @@ fun PlayQueueSheet(
      * 在到达顶部的边界帧，LazyColumn 会把剩余位移放到 onPostScroll 的 available 里，
      * 之后边界 overscroll 不会再回调 onPreScroll。**只处理 onPreScroll 的话，这一次手势
      * 就只能把列表滚回顶部、队列停在展开状态，用户必须松手再滑一次才会收起**——
-     * 也就是会多停一次。onPostScroll 接住这个剩余位移，才能在同一手势里继续收到折叠档位。
+     * 也就是会多停一次。onPostScroll 接住这个剩余位移，才能在同一手势里继续收起。
      *
-     * 收起规则：先收回到刚打开的折叠高度并停住；在折叠高度停顿 >= QueueExitPauseMs
-     * 之后继续下滑才累计退出位移；折叠状态下直接下拉则立即进入退出阶段。
+     * 收起规则：展开态起手的手势只收回到折叠高度并停住，不进入退出阶段；
+     * 只有从折叠高度起手的手势越过折叠高度后才累加退出位移，松手时由 onPreFling
+     * 按距离/速度决定关闭还是弹回折叠高度。
+     *
+     * 快速下滑时列表可能在松手后的惯性滚动里才到顶（source = SideEffect），
+     * 这条路径同样要把展开量收回到折叠高度并停住，但绝不进入退出阶段。
      */
     fun consumePullDown(availableY: Float, source: NestedScrollSource): Boolean {
-        if (source != NestedScrollSource.UserInput) return false
         if (dismissRequested) return false
-        if (progressState.value < QueueExpandedThreshold && !pullingDown) return false
         if (availableY <= 0f) return false
+        val fromUser = source == NestedScrollSource.UserInput
+        if (fromUser && pullFromFling) {
+            // 上一次惯性滚动还没结束时用户又下滑：按新手势重新判断能否退出，
+            // 否则新的一次下滑会被当成展开态手势吞掉（卡住、要再滑一次才关）。
+            pullFromFling = false
+            pullingDown = false
+        }
+        if (!fromUser) {
+            // 惯性滚动只在展开态把弹层收回到折叠高度；折叠态不再接管惯性
+            if (progress < QueueExpandedThreshold && !pullingDown) return false
+            pullFromFling = true
+        }
         val atTop = listState.firstVisibleItemIndex == 0 &&
             listState.firstVisibleItemScrollOffset == 0
-        if (!atTop) {
-            lastPullUptime = 0L
-            return false
-        }
-        val now = SystemClock.uptimeMillis()
-        if (!pullingDown) {
-            // 新手势从展开状态开始：先清空退出武装，直到在折叠档位停顿过才允许退出
-            exitArmed = false
-            lastPullUptime = 0L
-        }
+        if (!atTop) return false
+        if (fromUser && !pullingDown) pullCanExit = progress <= 0.001f
         pullingDown = true
-        val wasCollapsed = progressState.value <= 0.001f
-        var remaining = availableY
-        val collapsePx = progressState.value * collapsedTopInsetPx
-        val used = minOf(remaining, collapsePx)
-        if (used > 0f) {
-            settleJob?.cancel()
-            progress = (progressState.value - used / collapsedTopInsetPx)
-                .coerceIn(0f, 1f)
-            remaining -= used
+        val beforeProgress = progress
+        val next = pullQueueDown(
+            progress = progress,
+            exitDragPx = exitDragPx,
+            dragPx = availableY,
+            collapsedTopInsetPx = collapsedTopInsetPx,
+            exitTargetPx = exitTargetPx,
+            allowExit = fromUser && pullCanExit,
+        )
+        if (next.progress != progress || next.exitDragPx != exitDragPx) settleJob?.cancel()
+        progress = next.progress
+        exitDragPx = next.exitDragPx
+        if (!fromUser && beforeProgress > 0.001f && next.progress <= 0.001f) {
+            // 惯性滚动把展开量收到折叠高度：在这里给一个弹性缓冲
+            bounceFoldedSheet(1100f)
         }
-        if (remaining > 0f && wasCollapsed &&
-            (exitArmed || (lastPullUptime > 0L && now - lastPullUptime >= QueueExitPauseMs))
-        ) {
-            exitArmed = true
-            exitDragPx = (exitDragPx + remaining).coerceIn(0f, exitTargetPx)
-        }
-        lastPullUptime = now
-        if (exitArmed && exitDragPx > dismissDragPx) closeWithAnimation()
         return true
     }
 
     // 展开后列表拉到顶继续往下拉：在 LazyColumn 吃掉位移之前（onPreScroll）或到顶的边界帧
-    // （onPostScroll）把向下的量接管：先收起展开量、停在折叠档位；停顿后再下拉才累计退出位移。
+    // （onPostScroll）把向下的量接管：先收起展开量，收到折叠高度就停住，不直接退出。
     val pullDownToDismiss = remember(dismissDragPx, listState) {
         object : NestedScrollConnection {
             override fun onPreScroll(
                 available: Offset,
                 source: NestedScrollSource,
             ): Offset {
-                if (source != NestedScrollSource.UserInput) return Offset.Zero
                 if (dismissRequested) return Offset.Zero
                 if (available.y > 0f) {
                     if (!consumePullDown(available.y, source)) return Offset.Zero
                     // 把向下的位移全部消费掉：不让列表越界回弹，也不让它漏给外层
                     return Offset(0f, available.y)
-                } else if (available.y < 0f) {
-                    exitArmed = false
-                    lastPullUptime = 0L
-                    if (pullingDown && (exitDragPx > 0f || progressState.value < QueueExpandedThreshold)) {
+                } else if (available.y < 0f && source == NestedScrollSource.UserInput) {
+                    if (pullingDown && (exitDragPx > 0f || progress < QueueExpandedThreshold)) {
                         // 同一手势里反向上滑：先收回退出位移，再恢复展开量，剩下的交还列表滚动
                         var remaining = -available.y
                         val exitUse = minOf(remaining, exitDragPx)
                         exitDragPx -= exitUse
                         remaining -= exitUse
                         if (remaining > 0f) {
-                            val need = (1f - progressState.value) * collapsedTopInsetPx
+                            val need = (1f - progress) * collapsedTopInsetPx
                             val use = minOf(remaining, need)
-                            progress = (progressState.value + use / collapsedTopInsetPx)
+                            progress = (progress + use / collapsedTopInsetPx)
                                 .coerceIn(0f, 1f)
                             remaining -= use
                         }
@@ -338,20 +449,22 @@ fun PlayQueueSheet(
             override suspend fun onPreFling(available: Velocity): Velocity {
                 if (dismissRequested) return Velocity.Zero
                 val wasPulling = pullingDown
-                val armed = exitArmed
                 val exitNow = exitDragPx
+                val couldExit = pullCanExit
                 pullingDown = false
-                lastPullUptime = 0L
-                exitArmed = false
-                if (wasPulling && armed && exitNow > 0f &&
-                    (exitNow > dismissDragPx || available.y > 700f)
-                ) {
+                pullCanExit = false
+                pullFromFling = false
+                if (wasPulling && shouldDismissQueueOnRelease(exitNow, dismissDragPx, available.y)) {
                     closeWithAnimation()
                     return available
                 }
-                if (wasPulling && (exitNow > 0f || progressState.value < QueueExpandedThreshold)) {
-                    // 没停顿、没拖够就松手：回弹并停在折叠高度，不退出队列
+                if (wasPulling && (exitNow > 0f || progress < QueueExpandedThreshold)) {
+                    // 没拖够就松手：回弹并停在折叠高度，不退出队列
                     settleTo(0f)
+                    if (!couldExit && exitNow <= 0f && progress < QueueExpandedThreshold) {
+                        // 展开态快速下滑收到折叠高度：停住时带一点弹性
+                        bounceFoldedSheet(available.y)
+                    }
                     if (available.y > 0f) return available
                 }
                 return Velocity.Zero
@@ -364,16 +477,22 @@ fun PlayQueueSheet(
             ): Offset {
                 // 列表刚滚到顶部时，原手势还剩下的向下位移会出现在这里（onPreScroll 此时
                 // 看到的是列表尚未到顶的状态，之后边界 overscroll 不再回调 onPreScroll）。
-                // 接住它，继续把队列朝折叠档位收，避免同一次下滑在展开状态停一次。
+                // 接住它，继续把队列朝折叠高度收，避免同一次下滑在展开状态停一次。
                 if (available.y <= 0f) return Offset.Zero
                 return if (consumePullDown(available.y, source)) Offset(0f, available.y)
                 else Offset.Zero
             }
 
             override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-                if (pullingDown) {
-                    pullingDown = false
-                    lastPullUptime = 0L
+                val wasPulling = pullingDown
+                pullingDown = false
+                pullCanExit = false
+                pullFromFling = false
+                if (wasPulling && exitDragPx <= 0f) {
+                    // 惯性滚动把展开量收了一部分就结束：补完到折叠高度，不退出
+                    val needsSettle = progress > 0.001f
+                    settleTo(0f)
+                    if (needsSettle) bounceFoldedSheet(700f)
                 }
                 return Velocity.Zero
             }
@@ -411,6 +530,15 @@ fun PlayQueueSheet(
             .fillMaxSize()
             .zIndex(20f)
             .clipToBounds()
+            // 任何新的触摸都先停掉列表惯性滚动与折叠高度处的弹性动画
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    listFlingJob?.cancel()
+                    foldedBounceJob?.cancel()
+                    foldedBouncePx = 0f
+                }
+            }
             // 拖动手势挂在最外层覆盖层上：刚打开时弹层还在从底部滑入，手指可能落在
             // 尚未被弹层覆盖的遮罩区域；挂在这里才能立刻接管上滑，而不是当成遮罩点击把队列关掉。
             .pointerInput(Unit) {
@@ -419,23 +547,22 @@ fun PlayQueueSheet(
                         introJob?.cancel()
                         enterFraction = 1f
                         settleJob?.cancel()
+                        listFlingJob?.cancel()
+                        foldedBounceJob?.cancel()
+                        foldedBouncePx = 0f
                         dragStartProgress = progress
-                        dragTotalY = 0f
+                        // 只有从折叠高度起手的手势才能进入退出阶段；展开态起手最多收到折叠高度
+                        dragCanExit = progress <= 0.001f
                         velocityTracker.resetTracking()
-                        // 折叠状态直接下拉即可退出；展开状态必须先收回到折叠档位并停顿
-                        exitArmed = progress <= 0.001f
-                        lastDragUptime = 0L
                     },
                     onVerticalDrag = { change, dragAmount ->
                         change.consume()
-                        dragTotalY += dragAmount
                         val now = change.uptimeMillis
                         velocityTracker.addPosition(now, change.position)
                         if (dragAmount < 0f) {
                             // 向上：先收回整页下拖量，再把展开量连续拉满；
                             // 拉满后如果手指还没松开，剩余位移立刻交给队列列表滚动，
                             // 不需要中途松手再重新上滑。
-                            exitArmed = false
                             var remaining = -dragAmount
                             val exitUse = minOf(remaining, exitDragPx)
                             exitDragPx -= exitUse
@@ -451,53 +578,50 @@ fun PlayQueueSheet(
                                 listState.dispatchRawDelta(remaining)
                             }
                         } else {
-                            // 向下：从标题 / 手柄区域往下拖时直接收回展开量，到折叠档位后停住
-                            // 等手指停顿，停顿后继续往下拖才进入退出阶段。列表内部的向下拖动
-                            // 由 LazyColumn 自己消费（滚回顶部），只有到顶后的嵌套滚动才接管收起。
-                            var remaining = dragAmount
-                            if (remaining > 0f) {
-                                val wasCollapsed = progress <= 0.001f
-                                val collapsePx = progress * collapsedTopInsetPx
-                                val used = minOf(remaining, collapsePx)
-                                progress = (progress - used / collapsedTopInsetPx)
-                                    .coerceIn(0f, 1f)
-                                val extra = remaining - used
-                                if (extra > 0f && wasCollapsed &&
-                                    (exitArmed || (lastDragUptime > 0L && now - lastDragUptime >= QueueExitPauseMs))
-                                ) {
-                                    exitArmed = true
-                                    exitDragPx = (exitDragPx + extra)
-                                        .coerceIn(0f, exitTargetPx)
-                                }
+                            // 向下：从标题 / 手柄区域往下拖时先收回展开量，收到折叠高度就停住；
+                            // 折叠态起手的手势才继续累加退出位移。列表内部的向下拖动由 LazyColumn
+                            // 自己消费（滚回顶部），只有到顶后的嵌套滚动才接管收起。
+                            val next = pullQueueDown(
+                                progress = progress,
+                                exitDragPx = exitDragPx,
+                                dragPx = dragAmount,
+                                collapsedTopInsetPx = collapsedTopInsetPx,
+                                exitTargetPx = exitTargetPx,
+                                allowExit = dragCanExit,
+                            )
+                            if (next.progress != progress || next.exitDragPx != exitDragPx) {
+                                settleJob?.cancel()
                             }
+                            progress = next.progress
+                            exitDragPx = next.exitDragPx
                         }
-                        lastDragUptime = now
                     },
                     onDragEnd = {
                         val velocityY = velocityTracker.calculateVelocity().y
-                        val armed = exitArmed
-                        val exitNow = exitDragPx
-                        exitArmed = false
-                        lastDragUptime = 0L
-                        // 只有越过折叠档位（折叠状态开始，或展开后停顿再继续下滑）且拖够远/够快，
-                        // 才关闭队列回到播放页；展开后一口气下滑到折叠高度就松手只停在那里。
-                        if (armed && exitNow > 0f &&
-                            (exitNow > dismissDragPx || (velocityY > 700f && dragTotalY > 0f))
-                        ) {
+                        // 松手时再判定去留：越过折叠高度后拖够远/够快就关闭，
+                        // 否则回弹到折叠高度或展开（settleTo 会优先把退出位移收回折叠高度）。
+                        if (shouldDismissQueueOnRelease(exitDragPx, dismissDragPx, velocityY)) {
                             closeWithAnimation()
                         } else {
                             val target = when {
-                                velocityY < -700f -> 1f
+                                velocityY < -QUEUE_DISMISS_FLING_VELOCITY -> 1f
                                 progress - dragStartProgress > 0.2f -> 1f
                                 progress >= 0.5f -> 1f
                                 else -> 0f
                             }
-                            settleTo(target)
+                            if (target == 1f && velocityY < -QUEUE_DISMISS_FLING_VELOCITY) {
+                                // 一甩上滑：弹开到全屏后把向上速度交给列表继续滚走
+                                settleExpandedAndFlingList(velocityY)
+                            } else {
+                                settleTo(target)
+                                if (target == 0f && dragStartProgress > 0.001f && velocityY > 0f) {
+                                    // 展开态快速下滑收到折叠高度：停住时带一点弹性
+                                    bounceFoldedSheet(velocityY)
+                                }
+                            }
                         }
                     },
                     onDragCancel = {
-                        exitArmed = false
-                        lastDragUptime = 0L
                         settleTo(if (progress >= 0.5f) 1f else 0f)
                     },
                 )
@@ -509,8 +633,10 @@ fun PlayQueueSheet(
         val sheetHeightPx = (fullHeightPx - statusBarTopPx).coerceAtLeast(1f)
         val maxExitPx = (fullHeightPx - statusBarTopPx).coerceAtLeast(1f)
         SideEffect { exitTargetPx = maxExitPx }
-        // 顶边 = 状态栏下沿 + 展开量 + 拖过折叠高度后的整页位移 + 入场时从屏底滑上来的剩余量
-        val baseTopPx = statusBarTopPx + (1f - progress) * collapsedTopInsetPx + exitDragPx
+        // 顶边 = 状态栏下沿 + 展开量 + 拖过折叠高度后的整页位移 + 折叠高度处的弹性位移
+        // + 入场时从屏底滑上来的剩余量
+        val baseTopPx = statusBarTopPx + (1f - progress) * collapsedTopInsetPx +
+            exitDragPx + foldedBouncePx
         val introOffsetPx = (1f - enterFraction.coerceIn(0f, 1f)) *
             (fullHeightPx - baseTopPx).coerceAtLeast(0f)
         val sheetTopPx = baseTopPx + introOffsetPx
@@ -629,7 +755,7 @@ private fun QueueHeader(
                 text = buildString {
                     if (shuffle) append("随机播放 · ")
                     append("共 $queueSize 首")
-                    if (queueSize > 0) append(" · 长按左侧手柄拖动排序")
+                    if (queueSize > 0) append(" · 拖动左侧手柄排序")
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -696,23 +822,32 @@ private fun QueueRow(
     val actionsState = rememberUpdatedState(actions)
     val haptics = LocalHapticFeedback.current
     val isCurrent = item.isCurrent
+    val dragging = dragState.fromIndex == index
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(QueueRowHeight)
             // 被拖的行画在最上层，盖住正在让位的行
-            .zIndex(if (dragState.fromIndex == index) 1f else 0f)
+            .zIndex(if (dragging) 1f else 0f)
             .graphicsLayer {
                 translationY = dragState.translationFor(index, rowHeightPx)
-                val dragging = dragState.fromIndex == index
                 shadowElevation = if (dragging) 12.dp.toPx() else 0f
                 shape = QueueRowShape
                 clip = dragging
             }
+            // 被拖的行要有不透明底色（否则投影会透过整行显示成一块灰色），
+            // 并且叠一层主题色，和正常行形成明显对比
             .background(
-                if (isCurrent) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                else Color.Transparent,
+                when {
+                    dragging -> lerp(
+                        MaterialTheme.colorScheme.surfaceContainerHigh,
+                        MaterialTheme.colorScheme.primary,
+                        0.24f,
+                    )
+                    isCurrent -> MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                    else -> Color.Transparent
+                },
             ),
     ) {
         Row(
@@ -721,16 +856,16 @@ private fun QueueRow(
                 .padding(start = 4.dp, end = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // 长按拖动手柄：拖动期间不改列表顺序，只做跟手/让位的视觉位移，
-            // 松手时才真正 queueMove —— 手势节点不会因为重排被换位而中断。
+            // 拖动手柄：按住即可拖动（不需要长按等待）。拖动期间不改列表顺序，只做跟手/
+            // 让位的视觉位移，松手时才真正 queueMove —— 手势节点不会因为重排被换位而中断。
             Box(
                 modifier = Modifier
                     .fillMaxHeight()
-                    .width(32.dp)
+                    .width(44.dp)
                     .pointerInput(dragState, index, rowHeightPx) {
-                        detectDragGesturesAfterLongPress(
+                        detectDragGestures(
                             onDragStart = {
-                                // 长按触发时给一下震动反馈，让用户知道已经进入拖动状态
+                                // 开始拖动时给一下震动反馈，让用户知道已经进入拖动状态
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                 dragState.start(index, rowHeightPx)
                             },
@@ -750,10 +885,10 @@ private fun QueueRow(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.DragHandle,
-                    contentDescription = "长按拖动排序",
+                    contentDescription = "拖动排序",
                     tint = if (isCurrent) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(24.dp),
                 )
             }
 
@@ -821,22 +956,6 @@ private fun QueueRow(
                 }
             }
 
-            // 上移 / 下移：拖动之外的辅助操作（长队列、无障碍场景也能重排）
-            Column(modifier = Modifier.width(28.dp)) {
-                MiniIconButton(
-                    icon = Icons.Rounded.KeyboardArrowUp,
-                    contentDescription = "上移",
-                    enabled = index > 0,
-                    onClick = { actions.queueMove(index, index - 1) },
-                )
-                MiniIconButton(
-                    icon = Icons.Rounded.KeyboardArrowDown,
-                    contentDescription = "下移",
-                    enabled = index < lastIndex,
-                    onClick = { actions.queueMove(index, index + 1) },
-                )
-            }
-
             // 删除：从队列移除该项
             IconButton(
                 onClick = { actions.queueRemove(index) },
@@ -850,31 +969,6 @@ private fun QueueRow(
                 )
             }
         }
-    }
-}
-
-/** 队列里的小号图标按钮（上移 / 下移），尺寸压小以便在 68dp 行内上下叠放。 */
-@Composable
-private fun MiniIconButton(
-    icon: ImageVector,
-    contentDescription: String,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .size(width = 28.dp, height = 26.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant
-            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f),
-            modifier = Modifier.size(20.dp),
-        )
     }
 }
 
