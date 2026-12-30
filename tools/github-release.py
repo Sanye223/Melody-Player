@@ -13,11 +13,19 @@ import subprocess
 import urllib.request
 
 REPO = "Sanye223/Melody-Player"
-TAG = "v2.15.0"
-NAME = "Melody Player 2.15.0"
-APK = "MelodyRetro/dist/Melody-Player-2.15.0-release.apk"
+TAG = "v2.15.1"
+NAME = "Melody Player 2.15.1"
+APK = "MelodyRetro/dist/Melody-Player-2.15.1-release.apk"
 
 BODY = """本地优先的 Android 音乐播放器，视觉语言参考 [RetroMusicPlayer](https://github.com/RetroMusicPlayer/RetroMusicPlayer)，以 **GPL-3.0** 开源。
+
+## 2.15.1 更新
+
+### 2.15.1：通知栏随机 / 收藏按钮与更新日志弹窗
+
+- **通知栏随机 + 收藏按钮**：通知栏媒体控件新增「随机播放」与「收藏当前歌曲」两个自定义按钮，图标状态与 App 内播放页、队列面板实时同步；随机播放仍走真实重排队列逻辑，收藏同步到「我的最爱」；通知栏小图标换成应用自己的音符（Android 13+ 展开媒体卡片可见两个自定义按钮，折叠态与厂商系统由系统决定）
+- **更新日志底部弹窗**：关于页「更新日志」不再跳转 GitHub，改为应用内底部弹窗；默认半展开，可上滑查看完整历史，带关闭按钮；内容直接内置 2.15.1～2.14.0 更新记录，支持中文与英文
+- **测试**：409 项通过（34 个测试类，含真实联网冒烟）
 
 ## 2.15.0 更新
 
@@ -34,7 +42,7 @@ BODY = """本地优先的 Android 音乐播放器，视觉语言参考 [RetroMus
 
 ## 安装
 
-1. 下载下面的 `Melody-Player-2.15.0-release.apk`
+1. 下载下面的 `Melody-Player-2.15.1-release.apk`
 2. 直接安装（**debug keystore 签名**，方便体验，不用于上架）
 3. 首次启动授予「音乐和音频」权限（Android 13+ 是 `READ_MEDIA_AUDIO`）
 4. 如果已装 2.12.x / 2.13.x 的 Melody Player（`com.melody.player`），可直接覆盖安装，数据保留

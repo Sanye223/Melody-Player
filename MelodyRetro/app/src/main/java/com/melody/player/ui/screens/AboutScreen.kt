@@ -58,6 +58,7 @@ import com.melody.player.data.AppSettings
 import com.melody.player.data.SettingsRepository
 import com.melody.player.data.UpdateChecker
 import com.melody.player.ui.NoInsets
+import com.melody.player.ui.components.ChangelogBottomSheet
 import com.melody.player.ui.i18n.Text
 import kotlinx.coroutines.launch
 
@@ -80,6 +81,7 @@ fun AboutScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var checkState by remember { mutableStateOf(UpdateCheckUiState.IDLE) }
+    var showChangelog by remember { mutableStateOf(false) }
 
     val hasNewVersion = UpdateChecker.isNewerVersion(
         BuildConfig.VERSION_NAME,
@@ -326,7 +328,7 @@ fun AboutScreen(
                 AboutActionRow(
                     icon = Icons.Rounded.History,
                     title = "更新日志",
-                    onClick = { openUrl(RELEASES_URL) },
+                    onClick = { showChangelog = true },
                 )
                 HorizontalDivider(
                     modifier = Modifier.padding(horizontal = 16.dp),
@@ -384,6 +386,10 @@ fun AboutScreen(
 
             Spacer(Modifier.height(16.dp))
         }
+    }
+
+    if (showChangelog) {
+        ChangelogBottomSheet(onDismiss = { showChangelog = false })
     }
 }
 

@@ -13,9 +13,9 @@ online lyric and cover-art lookups and the update checks you trigger or leave en
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202024.10-4285F4?logo=jetpackcompose&logoColor=white)
 ![Media3](https://img.shields.io/badge/Media3-1.4.1-FF6F00)
-![Version](https://img.shields.io/badge/version-2.15.0-1f6feb)
+![Version](https://img.shields.io/badge/version-2.15.1-1f6feb)
 [![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
-![Tests](https://img.shields.io/badge/tests-401-2ea043)
+![Tests](https://img.shields.io/badge/tests-409-2ea043)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 
 [简体中文](README.md) | **English** | [日本語](README.ja.md)
@@ -32,7 +32,7 @@ online lyric and cover-art lookups and the update checks you trigger or leave en
 | **Why** | Half your library has no lyrics, no cover art, no tags. This one goes and gets them. |
 | **How** | `MediaStore` + Media3/ExoPlayer, Compose UI, zero backend, no account |
 | **Stack** | Kotlin 2.0.21 · `compileSdk 35` · `minSdk 24` |
-| **State** | 401 unit tests, including live endpoint smoke tests that skip when offline |
+| **State** | 409 unit tests, including live endpoint smoke tests that skip when offline |
 
 No telemetry. Two network switches plus an optional update check (on by default, at most once a day
 on launch, can be turned off); with both switches off and no update check triggered, zero requests.
@@ -74,6 +74,7 @@ exist or don't scroll. Three things here are deliberately different:
 | **Queue** | The rightmost button in the player's bottom control row opens the queue (replacing the old shuffle button); the shuffle toggle now lives in the queue sheet header. See the real playback order, tap to jump, reorder by dragging the left handle, remove items; **dragging to the top or bottom edge auto-scrolls the list with a floating dragged row, and dragging from the folded state expands it to full screen as it scrolls**; song-row menu with “Play next” / “Add to queue”; shuffle reorders the real queue without repeats in a round |
 | **Playlists** | Create / rename / delete playlists, add or remove tracks, move tracks up / down, play a playlist in order; the top-right menu offers grid size 1–4, sorting, New playlist and Settings |
 | **Background** | `MediaSessionService` + ExoPlayer: notification and lock-screen controls, audio focus, pause on headphone unplug, keeps playing screen-off |
+| **Notification** | System media controls show cover art, title / artist, seek bar, previous / play-pause / next plus custom **Shuffle** and **Favorite** buttons whose icon state syncs live with the app; the small icon is the app's own music note (on Android 13+ the two custom buttons appear in the expanded media card; compact / OEM layouts are decided by the system) |
 | **Sleep timer** | Pause after 15 / 30 / 60 minutes, or when the current track ends; available from Settings and the player; the player's sleep button is outlined when off and filled when on, matching neighbouring buttons |
 | **Lyrics** | Manual `.lrc` import (offered only while a track has no lyrics) → sidecar `.lrc` → tags embedded in the file → QQ Music → LRCLIB. Existing lyrics hide the local-import icon; manually imported lyrics can still be removed. Per-row wave scroll, tap-to-seek, disk cache, ±5s timing offset |
 | **Cover art** | Embedded art first; otherwise queried by title / album / artist, scored, validated, cached |
@@ -81,7 +82,7 @@ exist or don't scroll. Three things here are deliberately different:
 | **Looks** | Artwork-driven palette, light / dark / system, `NavigationBar` on phones and `NavigationRail` on tablets |
 | **Settings** | Two-level menu grouped by type: **Appearance** (theme mode, dynamic colour, AMOLED, Manrope, wallpaper accent, desaturation, artwork colours, custom accent, home grid styles, app icon), **Now playing appearance** (player theme, cover style / transition, carousel, snowfall, blur, track info, sleep timer), **Play** (playback speed & pitch, equalizer), **Lyrics settings** (online lyrics, font scale 0.8–1.5×, spacing 2–24dp, timing offset, live preview), **Library** (online covers, backfill covers, rescan, minimum duration, excluded folders), **Backup & restore** (export / restore a JSON backup), **Language** (a home entry that opens the language picker directly) and **About**; each entry shows an icon, a current-value summary and a chevron, all persisted via DataStore |
 | **Backup & restore** | Export settings, playlists, favourites, play history and manually imported lyrics to a JSON file (music files and cover cache excluded); after choosing a backup file you can **merge** (playlists, favourites and play history combined and deduplicated) or **overwrite** (replace all current data), with theme, language and library refreshing afterwards; read and written locally through the system file picker, never uploaded |
-| **About & updates** | Dedicated About screen: app icon and version (including versionCode), author and copyright, GPL-3.0 open-source licence, third-party credits, an in-app licence viewer with the full GPL-3.0 text, GitHub repository / changelog / issue links and a privacy note; **check for updates** (manual plus an automatic check at launch, at most once every 24 hours, can be turned off; a newer version is flagged on the About screen and the Settings entry with a link to the release page) |
+| **About & updates** | Dedicated About screen: app icon and version (including versionCode), author and copyright, GPL-3.0 open-source licence, third-party credits, an in-app licence viewer with the full GPL-3.0 text, GitHub repository / issue links and a privacy note; **Changelog** opens an in-app bottom sheet (starts partially expanded, drag up for the full history, Chinese / English, no GitHub redirect); **check for updates** (manual plus an automatic check at launch, at most once every 24 hours, can be turned off; a newer version is flagged on the About screen and the Settings entry with a link to the release page) |
 
 > **New in 2.14.0**: independent grid styles for home and lists, a complete song menu (play next, queue, add to playlist, details, jump to album/artist, share, ringtone, delete) with a song-details dialog, 18 player themes / 6 cover styles / 8 cover transitions / carousel / snowfall / blur, AMOLED black, Manrope font, custom accent / wallpaper accent / dark desaturation / app-wide artwork colors, 7 home-screen widgets, and 8 languages (简体中文, 繁體中文, English, 日本語, 한국어, Español, Français, Deutsch). “Swipe anywhere on the cover to skip” and full-screen immersive mode are intentionally not included.
 > **2.14.1 / 2.14.2**: hid the sleep/favourite buttons and page dots on the lyrics page; grid styles and song sorting moved from Settings to each page's top-right ⋮ menu, and the playlists page gained a card-list / two-column-grid style switch.
@@ -91,6 +92,7 @@ exist or don't scroll. Three things here are deliberately different:
 > **2.14.6**: The top-right “Grid size” menu on Songs / Albums / Artists / Playlists is trimmed to four choices, 1–4 columns (5–8 removed); all four pages share the same set. A previously saved 5–8 is clamped to 4, and the default layout is unchanged (Songs / Playlists 1 column, Albums / Artists 2 columns). For you's “Most played albums” and “Recently played albums” return to the default square-card style (an existing non-default style is reset once on upgrade and can still be changed in Settings → Grid styles). On all 18 player themes, the sleep/favourite buttons and page dots now travel with the cover: they slide out with it when swiping to lyrics and slide back in with it when swiping right from lyrics to the cover. The playback queue gesture is reworked: from the folded height (~8 rows) swipe down to dismiss; swipe up to expand with the finger, and a quick upward flick carries the list into inertial scrolling after expanding; when expanded, swiping down first scrolls the list back to the top, then the same gesture collapses the sheet to the folded height and stops there with a spring bounce (it does not dismiss); swipe down again from the folded height to dismiss. The up/down arrow buttons on each queue row are removed, the left drag handle is wider and starts dragging immediately on press, the song content shifts right, and the dragged song gets a contrasting tinted background.
 > **2.14.7**: Settings is now a two-level menu grouped by type (Appearance / Now playing appearance / Lyrics settings / Library / About; the Language entry stays on the home screen and opens the language picker directly), with an icon, current-value summary and chevron on each entry while every existing setting and dialog is preserved in its category screen. Added a dedicated About screen (app icon and version, author/copyright, GPL-3.0 licence and third-party credits, an in-app GPL-3.0 licence viewer, GitHub repository / changelog / issue links, privacy note) and update checking (manual check plus an automatic check at launch, at most once every 24 hours, with a toggle on the About screen; a newer version is flagged on the Settings entry and About screen and opens the release page, failures show a network hint; if the GitHub API is rate-limited, the check falls back to the Releases redirect page to read the version). All new strings are translated into the 8 supported languages.
 > **2.15.0**: Queue drag-reordering now auto-scrolls when dragged to the top or bottom edge, keeps the dragged row under the finger as a floating overlay, and expands the folded sheet to full screen while auto-scrolling. Added four MD3-style app icons (Light blue / Purple / Dark / Mono) with a preview picker in Settings → Appearance → App icon; switching reopens the app on the new icon without crashing or dropping to the home screen. The player's sleep button is now outlined when off and filled when on, matching neighbouring buttons. Added playback speed (0.5–2.0×) and pitch (-6 to +6 semitones) via a Speed button on the player and Settings → Play. Added a 5-band equalizer with Flat / Pop / Rock / Jazz / Classical / Vocal / Custom presets. Added backup & restore (JSON export / import with merge and overwrite restore). All new strings are translated into the 8 supported languages.
+> **2.15.1**: Added Shuffle and Favorite buttons to the media notification with icon state synced live with the app, and replaced the notification small icon with the app's own music note. The About screen's Changelog now opens an in-app bottom sheet (starts partially expanded, drag up for the full history, Chinese / English) instead of redirecting to GitHub.
 
 ## Under the hood: the two pipelines
 
@@ -169,7 +171,7 @@ cd MelodyRetro
 Ship it to a device (grant the audio permission on first launch):
 
 ```bash
-adb install -r MelodyRetro/dist/Melody-Player-2.15.0-release.apk
+adb install -r MelodyRetro/dist/Melody-Player-2.15.1-release.apk
 ```
 
 > Heads up: the release variant is **signed with the debug keystore** on purpose, so you can just
@@ -177,7 +179,7 @@ adb install -r MelodyRetro/dist/Melody-Player-2.15.0-release.apk
 > Since 2.12 the application ID is `com.melody.player`; it is a separate app from the old
 > `com.melody.retro` build and does not migrate the old app's data.
 
-Tests — 401 cases, including live-endpoint smoke tests that `assumeTrue`-skip when offline:
+Tests — 409 cases, including live-endpoint smoke tests that `assumeTrue`-skip when offline:
 
 ```bash
 ./gradlew.bat testDebugUnitTest
@@ -192,7 +194,7 @@ Tests — 401 cases, including live-endpoint smoke tests that `assumeTrue`-skip 
 │   │   ├── data/       # MediaStore scan, artwork, lyrics, track info, DataStore
 │   │   ├── playback/   # MediaSessionService + PlayerManager
 │   │   └── ui/         # Compose. theme/RetroColors.kt is the artwork color extraction
-│   ├── app/src/test/   # 401 unit tests, incl. live smoke tests
+│   ├── app/src/test/   # 409 unit tests, incl. live smoke tests
 │   ├── tools/          # on-device verification script + sample audio
 │   └── dist/           # prebuilt APKs
 ├── tools/              # toolchain bootstrap + share-package builder
@@ -296,6 +298,6 @@ source included. Full text in [`LICENSE`](LICENSE).
 
 <div align="center">
 
-<sub><code>com.melody.player</code> · versionCode 48 · 2.15.0</sub>
+<sub><code>com.melody.player</code> · versionCode 49 · 2.15.1</sub>
 
 </div>
