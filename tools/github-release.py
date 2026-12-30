@@ -13,23 +13,23 @@ import subprocess
 import urllib.request
 
 REPO = "Sanye223/Melody-Player"
-TAG = "v2.15.2"
-NAME = "Melody Player 2.15.2"
-APK = "MelodyRetro/dist/Melody-Player-2.15.2-release.apk"
+TAG = "v2.15.3"
+NAME = "Melody Player 2.15.3"
+APK = "MelodyRetro/dist/Melody-Player-2.15.3-release.apk"
 
 BODY = """本地优先的 Android 音乐播放器，视觉语言参考 [RetroMusicPlayer](https://github.com/RetroMusicPlayer/RetroMusicPlayer)，以 **GPL-3.0** 开源。
 
-## 2.15.2 更新
+## 2.15.3 更新
 
-### 2.15.2：首次打开自动弹出更新日志、弹窗高度调整
+### 2.15.3：更新日志弹窗按播放队列方式重做
 
-- **首次打开自动弹更新日志**：更新或首次安装后第一次打开自动弹出更新日志弹窗，并记录已读版本号；同一版本后续启动不再重复弹（debug 构建不弹）
-- **更新日志弹窗高度调整**：关于页「更新日志」与启动自动弹窗共用同一个底部弹窗，默认约 60% 屏高，顶部继续上滑可展开到全屏（不覆盖状态栏），标题固定、内容在弹窗内滚动，支持中文与英文
+- **自定义底部弹层**：不再使用会顶到状态栏的系统弹窗，改为参考播放队列的自定义覆盖层；弹层顶部始终停在状态栏下沿，不覆盖通知栏 / 状态栏
+- **上滑 / 下滑手势**：默认约 60% 屏高；上滑实时跟手展开到全屏（状态栏下沿），松手按距离与速度展开 / 回弹；全屏下滑先收回到约 60% 并停住，再下滑一次才关闭；折叠态直接下拉退出；标题固定、内容区滚动，点遮罩 / 关闭按钮 / 返回键均可收起
 - **测试**：411 项通过（34 个测试类，含真实联网冒烟）
 
 ## 安装
 
-1. 下载下面的 `Melody-Player-2.15.2-release.apk`
+1. 下载下面的 `Melody-Player-2.15.3-release.apk`
 2. 直接安装（**debug keystore 签名**，方便体验，不用于上架）
 3. 首次启动授予「音乐和音频」权限（Android 13+ 是 `READ_MEDIA_AUDIO`）
 4. 如果已装 2.12.x / 2.13.x 的 Melody Player（`com.melody.player`），可直接覆盖安装，数据保留

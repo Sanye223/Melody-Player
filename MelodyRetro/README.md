@@ -4,7 +4,7 @@
 **视觉层完全按 [RetroMusicPlayer](https://github.com/RetroMusicPlayer/RetroMusicPlayer) 的设计语言重做**：
 配色由当前歌曲封面决定、整屏竖向渐变、通栏迷你播放器、紧凑网格。
 
-- 包名 `com.melody.player`，应用名「Melody Player」，版本 **2.15.2**，目录 `MelodyRetro/`
+- 包名 `com.melody.player`，应用名「Melody Player」，版本 **2.15.3**，目录 `MelodyRetro/`
 - 最低支持 **Android 7.0（API 24）**，目标 **Android 15（API 35）**
 - 这是项目当前**唯一**的版本。早期基于 Material Design 3 动态取色的「旋律」曾使用
   `com.melody.player`，1.6.2 版已移除；2.12 起 **Melody Player** 重新使用这个 applicationId。
@@ -113,7 +113,7 @@ Kotlin + Jetpack Compose 重新实现（原项目是 `compileSdk 36` + KSP/Realm
 | 桌面小组件 | **7 款**：全图封面 / 卡片 / 圆形封面 / 经典 / MD3 卡片 / 小尺寸 / 极简文字；支持播放 / 上一曲 / 下一曲与快照持久化 |
 | 后台播放 | `MediaSessionService` + ExoPlayer，通知栏 / 锁屏媒体控制、音频焦点、拔耳机自动暂停 |
 | 通知栏 | 系统媒体控件显示封面、歌名 / 歌手、进度条、上一曲 / 播放暂停 / 下一曲，以及**随机播放**与**收藏当前歌曲**两个自定义按钮，图标状态与 App 内实时同步；通知栏小图标为应用自己的音符（Android 13+ 展开媒体卡片可见自定义按钮，折叠态 / 厂商系统由系统决定） |
-| 更新日志 | 关于页点击「更新日志」打开应用内底部弹窗（默认约 60% 屏高，顶部继续上滑可展开到全屏且不覆盖状态栏，标题固定、内容可滚动、带关闭按钮），内容内置 2.15.2～2.14.0，支持中文 / 英文，不跳转 GitHub；更新或首次安装后第一次打开自动弹出更新日志，记录已读版本后不再重复弹 |
+| 更新日志 | 关于页点击「更新日志」打开应用内底部弹层（参考播放队列的手势：默认约 60% 屏高，上滑跟手展开到状态栏下沿且不覆盖状态栏，全屏下滑先收回约 60% 再下滑关闭，标题固定、内容可滚动、带关闭按钮），内容内置 2.15.3～2.14.0，支持中文 / 英文，不跳转 GitHub；更新或首次安装后第一次打开自动弹出更新日志，记录已读版本后不再重复弹 |
 | 睡眠定时 | 设置页或播放页选择 15 / 30 / 60 分钟后暂停，或播完当前歌曲自动暂停；播放页按钮未开启为空心、开启为实心，颜色与相邻按钮一致 |
 
 ## 2. 技术栈
@@ -575,7 +575,7 @@ FLAC、部分 WAV 的容器头里没有 `KEY_BIT_RATE`（无损是恒定质量 V
 | 应用图标切换 | 4 个 launcher `activity-alias`（`IconBlue` / `IconPurple` / `IconDark` / `IconMono`），`MainActivity` 为 `exported=false`、`launchMode="standard"`。切换时先启用目标 alias，用 `NEW_TASK｜MULTIPLE_TASK` 新建以目标 alias 为根意图的任务，250ms 后再禁用旧 alias；`pendingTarget` 防止新任务启动时重复触发。**不要改回 `singleTop`**：它会忽略 `MULTIPLE_TASK` 并复用到旧任务，旧 alias 被禁用后任务被系统移除，看起来像闪退回桌面 |
 | 备份与恢复 | `BackupRepository` 输出 JSON（`format=melody-backup`、`version=1`），包含全部 `AppSettings`、歌单、收藏、播放统计与手动歌词；`BackupSettingsScreen` 用系统文件选择器导出 / 读取，恢复确认弹窗展示数量并提供合并恢复（去重）或覆盖恢复；恢复后刷新主题、语言与媒体库；不包含音乐文件与封面缓存，也不上传 |
 | 通知栏按钮 | `PlaybackService` 通过 `MediaSession.setCustomLayout` 下发随机与收藏两个 `CommandButton`；`onCustomCommand` 收到 `TOGGLE_SHUFFLE` 时调用 `PlayerManager.toggleShuffle()`（真实重排队列，不直接改 ExoPlayer shuffle），收到 `TOGGLE_FAVORITE` 时调用 `FavoriteRepository.toggle`；`observeNotificationControls` 监听播放器状态、收藏集合与语言设置，刷新图标（`ICON_SHUFFLE_OFF/ON`、`ICON_HEART_UNFILLED/FILLED`）与文案；`DefaultMediaNotificationProvider.setSmallIcon(R.drawable.ic_notification)` 替换小图标；纯状态逻辑在 `NotificationControls.kt`。Android 13+ 媒体控件最多 5 个动作位，播放/暂停、上一曲、下一曲占 3 个，两个自定义按钮在展开卡片显示；队列不放进通知栏 |
-| 更新日志弹窗 | `ui/components/ChangelogSheet.kt` 使用 `ModalBottomSheet`（`skipPartiallyExpanded = true`，默认高度 `screenHeightDp * 0.56f`，约 60% 屏高）；`NestedScrollConnection` 在顶部继续上滑时展开到全屏（高度 = 屏高 - 状态栏高度，不覆盖状态栏），全屏态下滑可收起；标题与关闭按钮固定在顶部，条目区域 `verticalScroll`；`changelogEntries` 直接内置 2.15.2～2.14.0 更新内容与中英文条目，按 `AppLanguage.currentTag` 的 `zh*` 选中文、其它语言显示英文；`AboutScreen` 的「更新日志」通过 `onOpenChangelog` 打开同一个 `ChangelogBottomSheet`，不再 `openUrl(RELEASES_URL)`；`AppRoot` 在设置与权限就绪后读取 `SettingsRepository.lastSeenVersionCode()`，用 `shouldShowChangelogOnLaunch(BuildConfig.VERSION_CODE, lastSeen)` 判断（当前版本号大于上次已读，首次安装 0 也触发，debug 构建不弹），先写入当前版本号再弹出，同版本后续启动不再弹 |
+| 更新日志弹层 | `ui/components/ChangelogSheet.kt` 不再使用 M3 `ModalBottomSheet`，改为参考 `PlayQueueSheet` 的自定义覆盖层：`BoxWithConstraints` 铺满全屏，弹层本体高度 = 全屏高度 - 状态栏高度，通过 `sheetTopPx` 位移露出不同高度；默认 `CHANGELOG_COLLAPSED_HEIGHT_FRACTION = 0.60f`（约 60% 屏高）；根节点 `detectVerticalDragGestures` 上滑跟手展开、下滑收起，复用 `QueueSheet.kt` 的 `pullQueueDown` / `shouldDismissQueueOnRelease` / `QUEUE_DISMISS_FLING_VELOCITY`，全屏下滑只收回到 60% 并停住、再下滑关闭，折叠态直接下拉退出；`NestedScrollConnection` 在内容区到顶后接管下拉，展开后内容区 `verticalScroll` 才启用；标题与关闭按钮固定在顶部；`changelogEntries` 直接内置 2.15.3～2.14.0 更新内容与中英文条目，按 `AppLanguage.currentTag` 的 `zh*` 选中文、其它语言显示英文；`AboutScreen` 的「更新日志」通过 `onOpenChangelog` 打开同一个 `ChangelogBottomSheet`，不再 `openUrl(RELEASES_URL)`；`AppRoot` 在设置与权限就绪后读取 `SettingsRepository.lastSeenVersionCode()`，用 `shouldShowChangelogOnLaunch(BuildConfig.VERSION_CODE, lastSeen)` 判断（当前版本号大于上次已读，首次安装 0 也触发，debug 构建不弹），先写入当前版本号再弹出，同版本后续启动不再弹 |
 
 ## 7. 工程结构
 
