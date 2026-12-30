@@ -13,7 +13,7 @@
 | `fr` | Français | `assets/i18n/fr.json` |
 | `de` | Deutsch | `assets/i18n/de.json` |
 
-> 当前（2026-12-31）各语言均为 **525 个键**，`zh-CN.json` 为 `{}`（`extracted.json` 仍为旧基准快照 404 条）。
+> 当前（2026-12-31）各语言均为 **535 个键**（2.15.8 新增 10 条：For you 首页 8 条 + 收听统计柱状图按住提示 2 条），`zh-CN.json` 为 `{}`（`extracted.json` 仍为旧基准快照 404 条）。
 > 实际条数以 `python tools/i18n/verify.py` 输出为准；源码新增文案后必须补齐（见下文“刷新流程”）。
 
 ---
@@ -131,7 +131,7 @@ object AppLanguage {
 * 扁平 JSON 对象：`{"源中文字符串": "译文"}`，UTF-8 **无 BOM**、LF、2 空格缩进、`ensure_ascii=false`。
 * **键 = 运行时字符串值**（源码转义已解码：`"…\n…"` 的键包含真实换行字符；引号等按实际字符）。
 * 键由 `extract.py` 从 `app/src/main/java/**/*.kt` 的字符串字面量自动抽取（只收含汉字 `\u4e00-\u9fff` 的字面量；
-注释、字符字面量、普通标识符不算）。翻译文件当前 **525** 条（`extracted.json` 为旧基准快照 404 条）。
+注释、字符字面量、普通标识符不算）。翻译文件当前 **535** 条（2.15.8 新增 10 条：For you 首页与收听统计提示文案；`extracted.json` 为旧基准快照 404 条）。
 * 专有名词：`QQ音乐` → `QQ Music` / `QQミュージック` / `QQ뮤직` / `QQ音樂`；`LRCLIB`、`Melody Player`、`Manrope`、`Android` 保留。
 * 中文变形/标点按目标语言习惯本地化；**换行数量必须一致**（校验脚本强制）。
 * 语言名本身也随界面语言本地化（如 English 界面里“简体中文”显示为 `Simplified Chinese`）。
@@ -278,7 +278,7 @@ python tools/i18n/verify.py --todo
   `--strict`：严格模式（当前会因 ja 6 条、zh-TW 57 条同形译文而失败，属预期，不建议在 CI 用 `--strict`）。
 * 资源校验：`values-en/ja/ko/zh-rTW` 必须包含 `values/` 下每个 `*.xml` 里的全部 `string name`（当前 `strings.xml` 21 + `widget_strings.xml` 24），
   且 `%s/%d` 等 printf 占位符一致。`values-es/fr/de` 不要求。
-* 当前结果（525 键）：JSON 均有效；`verify.py` 的 2 条预期警告（ja / zh-TW 同形译文）保持不变。
+* 当前结果（535 键）：JSON 均有效；`verify.py` 的 2 条预期警告（ja / zh-TW 同形译文）保持不变。
 * `tools/i18n/__pycache__/` 是 Python 运行时生成，已加 `.gitignore`，不要提交。
 
 ---

@@ -110,6 +110,8 @@ object BackupRepository {
         put("excludedDirs", JSONArray(s.excludedDirs.sorted()))
         put("homeArtistGridStyle", s.homeArtistGridStyle)
         put("homeAlbumGridStyle", s.homeAlbumGridStyle)
+        put("showHomeBanner", s.showHomeBanner)
+        put("showHomeSuggestions", s.showHomeSuggestions)
         put("artistGridStyle", s.artistGridStyle)
         put("albumGridStyle", s.albumGridStyle)
         put("playlistStyle", s.playlistStyle)
@@ -254,6 +256,8 @@ object BackupRepository {
             homeAlbumGridStyle = SettingsRepository.clampHomeGridStyle(
                 obj.optInt("homeAlbumGridStyle", defaults.homeAlbumGridStyle)
             ),
+            showHomeBanner = obj.optBoolean("showHomeBanner", defaults.showHomeBanner),
+            showHomeSuggestions = obj.optBoolean("showHomeSuggestions", defaults.showHomeSuggestions),
             artistGridStyle = SettingsRepository.clampListGridStyle(
                 obj.optInt("artistGridStyle", defaults.artistGridStyle)
             ),

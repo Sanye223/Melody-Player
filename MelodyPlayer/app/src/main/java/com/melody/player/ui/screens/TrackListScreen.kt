@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.melody.player.data.HomeFeed
 import com.melody.player.data.PlayStat
 import com.melody.player.ui.LibraryUiState
 import com.melody.player.ui.NoInsets
@@ -49,7 +50,7 @@ import androidx.compose.runtime.remember
  * （对应上游的 detailListFragment，一次只显示一种列表）。
  *
  * 类型（route 上的 type 参数）：
- * - 歌曲类：history / last_added / top_tracks / favorites
+ * - 歌曲类：history / last_added / top_tracks / favorites / daily（每日推荐）
  * - 专辑类：top_albums / recent_albums
  * - 艺术家类：top_artists / recent_artists
  *
@@ -61,6 +62,7 @@ object ListType {
     const val LAST_ADDED = "last_added"
     const val TOP_TRACKS = "top_tracks"
     const val FAVORITES = "favorites"
+    const val DAILY = "daily"
     const val TOP_ALBUMS = "top_albums"
     const val RECENT_ALBUMS = "recent_albums"
     const val TOP_ARTISTS = "top_artists"
@@ -71,6 +73,7 @@ object ListType {
         LAST_ADDED to "最近添加",
         TOP_TRACKS to "最多播放",
         FAVORITES to "我的最爱",
+        DAILY to "每日推荐",
         TOP_ALBUMS to "最多播放的专辑",
         RECENT_ALBUMS to "最近播放的专辑",
         TOP_ARTISTS to "最多播放的艺术家",
@@ -83,6 +86,8 @@ internal fun tracksForList(
     state: LibraryUiState,
     stats: Map<Long, PlayStat>,
     historySort: Int = 0,
+    favorites: Set<Long> = emptySet(),
+    now: Long = System.currentTimeMillis(),
 ): List<com.melody.player.data.model.Track> = when (type) {
     ListType.HISTORY -> {
         val played = state.tracks
@@ -100,6 +105,8 @@ internal fun tracksForList(
         .sortedByDescending { stats[it.id]?.count ?: 0 }
 
     ListType.FAVORITES -> state.tracks  // 由调用方按收藏集合过滤
+    // 每日推荐：与首页同一套算法（按日种子 + 收藏 + 播放次数），进列表页看到的是同一批。
+    ListType.DAILY -> HomeFeed.dailyRecommendations(state.tracks, stats, favorites, now)
     else -> emptyList()
 }
 
@@ -222,12 +229,13 @@ fun TrackListScreen(
             ListType.LAST_ADDED,
             ListType.TOP_TRACKS,
             ListType.FAVORITES,
+            ListType.DAILY,
         )
         when {
             isSongList -> {
                 val songs = when (type) {
                     ListType.FAVORITES -> state.tracks.filter { it.id in favorites }
-                    else -> tracksForList(type, state, stats, historySort)
+                    else -> tracksForList(type, state, stats, historySort, favorites)
                 }
                 if (songs.isEmpty()) {
                     EmptyState(
@@ -238,6 +246,7 @@ fun TrackListScreen(
                             ListType.FAVORITES -> "还没有收藏的歌。\n在播放页点心形即可收藏。"
                             ListType.HISTORY -> "还没有播放记录。"
                             ListType.TOP_TRACKS -> "还没有播放记录，多听几首就有了。"
+                            ListType.DAILY -> "还没有每日推荐。"
                             else -> ""
                         },
                     )

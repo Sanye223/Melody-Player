@@ -53,6 +53,8 @@ data class StatsOverview(
     val topAlbums: List<AlbumPlayRank>,
     val topArtists: List<ArtistPlayRank>,
     val hourlyPlays: List<Int>,
+    /** 与 [hourlyPlays] 同下标的实际收听时长（毫秒），用于图表按住查看。 */
+    val hourlyDurationMs: List<Long> = emptyList(),
     val dailyBuckets: List<DayPlayBucket>,
     val recentPlays: List<RecentPlay>,
 ) {
@@ -181,10 +183,13 @@ object PlayStatsAnalytics {
         }
         val calendar = Calendar.getInstance(zone)
         val hourly = IntArray(24)
+        val hourlyDuration = LongArray(24)
         chartEvents.forEach { event ->
             calendar.timeInMillis = event.playedAt
             val hour = calendar.get(Calendar.HOUR_OF_DAY).coerceIn(0, 23)
             hourly[hour]++
+            val trackDuration = tracksById[event.trackId]?.durationMs ?: 0L
+            hourlyDuration[hour] += eventListenedDuration(event, trackDuration)
         }
 
         val bucketDays = when (range) {
@@ -199,11 +204,7 @@ object PlayStatsAnalytics {
             val index = dayIndex[startOfDay(event.playedAt, zone)] ?: return@forEach
             val trackDuration = tracksById[event.trackId]?.durationMs ?: 0L
             bucketPlays[index]++
-            bucketDurations[index] += if (event.listenedMs > 0L) {
-                event.listenedMs
-            } else {
-                event.durationMs.takeIf { it > 0L } ?: trackDuration
-            }
+            bucketDurations[index] += eventListenedDuration(event, trackDuration)
         }
         val dailyBuckets = dayStarts.mapIndexed { index, dayStart ->
             DayPlayBucket(
@@ -238,10 +239,19 @@ object PlayStatsAnalytics {
             topAlbums = topAlbums,
             topArtists = topArtists,
             hourlyPlays = hourly.toList(),
+            hourlyDurationMs = hourlyDuration.toList(),
             dailyBuckets = dailyBuckets,
             recentPlays = recentPlays,
         )
     }
+
+    /** 单条事件的收听时长：优先实际累计时长，旧事件按事件时长 / 曲目时长兜底。 */
+    private fun eventListenedDuration(event: PlayEvent, trackDurationMs: Long): Long =
+        if (event.listenedMs > 0L) {
+            event.listenedMs
+        } else {
+            event.durationMs.takeIf { it > 0L } ?: trackDurationMs
+        }
 
     private fun startOfDay(timestamp: Long, zone: TimeZone): Long {
         val calendar = Calendar.getInstance(zone)

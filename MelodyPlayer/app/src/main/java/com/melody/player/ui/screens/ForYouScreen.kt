@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -24,11 +25,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.LibraryAdd
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -56,8 +57,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.melody.player.data.HomeFeed
 import com.melody.player.data.PlayStat
+import com.melody.player.data.PlayEvent
 import com.melody.player.data.model.Album
 import com.melody.player.data.model.Artist
 import com.melody.player.data.model.Track
@@ -76,14 +80,18 @@ import java.util.Calendar
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.material3.ButtonColors
 import com.melody.player.ui.theme.rememberRetroColors
+import com.melody.player.util.formatDuration
 
 /**
  * 「For you」首页，对齐 RetroMusicPlayer 的 HomeFragment：
- * 横幅 + 欢迎语、四个快捷播放按钮、随机八首拼贴（Suggestions）、
- * 以及按播放次数 / 最近播放排出来的「最多播放」「最近播放」专辑与艺术家分组。
+ * 横幅（或紧凑问候行）+ 历史播放 / 最近添加 / 最多播放 / 我的最爱四个快捷按钮、
+ * 「新音乐混音」五列斜切拼贴（8 张封面 + 2×2 文字卡，刷新换一批）、
+ * 每日推荐、最近添加、最近 7 天收听摘要卡，
+ * 以及按播放次数 / 最近播放排出来的「最多播放」「最近播放」专辑与艺术家分组和「我的最爱」。
  *
  * 上游把统计存在 SQLite 的 play_count / last_played；这里用 DataStore 的
  * 播放统计（PlayStatsRepository），聚合逻辑一样：按曲目聚合到专辑 / 艺术家。
+ * 混音候选、每日推荐与周摘要的纯计算在 [HomeFeed]（纯 JVM，便于单测）。
  */
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -101,6 +109,10 @@ fun ForYouScreen(
     onOpenUserInfo: () -> Unit,
     onOpenStats: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    playEvents: List<PlayEvent> = emptyList(),
+    showHomeBanner: Boolean = true,
+    showHomeSuggestions: Boolean = true,
+    onRescan: () -> Unit = {},
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     val listState = rememberPersistedListState("home")
@@ -110,11 +122,25 @@ fun ForYouScreen(
     val homeAlbumStyle = normalizeHomeGridStyle(displayPreferences.homeAlbumGridStyle)
     val homeArtistStyle = normalizeHomeGridStyle(displayPreferences.homeArtistGridStyle)
 
-    // Suggestions：随机八首，点刷新换一批
-    var suggestionSeed by remember { mutableIntStateOf(0) }
-    val suggestions = remember(state.tracks, suggestionSeed) {
-        state.tracks.shuffled().take(8)
+    // 新音乐混音：候选池只保留「最近没怎么听」的歌，洗牌后按轮次取 8 首，点刷新换一批。
+    // 候选池不足 10 首时整段隐藏（对齐上游，避免出现 4~7 首时的空白格）。
+    // 会话内快照：播放歌曲会刷新播放统计，但不清空正在看的这批（对齐上游只在刷新 / 重进时重新取）；
+    // 点「换一批」时用最新统计重新建池并重新洗牌。
+    var suggestionSession by remember(state.tracks) { mutableIntStateOf(0) }
+    val suggestionPool = remember(state.tracks, suggestionSession) {
+        HomeFeed.suggestionPool(state.tracks, stats, System.currentTimeMillis())
     }
+    val suggestionSeed = remember(suggestionPool, suggestionSession) { java.util.Random().nextLong() }
+    val shuffledSuggestionPool = remember(suggestionPool, suggestionSeed) {
+        HomeFeed.shuffledPool(suggestionPool, suggestionSeed)
+    }
+    var suggestionRound by remember(suggestionPool, suggestionSession) { mutableIntStateOf(0) }
+    val suggestions = remember(shuffledSuggestionPool, suggestionRound) {
+        HomeFeed.suggestionBatch(shuffledSuggestionPool, suggestionRound, HomeFeed.SUGGESTION_BATCH_SIZE)
+    }
+    val suggestionVisible = showHomeSuggestions &&
+        suggestionPool.size >= HomeFeed.SUGGESTION_POOL_MIN &&
+        suggestions.size == HomeFeed.SUGGESTION_BATCH_SIZE
 
     val recentTracks = remember(state.tracks, stats) {
         state.tracks
@@ -140,6 +166,16 @@ fun ForYouScreen(
                 songs = favoriteTracks,
             ),
         )
+    }
+    // 每日推荐：按听歌口味 + 收藏综合挑 12 首，点卡片播整批，标题进完整列表页。
+    val dailyPicks = remember(state.tracks, stats, favorites) {
+        HomeFeed.dailyRecommendations(state.tracks, stats, favorites, System.currentTimeMillis())
+    }
+    // 最近添加只预览前 10 首，点击时仍按完整列表播放（下标一一对应）。
+    val recentPreview = remember(recentAdded) { recentAdded.take(10) }
+    // 最近 7 天收听摘要：没有播放事件 / 时长时返回 null，整卡隐藏。
+    val weeklySummary = remember(state.tracks, stats, playEvents) {
+        HomeFeed.weeklySummary(state.tracks, stats, playEvents, System.currentTimeMillis())
     }
 
     Scaffold(
@@ -178,7 +214,7 @@ fun ForYouScreen(
             state.loading -> LoadingState(Modifier.padding(padding))
             state.tracks.isEmpty() -> EmptyState(
                 noSearchResult = false,
-                onRescan = {},
+                onRescan = onRescan,
                 modifier = Modifier.padding(padding),
             )
 
@@ -190,28 +226,36 @@ fun ForYouScreen(
                 contentPadding = PaddingValues(bottom = 96.dp),
             ) {
                 // ---------------------------------------------------------- 横幅
-                item {
+                item(key = "banner") {
                     val bannerTrack = recentTracks.firstOrNull()
-                        ?: suggestions.firstOrNull()
+                        ?: suggestionPool.firstOrNull()
                         ?: state.tracks.first()
-                    HomeBanner(
-                        track = bannerTrack,
-                        userName = userName,
-                        bannerUri = bannerUri,
-                        onOpenUserInfo = onOpenUserInfo,
-                        modifier = Modifier
-                            .padding(horizontal = 16.dp)
-                            .clickable(onClick = onOpenUserInfo),
-                    )
+                    if (showHomeBanner) {
+                        HomeBanner(
+                            track = bannerTrack,
+                            userName = userName,
+                            bannerUri = bannerUri,
+                            onOpenUserInfo = onOpenUserInfo,
+                            modifier = Modifier
+                                .padding(horizontal = 16.dp)
+                                .clickable(onClick = onOpenUserInfo),
+                        )
+                    } else {
+                        HomeBannerCompact(
+                            track = bannerTrack,
+                            userName = userName,
+                            onOpenUserInfo = onOpenUserInfo,
+                        )
+                    }
                 }
 
                 // ---------------------------------------------------------- 快捷按钮
-                item {
+                item(key = "buttons") {
                     HomeButtons(
                         hasHistory = recentTracks.isNotEmpty(),
                         lastAdded = recentAdded,
-                        all = state.tracks,
-                        actions = actions,
+                        topTracks = topTracks,
+                        hasFavorites = favoriteTracks.isNotEmpty(),
                         onOpenList = onOpenList,
                         modifier = Modifier.padding(
                             horizontal = 16.dp,
@@ -219,9 +263,9 @@ fun ForYouScreen(
                     )
                 }
 
-                // ---------------------------------------------------------- Suggestions
-                if (suggestions.size >= 4) {
-                    item {
+                // ---------------------------------------------------------- 新音乐混音
+                if (suggestionVisible) {
+                    item(key = "suggestions") {
                         Column(modifier = Modifier.padding(top = 20.dp)) {
                             Row(
                                 modifier = Modifier
@@ -235,15 +279,78 @@ fun ForYouScreen(
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier.weight(1f),
                                 )
-                                IconButton(onClick = { suggestionSeed++ }) {
+                                IconButton(
+                                    onClick = {
+                                        suggestionSession++
+                                        suggestionRound = 0
+                                    },
+                                ) {
                                     Icon(Icons.Rounded.Refresh, contentDescription = "换一批")
                                 }
                             }
-                            SuggestionGrid(
+                            SuggestionCollage(
                                 tracks = suggestions,
                                 actions = actions,
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                             )
+                        }
+                    }
+                }
+
+                // ---------------------------------------------------------- 每日推荐
+                if (dailyPicks.isNotEmpty()) {
+                    item(key = "daily") {
+                        Column {
+                            SectionHeader(title = "每日推荐", onMore = { onOpenList(ListType.DAILY) })
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                itemsIndexed(dailyPicks, key = { _, t -> "d${t.id}" }) { index, track ->
+                                    SongMiniCard(
+                                        track = track,
+                                        onClick = { actions.playQueue(dailyPicks, index) },
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(20.dp))
+                        }
+                    }
+                }
+
+                // ---------------------------------------------------------- 最近添加
+                if (recentPreview.isNotEmpty()) {
+                    item(key = "recent_added") {
+                        Column {
+                            SectionHeader(title = "最近添加", onMore = { onOpenList(ListType.LAST_ADDED) })
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                itemsIndexed(recentPreview, key = { _, t -> "ra${t.id}" }) { index, track ->
+                                    SongMiniCard(
+                                        track = track,
+                                        onClick = { actions.playQueue(recentAdded, index) },
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(20.dp))
+                        }
+                    }
+                }
+
+                // ---------------------------------------------------------- 最近 7 天摘要
+                if (weeklySummary != null) {
+                    item(key = "weekly_summary") {
+                        Column {
+                            WeeklySummaryCard(
+                                listenedDurationMs = weeklySummary.listenedDurationMs,
+                                totalPlays = weeklySummary.totalPlays,
+                                topTrack = weeklySummary.topTrack,
+                                onClick = onOpenStats,
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                            )
+                            Spacer(Modifier.height(20.dp))
                         }
                     }
                 }
@@ -350,15 +457,9 @@ private fun HomeBanner(
     modifier: Modifier = Modifier,
 ) {
     val retro = rememberRetroColors(track.albumId)
-    val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-    val greeting = when (hour) {
-        in 5..11 -> "早上好"
-        in 12..17 -> "下午好"
-        else -> "晚上好"
-    }
-    val display = userName.trim().ifBlank { track.artist.ifBlank { "Melody Player" } }
-    val initial = userName.trim().firstOrNull()?.toString()
-        ?: track.artist.trim().firstOrNull()?.toString() ?: "M"
+    val greeting = homeGreeting()
+    val display = homeDisplayName(userName, track)
+    val initial = homeInitial(userName, track)
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -436,13 +537,85 @@ private fun HomeBanner(
     }
 }
 
-/** 2×2 快捷播放按钮（历史 / 最近添加 / 我的最爱 / 随机播放）。 */
+/**
+ * 关闭首页大横幅时使用的紧凑问候行：圆形首字母头像 + 问候语 + 显示名，整行可点进个人资料。
+ * 问候语 / 显示名 / 首字母与 [HomeBanner] 共用同一套计算（[homeGreeting] 等）。
+ */
+@Composable
+private fun HomeBannerCompact(
+    track: Track,
+    userName: String,
+    onOpenUserInfo: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val greeting = homeGreeting()
+    val display = homeDisplayName(userName, track)
+    val initial = homeInitial(userName, track)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpenUserInfo)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = initial,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onPrimary,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = greeting,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = display,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** 按小时返回问候语：5..11 早上好 / 12..17 下午好 / 其余 晚上好。 */
+private fun homeGreeting(): String {
+    val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+    return when (hour) {
+        in 5..11 -> "早上好"
+        in 12..17 -> "下午好"
+        else -> "晚上好"
+    }
+}
+
+/** 横幅显示的昵称：优先用户设置的昵称，其次歌手名，最后回退应用名。 */
+private fun homeDisplayName(userName: String, track: Track): String =
+    userName.trim().ifBlank { track.artist.ifBlank { "Melody Player" } }
+
+/** 头像首字母：优先昵称首字符，其次歌手首字符，最后回退 M。 */
+private fun homeInitial(userName: String, track: Track): String =
+    userName.trim().firstOrNull()?.toString()
+        ?: track.artist.trim().firstOrNull()?.toString() ?: "M"
+
+/** 2×2 快捷播放按钮（历史播放 / 最近添加 / 最多播放 / 我的最爱），全部进入对应列表页。 */
 @Composable
 private fun HomeButtons(
     hasHistory: Boolean,
     lastAdded: List<Track>,
-    all: List<Track>,
-    actions: PlayerActions,
+    topTracks: List<Track>,
+    hasFavorites: Boolean,
     onOpenList: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -471,19 +644,19 @@ private fun HomeButtons(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             ActionButton(
-                text = "我的最爱",
+                text = "最多播放",
                 icon = Icons.Rounded.TrendingUp,
                 colors = colors,
-                enabled = true,
-                onClick = { onOpenList(ListType.FAVORITES) },
+                enabled = topTracks.isNotEmpty(),
+                onClick = { onOpenList(ListType.TOP_TRACKS) },
                 modifier = Modifier.weight(1f),
             )
             ActionButton(
-                text = "随机播放",
-                icon = Icons.Rounded.Shuffle,
+                text = "我的最爱",
+                icon = Icons.Rounded.Favorite,
                 colors = colors,
-                enabled = all.isNotEmpty(),
-                onClick = { actions.shufflePlay(all) },
+                enabled = hasFavorites,
+                onClick = { onOpenList(ListType.FAVORITES) },
                 modifier = Modifier.weight(1f),
             )
         }
@@ -512,54 +685,124 @@ private fun ActionButton(
     }
 }
 
-/** 4×2 封面拼贴，第 6 格是「点击整批播放」的文案卡（上游同样留了这一格）。 */
+/**
+ * 上游「新音乐混音」的五列斜切拼贴，共 8 张封面 + 1 张 2×2 文字卡：
+ * 第一行 = 文字卡（2×2，整批播放）+ 中间列上下两张小封面（[0] / [2]）+ 右侧 2×2 大封面（[1]）；
+ * 第二行 = 五张 1×1 小封面（[3]..[7]）。
+ * 每张封面点击插播到下一首（对齐上游），整张文字卡点击按顺序播放这 8 首。
+ */
 @Composable
-private fun SuggestionGrid(
+private fun SuggestionCollage(
     tracks: List<Track>,
     actions: PlayerActions,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        for (row in 0 until 2) {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                for (col in 0 until 4) {
-                    val index = row * 4 + col
-                    val track = tracks.getOrNull(index)
-                    if (index == 5 || track == null) {
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .aspectRatio(1f)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = if (index == 5) "一起听\n这 8 首" else "",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier
-                                    .clickable(enabled = index == 5) {
-                                        actions.playQueue(tracks.take(8), 5)
-                                    }
-                                    .padding(6.dp),
-                            )
-                        }
-                    } else {
-                        AlbumArt(
-                            albumId = track.albumId,
-                            modifier = Modifier
-                                .weight(1f)
-                                .aspectRatio(1f)
-                                .clip(RoundedCornerShape(12.dp))
-                                .clickable { actions.playQueue(tracks.take(8), index) },
-                            shape = RoundedCornerShape(12.dp),
-                        )
+    // 调用方已保证 size == 8；这里再兜底一次，避免越界。
+    if (tracks.size < 8) return
+    val batch = tracks.take(8)
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val gap = 4.dp
+        val cell = (maxWidth - gap * 4) / 5
+        val big = cell * 2 + gap
+        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+            // 第一行：文字卡 2×2 + 中列上下两张 + 右侧大图 2×2，总宽 = 5*cell + 4*gap
+            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                Box(
+                    modifier = Modifier
+                        .size(big, big)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
+                        .clickable { actions.playQueue(batch, 0) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "一起听\n这 8 首",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+                    SuggestionCover(track = batch[0], size = cell) { actions.playNext(batch[0]) }
+                    SuggestionCover(track = batch[2], size = cell) { actions.playNext(batch[2]) }
+                }
+                SuggestionCover(track = batch[1], size = big) { actions.playNext(batch[1]) }
+            }
+            // 第二行：五张 1×1 小封面
+            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                for (index in 3..7) {
+                    SuggestionCover(track = batch[index], size = cell) {
+                        actions.playNext(batch[index])
                     }
                 }
             }
         }
+    }
+}
+
+/** 拼贴里的一张封面：点击插播到下一首（与上游 Suggestions 单曲点击行为一致）。 */
+@Composable
+private fun SuggestionCover(track: Track, size: Dp, onClick: () -> Unit) {
+    AlbumArt(
+        albumId = track.albumId,
+        modifier = Modifier
+            .size(size)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(12.dp),
+        iconFraction = 0.28f,
+    )
+}
+
+/** 最近 7 天收听摘要卡：时长 + 播放次数 + 最常听曲目，整卡点击进收听统计。 */
+@Composable
+private fun WeeklySummaryCard(
+    listenedDurationMs: Long,
+    totalPlays: Int,
+    topTrack: Track?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val plays = totalPlays
+    val subtitle = topTrack?.let { track ->
+        val trackTitle = track.title
+        "共 $plays 次播放 · 最常听《$trackTitle》"
+    } ?: "共 $plays 次播放"
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clickable(onClick = onClick)
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = "最近 7 天",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = formatDuration(listenedDurationMs),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Icon(
+            imageVector = Icons.Rounded.ArrowForward,
+            contentDescription = "收听统计",
+            tint = MaterialTheme.colorScheme.primary,
+        )
     }
 }
 

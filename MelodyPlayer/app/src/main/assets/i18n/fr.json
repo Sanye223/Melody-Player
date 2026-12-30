@@ -430,7 +430,7 @@
   "GPL-3.0 许可证": "Licence GPL-3.0",
   "加载许可证失败": "Impossible de charger la licence",
   "歌词字号 $percent%": "Taille des paroles $percent %",
-"速度 $speed · 音调 $pitch 半音": "Vitesse $speed · Hauteur $pitch demi-tons",
+  "速度 $speed · 音调 $pitch 半音": "Vitesse $speed · Hauteur $pitch demi-tons",
   "播放速度 $speed": "Vitesse de lecture $speed",
   "音调 $pitch 半音": "Hauteur $pitch demi-tons",
   "播放速度 $speed · 音调 $pitch 半音": "Vitesse de lecture $speed · Hauteur $pitch demi-tons",
@@ -523,5 +523,15 @@
   "没有找到匹配的歌词": "Aucune parole correspondante trouvée",
   "请输入歌名": "Saisissez un titre de chanson",
   "输入歌名和歌手后搜索，点选结果即可应用为这首歌的歌词。": "Saisissez un titre et un artiste, puis recherchez. Touchez un résultat pour l'utiliser comme paroles de ce titre.",
-  "还没有播放记录": "Aucun historique d'écoute pour l'instant"
+  "还没有播放记录": "Aucun historique d'écoute pour l'instant",
+  "显示首页横幅": "Afficher la bannière d'accueil",
+  "关闭后只显示头像、问候语与昵称": "Désactivé, seuls l'avatar, le message d'accueil et le pseudo s'affichent",
+  "显示新音乐混音": "Afficher le mix de nouveautés",
+  "优先展示还没听过或很久没听的歌曲": "Priorise les titres que vous n'avez pas encore écoutés ou que vous n'avez pas écoutés depuis longtemps",
+  "每日推荐": "Sélection du jour",
+  "共 $plays 次播放 · 最常听《$trackTitle》": "$plays lectures au total · Le plus écouté : « $trackTitle »",
+  "共 $plays 次播放": "$plays lectures au total",
+  "还没有每日推荐。": "Pas encore de sélection du jour.",
+  "$label · $plays 次 · $duration": "$label · $plays écoutes · $duration",
+  "按住柱子查看详情": "Maintenez une barre pour voir les détails"
 }

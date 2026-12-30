@@ -468,6 +468,17 @@ fun AppRoot(settings: AppSettings) {
                                     onOpenSettings = {
                                         navController.navigate(Routes.SETTINGS) { launchSingleTop = true }
                                     },
+                                    playEvents = playEvents,
+                                    showHomeBanner = settings.showHomeBanner,
+                                    showHomeSuggestions = settings.showHomeSuggestions,
+                                    onRescan = {
+                                        libraryViewModel.refresh(
+                                            settings.sortOrder,
+                                            settings.minDurationMs,
+                                            settings.excludedDirs,
+                                            force = true,
+                                        )
+                                    },
                                 )
                             }
 
@@ -791,6 +802,12 @@ fun AppRoot(settings: AppSettings) {
                                     },
                                     onHomeAlbumGridStyle = { style ->
                                         scope.launch { SettingsRepository.setHomeAlbumGridStyle(context, style) }
+                                    },
+                                    onShowHomeBanner = { enabled ->
+                                        scope.launch { SettingsRepository.setShowHomeBanner(context, enabled) }
+                                    },
+                                    onShowHomeSuggestions = { enabled ->
+                                        scope.launch { SettingsRepository.setShowHomeSuggestions(context, enabled) }
                                     },
                                     onAppIcon = { icon ->
                                         scope.launch { SettingsRepository.setAppIcon(context, icon) }

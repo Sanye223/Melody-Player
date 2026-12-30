@@ -32,6 +32,26 @@ internal data class ChangelogEntry(
 
 internal val changelogEntries: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "2.15.8",
+        date = "2026-12-31",
+        itemsZh = listOf(
+            "For you「新音乐混音」对齐上游：只从没听过或 30 天没听过的曲目里抽取，候选不足 10 首时整块隐藏；改为 5 列斜切拼贴（8 张封面 + 2×2 文字卡），点文字卡从第 1 首起按顺序播放，点单张封面则插播到下一首",
+            "For you 快捷按钮升级为历史播放 / 最近添加 / 最多播放 / 我的最爱：恢复「最多播放」入口，「我的最爱」回到快捷区并取代「随机播放」",
+            "新增「每日推荐」（按收听统计与收藏每日更新，最多 12 首，点标题查看全部）、「最近添加」分区与「最近 7 天」收听摘要卡片（点卡片进入收听统计）",
+            "设置 → 外观新增「显示首页横幅」「显示新音乐混音」开关（默认开启）；关闭横幅后首页只显示紧凑的头像、问候语与昵称行",
+            "收听统计的「收听时段分布」与「最近 30 天播放趋势」柱状图支持按住 / 拖动柱子，在该柱子上方查看时间或日期、播放次数与实际收听时长；柱宽上限 24dp 并在槽位居中，最近 7 天趋势图的柱子不再过粗",
+            "修复：空曲库下「重新扫描」无响应；新音乐混音在曲库不足 8 首时的空白格、文案与起始下标问题；无播放记录时「最多播放」不可点",
+        ),
+        itemsEn = listOf(
+            "The For you \"New music mix\" now follows upstream: it only picks from songs you haven't heard or haven't heard in the last 30 days, and the section is hidden when fewer than 10 candidates remain; the layout is now a 5-column slanted collage (8 covers + a 2×2 text card). Tapping the text card plays from the first song in order, while tapping a single cover plays it next",
+            "For you quick buttons are now History / Recently added / Most played / Favorites: the \"Most played\" entry returns, and \"Favorites\" moves back to the quick buttons in place of \"Shuffle\"",
+            "Added \"Daily picks\", refreshed daily from your listening stats and favorites with up to 12 songs (tap the title to see them all), plus a \"Recently added\" section and a \"Last 7 days\" listening summary card that opens Listening stats",
+            "Settings → Appearance now includes \"Show home banner\" and \"Show new music mix\" switches (both on by default); turning off the banner shows a compact avatar, greeting and nickname row on the home screen",
+            "The \"Hourly distribution\" and \"30-day trend\" bar charts on Listening stats now support pressing or dragging a bar to see its hour / date, play count and actual listening time above the bar; bars are capped at 24dp and centred in their slots so the 7-day trend bars no longer look oversized",
+            "Fixed: \"Rescan\" did nothing with an empty library; the new music mix showed empty cells and wrong captions / start index when the library had fewer than 8 songs; \"Most played\" could not be tapped with no playback history",
+        ),
+    ),
+    ChangelogEntry(
         version = "2.15.7",
         date = "2026-12-31",
         itemsZh = listOf(

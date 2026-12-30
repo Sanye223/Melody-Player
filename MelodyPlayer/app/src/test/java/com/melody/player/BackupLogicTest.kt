@@ -7,6 +7,7 @@ import com.melody.player.data.PlayEvent
 import com.melody.player.data.PlayStat
 import com.melody.player.data.Playlist
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -110,6 +111,25 @@ class BackupLogicTest {
         assertEquals("blue", decoded.settings.appIcon)
         assertEquals("auto", decoded.settings.language)
         assertEquals(1.5f, decoded.settings.lyricFontScale, 0.0001f)
+    }
+
+    @Test
+    fun `首页横幅与混音开关随备份往返且旧备份缺省开启`() {
+        val data = sampleData().copy(
+            settings = AppSettings(showHomeBanner = false, showHomeSuggestions = false),
+        )
+        val decoded = BackupRepository.decode(BackupRepository.encode(data))
+        assertNotNull(decoded)
+        assertFalse(decoded!!.settings.showHomeBanner)
+        assertFalse(decoded.settings.showHomeSuggestions)
+
+        // 旧版本备份没有这两个字段时按默认（开启）处理
+        val legacy = BackupRepository.decode(
+            """{"format":"melody-backup","version":1,"settings":{"themeMode":2}}"""
+        )
+        assertNotNull(legacy)
+        assertTrue(legacy!!.settings.showHomeBanner)
+        assertTrue(legacy.settings.showHomeSuggestions)
     }
 
     @Test

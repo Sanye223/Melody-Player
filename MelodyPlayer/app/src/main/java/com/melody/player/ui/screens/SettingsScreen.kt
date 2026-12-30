@@ -293,6 +293,8 @@ fun AppearanceSettingsScreen(
     onAccentColor: (Int) -> Unit,
     onHomeArtistGridStyle: (Int) -> Unit,
     onHomeAlbumGridStyle: (Int) -> Unit,
+    onShowHomeBanner: (Boolean) -> Unit,
+    onShowHomeSuggestions: (Boolean) -> Unit,
     onAppIcon: (String) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -565,6 +567,29 @@ fun AppearanceSettingsScreen(
                                 onSelect = onHomeAlbumGridStyle,
                             )
                         },
+                    )
+                }
+            }
+
+            item {
+                SettingsGroup {
+                    SwitchRow(
+                        icon = Icons.Rounded.Wallpaper,
+                        title = "显示首页横幅",
+                        summary = "关闭后只显示头像、问候语与昵称",
+                        checked = settings.showHomeBanner,
+                        onCheckedChange = onShowHomeBanner,
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+                    SwitchRow(
+                        icon = Icons.Rounded.ViewCarousel,
+                        title = "显示新音乐混音",
+                        summary = "优先展示还没听过或很久没听的歌曲",
+                        checked = settings.showHomeSuggestions,
+                        onCheckedChange = onShowHomeSuggestions,
                     )
                 }
             }

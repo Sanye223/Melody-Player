@@ -42,6 +42,10 @@ data class AppSettings(
     val homeArtistGridStyle: Int = SettingsRepository.DEFAULT_HOME_ARTIST_GRID_STYLE,
     /** 首页专辑卡片样式（取值同 [homeArtistGridStyle]）。 */
     val homeAlbumGridStyle: Int = SettingsRepository.DEFAULT_HOME_ALBUM_GRID_STYLE,
+    /** 是否在 For you 首页显示横幅（关闭后只显示头像、问候语与昵称的紧凑行）。 */
+    val showHomeBanner: Boolean = true,
+    /** 是否在 For you 首页显示「新音乐混音」。 */
+    val showHomeSuggestions: Boolean = true,
     /** 列表页艺术家网格样式（0 网格 / 1 卡片 / 2 彩色卡片 / 3 圆形 / 4 图片 / 5 渐变图片）。 */
     val artistGridStyle: Int = SettingsRepository.DEFAULT_ARTIST_GRID_STYLE,
     /** 列表页专辑网格样式（取值同 [artistGridStyle]）。 */
@@ -286,6 +290,8 @@ object SettingsRepository {
         val EXCLUDED_DIRS = stringSetPreferencesKey("excluded_dirs")
         val HOME_ARTIST_GRID_STYLE = intPreferencesKey("home_artist_grid_style")
         val HOME_ALBUM_GRID_STYLE = intPreferencesKey("home_album_grid_style")
+        val SHOW_HOME_BANNER = booleanPreferencesKey("show_home_banner")
+        val SHOW_HOME_SUGGESTIONS = booleanPreferencesKey("show_home_suggestions")
         val ARTIST_GRID_STYLE = intPreferencesKey("artist_grid_style")
         val ALBUM_GRID_STYLE = intPreferencesKey("album_grid_style")
         val PLAYLIST_STYLE = intPreferencesKey("playlist_style")
@@ -487,6 +493,8 @@ object SettingsRepository {
                 homeAlbumGridStyle = clampHomeGridStyle(
                     prefs[Keys.HOME_ALBUM_GRID_STYLE] ?: DEFAULT_HOME_ALBUM_GRID_STYLE
                 ),
+                showHomeBanner = prefs[Keys.SHOW_HOME_BANNER] ?: true,
+                showHomeSuggestions = prefs[Keys.SHOW_HOME_SUGGESTIONS] ?: true,
                 artistGridStyle = clampListGridStyle(
                     prefs[Keys.ARTIST_GRID_STYLE] ?: DEFAULT_ARTIST_GRID_STYLE
                 ),
@@ -623,6 +631,14 @@ object SettingsRepository {
 
     suspend fun setHomeAlbumGridStyle(context: Context, style: Int) {
         context.settingsDataStore.edit { it[Keys.HOME_ALBUM_GRID_STYLE] = clampHomeGridStyle(style) }
+    }
+
+    suspend fun setShowHomeBanner(context: Context, enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.SHOW_HOME_BANNER] = enabled }
+    }
+
+    suspend fun setShowHomeSuggestions(context: Context, enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.SHOW_HOME_SUGGESTIONS] = enabled }
     }
 
     suspend fun setArtistGridStyle(context: Context, style: Int) {
@@ -843,6 +859,8 @@ object SettingsRepository {
             prefs[Keys.EXCLUDED_DIRS] = sanitizeExcludedDirs(settings.excludedDirs)
             prefs[Keys.HOME_ARTIST_GRID_STYLE] = clampHomeGridStyle(settings.homeArtistGridStyle)
             prefs[Keys.HOME_ALBUM_GRID_STYLE] = clampHomeGridStyle(settings.homeAlbumGridStyle)
+            prefs[Keys.SHOW_HOME_BANNER] = settings.showHomeBanner
+            prefs[Keys.SHOW_HOME_SUGGESTIONS] = settings.showHomeSuggestions
             prefs[Keys.ARTIST_GRID_STYLE] = clampListGridStyle(settings.artistGridStyle)
             prefs[Keys.ALBUM_GRID_STYLE] = clampListGridStyle(settings.albumGridStyle)
             prefs[Keys.PLAYLIST_STYLE] = clampPlaylistStyle(settings.playlistStyle)

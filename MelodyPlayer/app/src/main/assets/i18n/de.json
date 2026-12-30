@@ -430,7 +430,7 @@
   "GPL-3.0 许可证": "GPL-3.0-Lizenz",
   "加载许可证失败": "Lizenz konnte nicht geladen werden",
   "歌词字号 $percent%": "Liedtextgröße $percent %",
-"速度 $speed · 音调 $pitch 半音": "Geschwindigkeit $speed · Tonhöhe $pitch Halbtöne",
+  "速度 $speed · 音调 $pitch 半音": "Geschwindigkeit $speed · Tonhöhe $pitch Halbtöne",
   "播放速度 $speed": "Wiedergabegeschwindigkeit $speed",
   "音调 $pitch 半音": "Tonhöhe $pitch Halbtöne",
   "播放速度 $speed · 音调 $pitch 半音": "Wiedergabegeschwindigkeit $speed · Tonhöhe $pitch Halbtöne",
@@ -523,5 +523,15 @@
   "没有找到匹配的歌词": "Kein passender Liedtext gefunden",
   "请输入歌名": "Gib einen Songtitel ein",
   "输入歌名和歌手后搜索，点选结果即可应用为这首歌的歌词。": "Titel und Künstler eingeben, suchen und ein Ergebnis antippen, um es als Liedtext für diesen Titel zu verwenden.",
-  "还没有播放记录": "Noch keine Hörhistorie"
+  "还没有播放记录": "Noch keine Hörhistorie",
+  "显示首页横幅": "Startseiten-Banner anzeigen",
+  "关闭后只显示头像、问候语与昵称": "Wenn deaktiviert, werden nur Avatar, Begrüßung und Anzeigename angezeigt",
+  "显示新音乐混音": "Mix aus neuen Titeln anzeigen",
+  "优先展示还没听过或很久没听的歌曲": "Bevorzugt Titel, die du noch nicht oder lange nicht gehört hast",
+  "每日推荐": "Tägliche Empfehlungen",
+  "共 $plays 次播放 · 最常听《$trackTitle》": "$plays Wiedergaben insgesamt · Meistgehört: „$trackTitle“",
+  "共 $plays 次播放": "$plays Wiedergaben insgesamt",
+  "还没有每日推荐。": "Noch keine täglichen Empfehlungen.",
+  "$label · $plays 次 · $duration": "$label · $plays Wiedergaben · $duration",
+  "按住柱子查看详情": "Balken gedrückt halten für Details"
 }

@@ -135,6 +135,12 @@ class PlayStatsLogicTest {
         assertEquals(2, overview.hourlyPlays[12])
         assertEquals(1, overview.hourlyPlays[9])
         assertEquals(0, overview.hourlyPlays[2])
+        // 每小时柱子对应的收听时长（毫秒）；旧事件按事件时长 / 曲目时长兜底
+        assertEquals(24, overview.hourlyDurationMs.size)
+        assertEquals(200_000L, overview.hourlyDurationMs[11])
+        assertEquals(500_000L, overview.hourlyDurationMs[12])
+        assertEquals(100_000L, overview.hourlyDurationMs[9])
+        assertEquals(0L, overview.hourlyDurationMs[2])
         assertEquals(listOf(2L, 3L, 1L), overview.recentPlays.map { it.track.id })
         assertEquals(7, overview.topAlbums.first().plays)
         assertEquals(7, overview.topArtists.first().plays)
@@ -160,10 +166,16 @@ class PlayStatsLogicTest {
         // 曲目 1：2 条实际时长 60s + 120s，剩余 1 次旧次数按曲目时长 200s 兜底；曲目 2：45s
         assertEquals(425_000L, all.listenedDurationMs)
         assertEquals(380_000L, all.topTracks.first { it.track.id == 1L }.listenedDurationMs)
+        assertEquals(60_000L, all.hourlyDurationMs[11])
+        assertEquals(120_000L, all.hourlyDurationMs[12])
+        assertEquals(45_000L, all.hourlyDurationMs[10])
 
         val week = PlayStatsAnalytics.compute(tracks, stats, events, StatsRange.WEEK, now, utc)
         assertEquals(225_000L, week.listenedDurationMs)
         assertEquals(3, week.eventCount)
+        assertEquals(60_000L, week.hourlyDurationMs[11])
+        assertEquals(120_000L, week.hourlyDurationMs[12])
+        assertEquals(45_000L, week.hourlyDurationMs[10])
     }
 
     @Test
@@ -197,6 +209,10 @@ class PlayStatsLogicTest {
         assertEquals(3, overview.topAlbums.first().plays)
         assertEquals(3, overview.topArtists.first().plays)
         assertEquals(3, overview.eventCount)
+        assertEquals(200_000L, overview.hourlyDurationMs[11])
+        assertEquals(200_000L, overview.hourlyDurationMs[12])
+        assertEquals(100_000L, overview.hourlyDurationMs[9])
+        assertEquals(0L, overview.hourlyDurationMs[2])
         assertEquals(7, overview.dailyBuckets.size)
         assertEquals(2, overview.dailyBuckets.last().plays)
         assertEquals(1, overview.dailyBuckets[4].plays)
@@ -230,6 +246,7 @@ class PlayStatsLogicTest {
         assertEquals(4, overview.totalPlays)
         assertEquals(0, overview.eventCount)
         assertTrue(overview.hourlyPlays.all { it == 0 })
+        assertTrue(overview.hourlyDurationMs.all { it == 0L })
         assertTrue(overview.dailyBuckets.all { it.plays == 0 })
         assertEquals(2, overview.recentPlays.size)
 

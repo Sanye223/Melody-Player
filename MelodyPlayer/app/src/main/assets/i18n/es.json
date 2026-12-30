@@ -430,7 +430,7 @@
   "GPL-3.0 许可证": "Licencia GPL-3.0",
   "加载许可证失败": "No se pudo cargar la licencia",
   "歌词字号 $percent%": "Tamaño de la letra $percent%",
-"速度 $speed · 音调 $pitch 半音": "Velocidad $speed · Tono $pitch semitonos",
+  "速度 $speed · 音调 $pitch 半音": "Velocidad $speed · Tono $pitch semitonos",
   "播放速度 $speed": "Velocidad de reproducción $speed",
   "音调 $pitch 半音": "Tono $pitch semitonos",
   "播放速度 $speed · 音调 $pitch 半音": "Velocidad de reproducción $speed · Tono $pitch semitonos",
@@ -523,5 +523,15 @@
   "没有找到匹配的歌词": "No se encontraron letras coincidentes",
   "请输入歌名": "Introduce un título de canción",
   "输入歌名和歌手后搜索，点选结果即可应用为这首歌的歌词。": "Introduce título y artista y busca. Toca un resultado para usarlo como letra de esta canción.",
-  "还没有播放记录": "Aún no hay historial de escucha"
+  "还没有播放记录": "Aún no hay historial de escucha",
+  "显示首页横幅": "Mostrar banner de inicio",
+  "关闭后只显示头像、问候语与昵称": "Si se desactiva, solo se muestran el avatar, el saludo y el apodo",
+  "显示新音乐混音": "Mostrar mix de música nueva",
+  "优先展示还没听过或很久没听的歌曲": "Prioriza las canciones que aún no has escuchado o que no escuchas desde hace mucho",
+  "每日推荐": "Recomendaciones diarias",
+  "共 $plays 次播放 · 最常听《$trackTitle》": "$plays reproducciones en total · La más escuchada: «$trackTitle»",
+  "共 $plays 次播放": "$plays reproducciones en total",
+  "还没有每日推荐。": "Aún no hay recomendaciones diarias.",
+  "$label · $plays 次 · $duration": "$label · $plays reproducciones · $duration",
+  "按住柱子查看详情": "Mantén pulsada una barra para ver detalles"
 }

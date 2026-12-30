@@ -3,8 +3,11 @@ package com.melody.player.ui.screens
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -29,6 +33,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -39,9 +44,13 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.melody.player.data.AlbumPlayRank
 import com.melody.player.data.ArtistPlayRank
@@ -59,6 +68,29 @@ import com.melody.player.util.formatDuration
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
+
+/** 把图表内的横坐标映射到柱子下标；越界夹到首尾，空数据返回 0。 */
+internal fun barIndexAt(x: Float, width: Float, count: Int): Int {
+    if (count <= 0 || width <= 0f) return 0
+    val clampedX = x.coerceIn(0f, width - 0.001f)
+    return ((clampedX / width) * count).toInt().coerceIn(0, count - 1)
+}
+
+/** 柱宽占槽位的比例；柱子超过 [MAX_BAR_WIDTH] 时按上限收窄并居中，避免 7 天图表出现粗胶囊。 */
+private const val BAR_WIDTH_FRACTION = 0.72f
+private val MAX_BAR_WIDTH = 24.dp
+
+/** 柱子的槽位宽度；柱子在其中居中。供绘制与提示浮层共用，保证横坐标映射一致。 */
+internal fun barSlotWidth(chartWidth: Float, count: Int): Float =
+    if (count <= 0) 0f else chartWidth / count
+
+/** 柱子实际宽度：槽位的 [BAR_WIDTH_FRACTION]，且不超过 [maxWidth]。 */
+internal fun barDrawWidth(slotWidth: Float, maxWidth: Float = Float.MAX_VALUE): Float {
+    if (slotWidth <= 0f) return 0f
+    val capped = slotWidth * BAR_WIDTH_FRACTION
+    return (if (capped > maxWidth) maxWidth else capped).coerceAtLeast(1f)
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -138,27 +170,36 @@ fun StatsScreen(
                             subtitle = "按本地时间统计",
                             bars = overview.hourlyPlays,
                             labels = listOf("0:00", "6:00", "12:00", "18:00", "23:00"),
+                            tooltipLabels = remember {
+                                (0..23).map { String.format(Locale.getDefault(), "%02d:00", it) }
+                            },
+                            durations = overview.hourlyDurationMs,
                         )
                     }
                     item {
-                        val dayLabels = remember(overview.dailyBuckets) {
-                            val format = SimpleDateFormat("M/d", Locale.getDefault())
-                            val buckets = overview.dailyBuckets
+                        val buckets = overview.dailyBuckets
+                        val dayFormat = remember { SimpleDateFormat("M/d", Locale.getDefault()) }
+                        val dayLabels = remember(buckets) {
                             if (buckets.size >= 2) {
                                 listOf(
-                                    format.format(Date(buckets.first().dayStartMs)),
-                                    format.format(Date(buckets[buckets.size / 2].dayStartMs)),
-                                    format.format(Date(buckets.last().dayStartMs)),
+                                    dayFormat.format(Date(buckets.first().dayStartMs)),
+                                    dayFormat.format(Date(buckets[buckets.size / 2].dayStartMs)),
+                                    dayFormat.format(Date(buckets.last().dayStartMs)),
                                 )
                             } else {
                                 emptyList()
                             }
                         }
+                        val dayTooltipLabels = remember(buckets) {
+                            buckets.map { dayFormat.format(Date(it.dayStartMs)) }
+                        }
                         BarChartCard(
                             title = if (range == StatsRange.WEEK) "最近 7 天播放趋势" else "最近 30 天播放趋势",
                             subtitle = null,
-                            bars = overview.dailyBuckets.map { it.plays },
+                            bars = buckets.map { it.plays },
                             labels = dayLabels,
+                            tooltipLabels = dayTooltipLabels,
+                            durations = buckets.map { it.durationMs },
                         )
                     }
                 }
@@ -468,9 +509,12 @@ private fun BarChartCard(
     subtitle: String?,
     bars: List<Int>,
     labels: List<String>,
+    tooltipLabels: List<String> = emptyList(),
+    durations: List<Long> = emptyList(),
 ) {
     val barColor = MaterialTheme.colorScheme.primary
     val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+    var selected by remember(bars, tooltipLabels) { mutableStateOf<Int?>(null) }
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -486,21 +530,46 @@ private fun BarChartCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Spacer(Modifier.height(14.dp))
-            Box(
+            Spacer(Modifier.height(8.dp))
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(112.dp),
+                    .height(134.dp),
             ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val count = bars.size.coerceAtLeast(1)
+                val count = bars.size.coerceAtLeast(1)
+                val slotWidth = maxWidth / count
+                val chartHeight = 110.dp
+                var chipWidthPx by remember { mutableIntStateOf(0) }
+                val density = LocalDensity.current
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(chartHeight)
+                        .align(Alignment.BottomCenter)
+                        .pointerInput(bars) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                selected = barIndexAt(down.position.x, size.width.toFloat(), bars.size)
+                                down.consume()
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                    if (!change.pressed) break
+                                    selected = barIndexAt(change.position.x, size.width.toFloat(), bars.size)
+                                    change.consume()
+                                }
+                                selected = null
+                            }
+                        },
+                ) {
                     val maxValue = bars.maxOrNull()?.coerceAtLeast(1) ?: 1
-                    val gap = if (count > 1) size.width * 0.012f else 0f
-                    val barWidth = ((size.width - gap * (count - 1)) / count).coerceAtLeast(1f)
+                    val slotWidthPx = barSlotWidth(size.width, count)
+                    val barWidthPx = barDrawWidth(slotWidthPx, MAX_BAR_WIDTH.toPx())
                     val baseline = size.height
                     for (index in 0 until count) {
                         val value = bars.getOrElse(index) { 0 }
-                        val x = index * (barWidth + gap)
+                        // 柱子在自己槽位里居中：7 天时不会撑满整格，30 天 / 24 小时与槽位几乎同宽。
+                        val x = index * slotWidthPx + (slotWidthPx - barWidthPx) / 2f
                         val height = if (value <= 0) 2f else {
                             (size.height * (value.toFloat() / maxValue.toFloat())).coerceAtLeast(3f)
                         }
@@ -508,8 +577,36 @@ private fun BarChartCard(
                         drawRoundRect(
                             color = color,
                             topLeft = Offset(x, baseline - height),
-                            size = Size(barWidth, height),
-                            cornerRadius = CornerRadius(barWidth / 2.5f, barWidth / 2.5f),
+                            size = Size(barWidthPx, height),
+                            cornerRadius = CornerRadius(barWidthPx / 2.5f, barWidthPx / 2.5f),
+                        )
+                    }
+                }
+                val index = selected
+                if (index != null && index in bars.indices) {
+                    val label = tooltipLabels.getOrElse(index) { "" }
+                    val plays = bars.getOrElse(index) { 0 }
+                    val duration = formatDuration(durations.getOrElse(index) { 0L })
+                    val centerPx = with(density) {
+                        (slotWidth * (index + 0.5f)).toPx()
+                    }
+                    val maxStart = (constraints.maxWidth - chipWidthPx).coerceAtLeast(0)
+                    val startX = (centerPx - chipWidthPx / 2f).roundToInt().coerceIn(0, maxStart)
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .offset { IntOffset(startX, 0) }
+                            .onSizeChanged { chipWidthPx = it.width },
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.inverseSurface,
+                        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                    ) {
+                        Text(
+                            text = "$label · $plays 次 · $duration",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         )
                     }
                 }
@@ -529,6 +626,15 @@ private fun BarChartCard(
                     }
                 }
             }
+            Text(
+                text = "按住柱子查看详情",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.End,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp),
+            )
         }
     }
 }

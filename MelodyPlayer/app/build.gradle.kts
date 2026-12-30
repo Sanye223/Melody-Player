@@ -38,8 +38,8 @@ android {
         applicationId = "com.melody.player"
         minSdk = 24
         targetSdk = 35
-        versionCode = 55
-        versionName = "2.15.7"
+        versionCode = 56
+        versionName = "2.15.8"
         vectorDrawables { useSupportLibrary = true }
     }
 
