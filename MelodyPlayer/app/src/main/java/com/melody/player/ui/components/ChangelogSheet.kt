@@ -32,6 +32,20 @@ internal data class ChangelogEntry(
 
 internal val changelogEntries: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "2.15.9",
+        date = "2026-12-31",
+        itemsZh = listOf(
+            "歌单详情拖动左侧手柄排序时，拖到列表下边缘或上边缘会自动滚动（与播放队列同一手感：越靠近边缘越快），长歌单可以把曲目一拖到底 / 一拖到顶",
+            "被拖动的曲目改为浮在列表上层跟随手指，浮层始终留在列表视口内：自动滚动时贴住上 / 下边缘，列表滚到顶 / 底后回到对应槽位；即使原位置滚出屏幕也不会中断拖动，轻点手柄不会误触发拖动",
+            "同步修正播放队列拖动排序：自动滚动途中被拖行同样贴住列表上 / 下边缘，不再短暂滚出视口",
+        ),
+        itemsEn = listOf(
+            "In playlist details, dragging the left handle now auto-scrolls the list when you reach the bottom or top edge (same feel as the play queue: faster closer to the edge), so long playlists can be reordered all the way to the end or the top",
+            "The dragged track now floats above the list and follows your finger, and the floating row always stays inside the list viewport: it pins to the top / bottom edge while auto-scrolling and returns to its slot once the list reaches the top / bottom, so the drag is not interrupted even when its original row scrolls off screen; a quick tap on the handle no longer starts a drag by mistake",
+            "Also fixed in the play queue's drag-to-reorder: the dragged row now pins to the top / bottom edge while auto-scrolling instead of briefly leaving the viewport",
+        ),
+    ),
+    ChangelogEntry(
         version = "2.15.8",
         date = "2026-12-31",
         itemsZh = listOf(

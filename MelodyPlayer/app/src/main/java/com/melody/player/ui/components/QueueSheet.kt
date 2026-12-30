@@ -202,6 +202,20 @@ internal fun autoScrollDelta(
 }
 
 /**
+ * 被拖行浮层的纵坐标：把它夹在列表视口内，卡片不会跟着「目标槽位」一起滚出屏幕。
+ * 自动滚动还没把列表滚到顶 / 底时，目标槽位（首位 / 末位）可能还在视口外；
+ * 此时浮层贴住视口上 / 下边缘，槽位进入视口后再自然回到对应位置。
+ */
+internal fun clampFloatingTopPx(
+    slotTopPx: Float,
+    viewportHeightPx: Float,
+    rowHeightPx: Float,
+): Float {
+    val maxTop = (viewportHeightPx - rowHeightPx).coerceAtLeast(0f)
+    return slotTopPx.coerceIn(0f, maxTop)
+}
+
+/**
  * 播放队列底部弹窗。
  *
  * - 展示真实播放队列：[PlayerUiState.queue] 的顺序就是实际播放顺序（随机播放时是重排后的顺序），
@@ -375,9 +389,12 @@ fun PlayQueueSheet(
                 // 被拖行浮在列表之上，不随原槽位一起被回收/裁切
                 val fromIndex = dragState.fromIndex
                 if (fromIndex in queue.indices) {
-                    val slotTopPx =
-                        (fromIndex - listState.firstVisibleItemIndex) * rowHeightPx -
-                            listState.firstVisibleItemScrollOffset + dragState.offsetY
+                    val slotTopPx = clampFloatingTopPx(
+                        slotTopPx = (fromIndex - listState.firstVisibleItemIndex) * rowHeightPx -
+                            listState.firstVisibleItemScrollOffset + dragState.offsetY,
+                        viewportHeightPx = listHeightPx,
+                        rowHeightPx = rowHeightPx,
+                    )
                     val floatingItem = queue[fromIndex]
                     Box(
                         modifier = Modifier

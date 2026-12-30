@@ -13,9 +13,9 @@ online lyric and cover-art lookups and the update checks you trigger or leave en
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202024.10-4285F4?logo=jetpackcompose&logoColor=white)
 ![Media3](https://img.shields.io/badge/Media3-1.4.1-FF6F00)
-![Version](https://img.shields.io/badge/version-2.15.8-1f6feb)
+![Version](https://img.shields.io/badge/version-2.15.9-1f6feb)
 [![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
-![Tests](https://img.shields.io/badge/tests-461-2ea043)
+![Tests](https://img.shields.io/badge/tests-471-2ea043)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 
 [简体中文](README.md) | **English** | [日本語](README.ja.md)
@@ -32,7 +32,7 @@ online lyric and cover-art lookups and the update checks you trigger or leave en
 | **Why** | Half your library has no lyrics, no cover art, no tags. This one goes and gets them. |
 | **How** | `MediaStore` + Media3/ExoPlayer, Compose UI, zero backend, no account |
 | **Stack** | Kotlin 2.0.21 · `compileSdk 35` · `minSdk 24` |
-| **State** | 461 unit tests, including live endpoint smoke tests that skip when offline |
+| **State** | 471 unit tests, including live endpoint smoke tests that skip when offline |
 
 No telemetry. Two network switches plus an optional update check (on by default, at most once a day
 on launch, can be turned off); with both switches off and no update check triggered, zero requests.
@@ -71,8 +71,8 @@ exist or don't scroll. Three things here are deliberately different:
 | **Speed & pitch** | Playback speed 0.5–2.0× (0.05 steps) and pitch -6 to +6 semitones with quick presets; adjust from the new Speed button on the player or Settings → Play, persisted across launches |
 | **Equalizer** | 5-band system equalizer (60Hz / 230Hz / 910Hz / 3.6kHz / 14kHz) with Flat / Pop / Rock / Jazz / Classical / Vocal / Custom presets, an on/off toggle, preset dialog, five sliders and reset; unsupported devices or Bluetooth fall back silently |
 | **App icon** | Four MD3-style launcher icons (Light blue / Purple / Dark / Mono) previewed and switched in Settings → Appearance → App icon; switching reopens the app directly on the new icon without crashing or dropping to the home screen |
-| **Queue** | The rightmost button in the player's bottom control row opens the queue (replacing the old shuffle button); the shuffle toggle now lives in the queue sheet header. See the real playback order, tap to jump, reorder by dragging the left handle, remove items; **dragging to the top or bottom edge auto-scrolls the list with a floating dragged row, and dragging from the folded state expands it to full screen as it scrolls**; song-row menu with “Play next” / “Add to queue”; shuffle reorders the real queue without repeats in a round |
-| **Playlists** | Create / rename / delete playlists, add or remove tracks, reorder by dragging the left handle; import M3U files as new playlists (duplicate names get a number suffix) and export UTF-8 M3U files; play a playlist in order; the top-right menu offers grid size 1–4, sorting, New playlist, Import M3U and Settings |
+| **Queue** | The rightmost button in the player's bottom control row opens the queue (replacing the old shuffle button); the shuffle toggle now lives in the queue sheet header. See the real playback order, tap to jump, reorder by dragging the left handle, remove items; **dragging to the top or bottom edge auto-scrolls the list with a floating dragged row that pins to the top / bottom edge and never leaves the viewport, and dragging from the folded state expands it to full screen as it scrolls**; song-row menu with “Play next” / “Add to queue”; shuffle reorders the real queue without repeats in a round |
+| **Playlists** | Create / rename / delete playlists, add or remove tracks, reorder by dragging the left handle (**dragging to the bottom or top edge of the list auto-scrolls it — same 72dp edge zone and up to 1200px/s as the play queue, faster closer to the edge — so long playlists can be dragged all the way to the end or the top; the dragged row now sits on a fixed gesture layer with a floating overlay above the list that always stays inside the viewport, pinning to the top / bottom edge while auto-scrolling and settling into its slot once the list reaches the top / bottom; it keeps following your finger even when its original row scrolls out of view; a quick tap on the handle does not start a drag, and normal tap-to-play / list scrolling are unchanged**); import M3U files as new playlists (duplicate names get a number suffix) and export UTF-8 M3U files; play a playlist in order; the top-right menu offers grid size 1–4, sorting, New playlist, Import M3U and Settings |
 | **For you home** | Aligned with RetroMusicPlayer: a two-tone title plus listening stats and Settings in the top bar; a banner (recently played album-colour gradient or a custom image, time-of-day greeting, nickname / artist, initial avatar) that can be switched to a compact row in Settings → Appearance; 2×2 quick actions for History / Recently added / Most played / Favorites (Most played greys out when there is no play history; Favorites greys out when empty); New music mix — tracks never played or last played over 30 days ago, hidden when fewer than 10 candidates exist, shown as a 5-column diagonal collage of 8 covers plus one 2×2 text card (tap a cover to play it next, tap the card to queue all 8 in order, refresh to cycle the shuffled pool), switchable in Settings → Appearance; Daily recommendations — up to 12 tracks seeded by the local date (stable within a day, refreshed each day), weighted by favourites, top artists / albums, recent additions and unheard tracks, computed offline on device, with the heading opening the Daily list; Recently added (latest 10) and a last-7-days listening summary card (hidden with no recent plays); most / recently played artists and albums (up to 10 each, recently played still keyed by last-played time) and Favourites |
 | **Listening stats** | Bar-chart entry on the For you top bar with 7 days / 30 days / all time; shows total plays, listening time, unique tracks, top 5 songs / albums / artists, 24-hour distribution, 30-day trend and recent plays (press or drag a bar to see that hour / date, play count and actual listening time; bars are capped at 24dp and centred in their slots so the 7-day trend bars stay slim); listening time accumulates actual playback time (paused time excluded, older records estimated from track length) and is included in JSON backups |
 | **Background** | `MediaSessionService` + ExoPlayer: notification and lock-screen controls, audio focus, pause on headphone unplug, keeps playing screen-off |
@@ -102,6 +102,7 @@ exist or don't scroll. Three things here are deliberately different:
 > **2.15.6**: Main tabs remember scroll positions (For you, Songs, Albums, Artists and Playlists restore after a restart); the play queue and changelog sheets support predictive back and accessibility semantics; releases now use a proper release signing key (older debug-signed installs must be uninstalled and reinstalled, so back up first); added GitHub Actions CI, in-repo release scripts and R8 mapping archiving.
 > **2.15.7**: Added a Listening stats screen from the For you top bar (7 days / 30 days / all time; overview, top 5 songs / albums / artists, 24-hour distribution, 30-day trend, recent plays); listening time now accumulates actual playback time (paused time excluded, saved on pause / track change / about every 30 seconds, older records estimated from track length); lyrics can be searched again (QQ Music + LRCLIB, tap to apply as manual lyrics and remove it, manual search still works when automatic online lyrics is off); playlists support M3U import / export and reorder by dragging the left handle instead of up/down arrows; the project folder is renamed to `MelodyPlayer`.
 > **2.15.8**: The For you home screen is realigned with RetroMusicPlayer: the top bar keeps the two-tone title, listening stats and Settings; the banner can be collapsed into a compact row (initial avatar, greeting and nickname) via the home-banner switch in Settings → Appearance; quick actions are History / Recently added / Most played / Favorites (Most played greys out when there is no play history; Favorites greys out when empty); most / recently played artists and albums (up to 10 each, recently played still keyed by last-played time) and Favourites remain. Three new on-device features: Daily recommendations (up to 12 tracks seeded by the local date — stable within a day and refreshed the next — weighted by favourites, top artists / albums, tracks added in the last 30 days and unheard tracks, excluding anything played in the last 24 hours; the heading opens the new Daily list), Recently added (the latest 10 tracks) and a last-7-days listening summary card (listening time, play count and most-played track; hidden when there are no plays in the last 7 days). The New music mix is aligned upstream: its pool is tracks never played or last played more than 30 days ago, and the whole section is hidden when fewer than 10 candidates exist; it is now a 5-column diagonal collage of 8 covers plus one 2×2 text card — tap a cover to play it next, tap the text card to queue all 8 in order from the first, and the refresh button cycles through the shuffled pool. Settings → Appearance gains two switches for the home banner and the new music mix (on by default), 10 new strings are translated into all 8 languages, and two bugs are fixed: the Rescan button did nothing in an empty library, and with fewer than 8 tracks the New music mix showed blank cells, a wrong “these 8 tracks” label and a start index clamped to the last track. Pressing or dragging a bar on either Listening stats chart now shows that hour / date, play count and actual listening time; bars are capped at 24dp and centred in their slots, so the 7-day trend bars no longer look oversized. All recommendations are computed offline on device; nothing is uploaded.
+> **2.15.9**: Fixed dragging the left handle in playlist details not auto-scrolling when dragged to the end of the list: dragging to the bottom or top edge now scrolls the list (same feel as the play queue — 72dp edge zone, up to 1200px/s, faster closer to the edge), so long playlists can be dragged all the way to the end or the top; the dragged row is now a fixed gesture layer plus a floating overlay above the list that always stays inside the list viewport (pinned to the top / bottom edge while auto-scrolling, then settling into its slot once the list reaches the top / bottom), so scrolling its original row out of view no longer drops the gesture; the play queue's dragged row is pinned the same way; a quick tap on the handle no longer starts a drag, and normal tap-to-play / list scrolling are unchanged.
 
 ## Under the hood: the two pipelines
 
@@ -180,7 +181,7 @@ cd MelodyPlayer
 Ship it to a device (grant the audio permission on first launch):
 
 ```bash
-adb install -r MelodyPlayer/dist/Melody-Player-2.15.8-release.apk
+adb install -r MelodyPlayer/dist/Melody-Player-2.15.9-release.apk
 ```
 
 > Starting with 2.15.6, release builds are **signed with a proper release key**. Versions 2.15.5 and
@@ -189,7 +190,7 @@ adb install -r MelodyPlayer/dist/Melody-Player-2.15.8-release.apk
 > Since 2.12 the application ID is `com.melody.player`; it is a separate app from the old
 > `com.melody.retro` build and does not migrate the old app's data.
 
-Tests — 461 cases, including live-endpoint smoke tests that `assumeTrue`-skip when offline:
+Tests — 471 cases, including live-endpoint smoke tests that `assumeTrue`-skip when offline:
 
 ```bash
 ./gradlew.bat testDebugUnitTest
@@ -204,7 +205,7 @@ Tests — 461 cases, including live-endpoint smoke tests that `assumeTrue`-skip 
 │   │   ├── data/       # MediaStore scan, artwork, lyrics, track info, DataStore
 │   │   ├── playback/   # MediaSessionService + PlayerManager
 │   │   └── ui/         # Compose. theme/RetroColors.kt is the artwork color extraction
-│   ├── app/src/test/   # 461 unit tests, incl. live smoke tests
+│   ├── app/src/test/   # 471 unit tests, incl. live smoke tests
 │   ├── tools/          # on-device verification script + sample audio
 │   └── dist/           # prebuilt APKs
 ├── tools/              # toolchain bootstrap + release scripts + share-package builder
@@ -307,6 +308,6 @@ source included. Full text in [`LICENSE`](LICENSE).
 
 <div align="center">
 
-<sub><code>com.melody.player</code> · versionCode 56 · 2.15.8</sub>
+<sub><code>com.melody.player</code> · versionCode 57 · 2.15.9</sub>
 
 </div>

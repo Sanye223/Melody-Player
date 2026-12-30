@@ -4,7 +4,7 @@
 **视觉层完全按 [RetroMusicPlayer](https://github.com/RetroMusicPlayer/RetroMusicPlayer) 的设计语言重做**：
 配色由当前歌曲封面决定、整屏竖向渐变、通栏迷你播放器、紧凑网格。
 
-- 包名 `com.melody.player`，应用名「Melody Player」，版本 **2.15.7**，目录 `MelodyPlayer/`
+- 包名 `com.melody.player`，应用名「Melody Player」，版本 **2.15.9**，目录 `MelodyPlayer/`
 - 最低支持 **Android 7.0（API 24）**，目标 **Android 15（API 35）**
 - 这是项目当前**唯一**的版本。早期基于 Material Design 3 动态取色的「旋律」曾使用
   `com.melody.player`，1.6.2 版已移除；2.12 起 **Melody Player** 重新使用这个 applicationId。
@@ -97,8 +97,8 @@ Kotlin + Jetpack Compose 重新实现（原项目是 `compileSdk 36` + KSP/Realm
 | 均衡器 | 系统 5 段均衡器（60Hz / 230Hz / 910Hz / 3.6kHz / 14kHz），预设：平直 / 流行 / 摇滚 / 爵士 / 古典 / 人声 / 自定义；开关、预设弹窗、5 段滑杆、重置；不支持时静默降级 |
 | 应用图标 | 4 款 MD3 风格图标（浅蓝 / 紫色 / 深色 / 单色），设置 → 外观 → 应用图标预览切换；切换时先以目标 alias 新建任务再禁用旧 alias，直接在新图标下重开主界面 |
 | 备份与恢复 | 导出 / 恢复 JSON（`format=melody-backup`、`version=1`）：全部设置、歌单、收藏、播放统计（含每条事件的实际收听时长）、手动导入歌词；恢复时可合并（去重，同一事件取较大收听时长）或覆盖；不包含音乐文件与封面缓存 |
-| 播放队列 | 播放页底部控制区最右为队列入口（替换原随机键），随机开关在队列面板标题栏；查看真实播放顺序、点选跳播、按住左侧 48dp 手柄拖动排序（被拖行浮层跟手、有对比色）、删除；**拖到列表上下边缘自动滚动（最高 1200px/s）**；歌曲行菜单支持「下一首播放 / 加入播放队列」；随机播放重排真实队列，一轮不重复。MD3 标准弹层固定露出约 9 行、不再展开全屏；列表在 9 行区域内滚动；点遮罩 / 右上角 X / 返回键 / 按住手柄下拉 / 列表到顶继续下拉均可关闭 |
-| 歌单 | 自建歌单：新建 / 重命名 / 删除、添加 / 移出歌曲、拖动左侧手柄排序（与播放队列同为 44dp 触控区 / 24dp 图标 / 4dp 左内边距）；支持从歌单页菜单导入 M3U 新建歌单（重名加 `(2)` 等后缀）与详情页导出 UTF-8 M3U（`#EXTM3U` / `#EXTINF` 标题 + 艺术家 + 时长）；支持按歌单顺序播放全部或从某首播到末尾 |
+| 播放队列 | 播放页底部控制区最右为队列入口（替换原随机键），随机开关在队列面板标题栏；查看真实播放顺序、点选跳播、按住左侧 48dp 手柄拖动排序（被拖行浮层跟手、有对比色）、删除；**拖到列表上下边缘自动滚动（最高 1200px/s；被拖行浮层自动滚动途中贴住列表上 / 下边缘，不滚出视口）**；歌曲行菜单支持「下一首播放 / 加入播放队列」；随机播放重排真实队列，一轮不重复。MD3 标准弹层固定露出约 9 行、不再展开全屏；列表在 9 行区域内滚动；点遮罩 / 右上角 X / 返回键 / 按住手柄下拉 / 列表到顶继续下拉均可关闭 |
+| 歌单 | 自建歌单：新建 / 重命名 / 删除、添加 / 移出歌曲、拖动左侧手柄排序（与播放队列同为 44dp 触控区 / 24dp 图标 / 4dp 左内边距；**拖到列表下边缘 / 上边缘自动滚动：与播放队列共用 `autoScrollDelta`，72dp 边缘区、最高 1200px/s、越靠近边缘越快，长歌单可一拖到底 / 一拖到顶；被拖行绘制在列表上层浮层，浮层始终留在视口内（自动滚动时贴住上 / 下边缘，滚到顶 / 底后回到对应槽位），原行滚出视口回收也不丢手势；轻点手柄不误触，普通点歌 / 列表滑动不变**）；支持从歌单页菜单导入 M3U 新建歌单（重名加 `(2)` 等后缀）与详情页导出 UTF-8 M3U（`#EXTM3U` / `#EXTINF` 标题 + 艺术家 + 时长）；支持按歌单顺序播放全部或从某首播到末尾 |
 | 收听统计 | For you 顶栏柱状图入口；最近 7 天 / 30 天 / 全部；概览（总播放次数、收听时长、听过的曲目数）、Top 5 歌曲 / 专辑 / 艺术家、24 小时时段分布、30 天趋势、最近播放（柱状图按住 / 拖动查看该时段的时间或日期、播放次数与实际收听时长；柱宽上限 24dp 并在槽位居中，7 天趋势柱不过粗）；收听时长按实际播放累计（250ms ticker 内存累计，暂停不计，暂停 / 切歌 / 每约 30 秒落盘），旧记录无 `listenedMs` 时按曲目时长兜底 |
 | 播放页手势 | **向下滑动收起**播放页、**在迷你播放器上向上滑动展开**；整块面板一起做位移（对齐 RetroMusicPlayer 的 `BottomSheetBehavior`），**不缩放也不变形**。迷你播放器就长在面板顶部，跟着手指一路上移并淡出；面板尾部与导航栏交叉淡化，松开后按位移与速度决定收起还是回弹。迷你播放器上的左右滑切歌在缩起状态可用，与竖直展开/收起手势互不冲突。全部 18 套主题的睡眠 / 收藏操作行与分页圆点都属于封面页，左右切页时随封面一起滑出 / 滑入（歌词页不显示这些控件） |
 | 滚动歌词 | 解析 LRC（含 `[mm:ss.xx]` 时间轴、offset 偏移），随播放进度逐行滚动并高亮，点击歌词行可跳转；兼容增强型 LRC 的逐字标签 `<mm:ss.xxx>`（自动剥离，不显示成正文） |
@@ -114,7 +114,7 @@ Kotlin + Jetpack Compose 重新实现（原项目是 `compileSdk 36` + KSP/Realm
 | 桌面小组件 | **7 款**：全图封面 / 卡片 / 圆形封面 / 经典 / MD3 卡片 / 小尺寸 / 极简文字；支持播放 / 上一曲 / 下一曲与快照持久化 |
 | 后台播放 | `MediaSessionService` + ExoPlayer，通知栏 / 锁屏媒体控制、音频焦点、拔耳机自动暂停 |
 | 通知栏 | 系统媒体控件显示封面、歌名 / 歌手、进度条、上一曲 / 播放暂停 / 下一曲，以及**随机播放**与**收藏当前歌曲**两个自定义按钮，图标状态与 App 内实时同步；通知栏小图标为应用自己的音符（Android 13+ 展开媒体卡片可见自定义按钮，折叠态 / 厂商系统由系统决定） |
-| 更新日志 | 关于页点击「更新日志」打开 MD3 标准底部弹层（默认 50% 屏高，上滑可展开至状态栏下沿且不覆盖状态栏；无右上角关闭按钮，点空白遮罩 / 返回键 / 按住手柄或列表下拉关闭；标题固定、内容可滚动），内容内置 2.15.7～2.14.0，支持中文 / 英文，不跳转 GitHub；更新或首次安装后第一次打开自动弹出更新日志，记录已读版本后不再重复弹 |
+| 更新日志 | 关于页点击「更新日志」打开 MD3 标准底部弹层（默认 50% 屏高，上滑可展开至状态栏下沿且不覆盖状态栏；无右上角关闭按钮，点空白遮罩 / 返回键 / 按住手柄或列表下拉关闭；标题固定、内容可滚动），内容内置 2.15.9～2.14.0，支持中文 / 英文，不跳转 GitHub；更新或首次安装后第一次打开自动弹出更新日志，记录已读版本后不再重复弹 |
 | 睡眠定时 | 设置页或播放页选择 15 / 30 / 60 分钟后暂停，或播完当前歌曲自动暂停；播放页按钮未开启为空心、开启为实心，颜色与相邻按钮一致 |
 
 ## 2. 技术栈
@@ -577,7 +577,7 @@ FLAC、部分 WAV 的容器头里没有 `KEY_BIT_RATE`（无损是恒定质量 V
 | 备份与恢复 | `BackupRepository` 输出 JSON（`format=melody-backup`、`version=1`），包含全部 `AppSettings`、歌单、收藏、播放统计与手动歌词；`BackupSettingsScreen` 用系统文件选择器导出 / 读取，恢复确认弹窗展示数量并提供合并恢复（去重）或覆盖恢复；恢复后刷新主题、语言与媒体库；不包含音乐文件与封面缓存，也不上传 |
 | 通知栏按钮 | `PlaybackService` 通过 `MediaSession.setCustomLayout` 下发随机与收藏两个 `CommandButton`；`onCustomCommand` 收到 `TOGGLE_SHUFFLE` 时调用 `PlayerManager.toggleShuffle()`（真实重排队列，不直接改 ExoPlayer shuffle），收到 `TOGGLE_FAVORITE` 时调用 `FavoriteRepository.toggle`；`observeNotificationControls` 监听播放器状态、收藏集合与语言设置，刷新图标（`ICON_SHUFFLE_OFF/ON`、`ICON_HEART_UNFILLED/FILLED`）与文案；`DefaultMediaNotificationProvider.setSmallIcon(R.drawable.ic_notification)` 替换小图标；纯状态逻辑在 `NotificationControls.kt`。Android 13+ 媒体控件最多 5 个动作位，播放/暂停、上一曲、下一曲占 3 个，两个自定义按钮在展开卡片显示；队列不放进通知栏 |
 | MD3 弹层 | 新增共享 `ui/components/Md3BottomSheet.kt`：外观使用 `BottomSheetDefaults`（28dp 顶部圆角、官方 `DragHandle()`、`ContainerColor`、`ScrimColor`、`Elevation`）；手势使用 `AnchoredDraggableState` 三锚点（Hidden / PartiallyExpanded / Expanded），MD3 的 56dp 位置阈值、125dp/s 速度阈值、300ms FastOutSlowIn 回弹；`NestedScrollConnection` 让内容滚动与弹层拖动协作（折叠时上滑先拉起弹层，展开后内容滚动，到顶继续下滑收回 / 关闭）；支持自定义折叠高度与 `expandable = false` 固定高度；全屏顶部停在状态栏下沿；关闭动画完成 / 拖出到 Hidden 时回调 `onDismissRequest` |
-| 更新日志弹层 | `ui/components/ChangelogSheet.kt` 基于 `Md3BottomSheet`：`CHANGELOG_COLLAPSED_HEIGHT_FRACTION = 0.50f`（默认 50% 屏高），上滑可展开到状态栏下沿且不覆盖状态栏；去掉右上角关闭按钮，点空白遮罩 / 返回键 / 按住手柄或列表下拉关闭；标题固定、内容滚动；`changelogEntries` 直接内置 2.15.7～2.14.0 更新内容与中英文条目，按 `AppLanguage.currentTag` 的 `zh*` 选中文、其它语言显示英文；`AboutScreen` 的「更新日志」通过 `onOpenChangelog` 打开同一个 `ChangelogBottomSheet`，不再 `openUrl(RELEASES_URL)`；`AppRoot` 在设置与权限就绪后读取 `SettingsRepository.lastSeenVersionCode()`，用 `shouldShowChangelogOnLaunch(BuildConfig.VERSION_CODE, lastSeen)` 判断（当前版本号大于上次已读，首次安装 0 也触发，debug 构建不弹），先写入当前版本号再弹出，同版本后续启动不再弹 |
+| 更新日志弹层 | `ui/components/ChangelogSheet.kt` 基于 `Md3BottomSheet`：`CHANGELOG_COLLAPSED_HEIGHT_FRACTION = 0.50f`（默认 50% 屏高），上滑可展开到状态栏下沿且不覆盖状态栏；去掉右上角关闭按钮，点空白遮罩 / 返回键 / 按住手柄或列表下拉关闭；标题固定、内容滚动；`changelogEntries` 直接内置 2.15.9～2.14.0 更新内容与中英文条目，按 `AppLanguage.currentTag` 的 `zh*` 选中文、其它语言显示英文；`AboutScreen` 的「更新日志」通过 `onOpenChangelog` 打开同一个 `ChangelogBottomSheet`，不再 `openUrl(RELEASES_URL)`；`AppRoot` 在设置与权限就绪后读取 `SettingsRepository.lastSeenVersionCode()`，用 `shouldShowChangelogOnLaunch(BuildConfig.VERSION_CODE, lastSeen)` 判断（当前版本号大于上次已读，首次安装 0 也触发，debug 构建不弹），先写入当前版本号再弹出，同版本后续启动不再弹 |
 | 播放队列弹层 | `ui/components/QueueSheet.kt` 基于 `Md3BottomSheet(expandable = false)`，`QueueCollapsedTopInset = 42.dp` 固定露出约 9 行；保留左侧 48dp 手柄拖动排序、边缘自动滚动、随机 / 删除 / 点选跳播；列表到顶继续下拉 / 按住手柄下拉关闭 |
 | 首屏记忆 | `SettingsRepository` 新增 `last_tab_route` 与 `lastTabRoute()` / `setLastTabRoute()`；`AppRoot` 启动时读取并校验为合法底部标签（For you / 歌曲 / 专辑 / 艺术家 / 歌单）后作为 `NavHost` 的 `startDestination`，`navigateTab` 时写入 |
 
@@ -633,7 +633,7 @@ app/src/main/java/com/melody/player/          # applicationId 与 namespace 都�
 │       └── RetroColors.kt       # ★ 封面取色：accent / 渐变 / 迷你播放器底色
 └── util/                        # AudioPermission、Format（时长格式化）
 
-app/src/test/java/com/melody/player/          # 共 411 项，见第 9 节
+app/src/test/java/com/melody/player/          # 共 471 项，见第 9 节
 ├── LyricsLogicTest.kt           # LRC 解析 / 定位 / 在线候选排序（12 项）
 ├── QqMusicLogicTest.kt          # QQ 联想搜索 / 单曲详情 JSON / 实体还原 / 选歌（14 项）
 ├── QueryTextTest.kt             # 搜索词清洗与精简候选（7 项）
@@ -656,6 +656,7 @@ app/src/test/java/com/melody/player/          # 共 411 项，见第 9 节
 ├── BottomNavLabelTest.kt        # 底栏标签单行缩字计算（5 项）
 ├── LibraryOrderingTest.kt       # 网格大小夹取、专辑/艺术家/歌单排序、显示专辑艺术家聚合（6 项）
 ├── QueueGestureTest.kt          # 队列拖拽手势 / 边缘自动滚动 / 折叠态随滚动展开（12 项）
+├── PlaylistReorderTest.kt       # 歌单拖动排序：手柄命中曲目下标、越界不命中、自动滚动后被拖浮层位置与视口夹取（10 项）
 ├── AppIconTest.kt               # 4 款应用图标 alias 与预览资源（3 项）
 ├── EqualizerPresetsTest.kt      # 5 段均衡器预设、增益、音调半音与频率换算（5 项）
 ├── BackupLogicTest.kt           # 备份 JSON 编解码、校验、合并 / 覆盖恢复（7 项）
@@ -688,7 +689,7 @@ tools/
 
 ### 9.1 已完成的自动化验证
 
-全部用例：**461 项通过 / 0 失败 / 0 跳过**（41 个测试类，含真实联网冒烟；断网或接口不可达时联网用例会自动跳过）。
+全部用例：**471 项通过 / 0 失败 / 0 跳过**（42 个测试类，含真实联网冒烟；断网或接口不可达时联网用例会自动跳过）。
 
 | 项目 | 命令 | 结果 |
 | --- | --- | --- |
@@ -718,6 +719,7 @@ tools/
 | For you 首页聚合排序 | 同上（`ForYouSectionsTest`） | 3 项通过 |
 | 版本比较 / 24h 自动检查节流 / GitHub Release JSON 与跳转页解析 | 同上（`UpdateCheckTest`） | 24 项通过 |
 | 队列拖拽手势 / 边缘自动滚动 / 折叠态随滚动展开 | 同上（`QueueGestureTest`） | 12 项通过 |
+| 歌单详情拖动排序：手柄命中曲目下标（跳过头部 / 缺失提示 / 底部提示）、越界不命中、自动滚动后被拖浮层位置换算、浮层夹在视口内（贴住上 / 下边缘、滚到顶 / 底回到槽位） | 同上（`PlaylistReorderTest`） | 10 项通过 |
 | 4 款应用图标 alias 与预览资源 | 同上（`AppIconTest`） | 3 项通过 |
 | 5 段均衡器预设 / 增益 / 音调半音与频率换算 | 同上（`EqualizerPresetsTest`） | 5 项通过 |
 | 备份 JSON 编解码 / 校验 / 合并与覆盖恢复 | 同上（`BackupLogicTest`） | 7 项通过 |

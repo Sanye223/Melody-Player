@@ -5,7 +5,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -56,13 +59,16 @@ import com.melody.player.ui.i18n.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -70,15 +76,22 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.compose.ui.draw.shadow
+import com.melody.player.ui.components.autoScrollDelta
+import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.isActive
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.melody.player.data.M3uCodec
@@ -88,11 +101,50 @@ import com.melody.player.ui.LocalPlayerState
 import com.melody.player.ui.NoInsets
 import com.melody.player.ui.components.AlbumArt
 import com.melody.player.ui.components.SongMenuButton
+import com.melody.player.ui.components.clampFloatingTopPx
 import com.melody.player.util.formatDuration
 import com.melody.player.util.formatSummary
 
 /** 歌单曲目行固定高度：拖动手柄按整行步长换算目标位置，行高必须与之一致。 */
 private val PlaylistRowHeight = 58.dp
+
+/** 左侧拖动手柄列的宽度：行内 start padding 4dp + 手柄 44dp。 */
+private val PlaylistHandleWidth = 48.dp
+
+/** 拖到列表上下边缘这段距离内开始自动滚动（与播放队列一致）。 */
+private val PlaylistAutoScrollEdge = 72.dp
+
+/** 自动滚动的最大速度（px/s），越靠近边缘越快。 */
+private const val PLAYLIST_AUTO_SCROLL_MAX_SPEED = 1200f
+
+/** 可见列表项在视口里的纵向位置：曲目区起始 item 之后的下标减去它即为曲目下标。 */
+internal data class PlaylistRowSlot(
+    val itemIndex: Int,
+    val topPx: Int,
+    val sizePx: Int,
+)
+
+/**
+ * 按手指在列表视口里的纵坐标找出落在哪一首歌的行上。
+ * 命中头部 / 缺失提示 / 底部提示或空白区域时返回 -1，不开始拖动。
+ */
+internal fun playlistTrackIndexAt(
+    pointerY: Float,
+    slots: List<PlaylistRowSlot>,
+    trackStartItemIndex: Int,
+    trackCount: Int,
+): Int {
+    val slot = slots.firstOrNull { pointerY >= it.topPx && pointerY < it.topPx + it.sizePx } ?: return -1
+    val index = slot.itemIndex - trackStartItemIndex
+    return if (index in 0 until trackCount) index else -1
+}
+
+/** 被拖行浮层的纵坐标：起拖时的屏幕位置 − 列表已滚动的距离 + 被拖行相对槽位的位移。 */
+internal fun playlistFloatingTopPx(
+    startRowTopPx: Float,
+    scrollConsumedPx: Float,
+    offsetY: Float,
+): Float = startRowTopPx - scrollConsumedPx + offsetY
 
 /**
  * 歌单详情页：顶栏返回 + 歌单名 + 更多（重命名 / 删除确认），头部「播放全部」「添加歌曲」，
@@ -316,7 +368,13 @@ private fun PlaylistDetailContent(
     val listState = rememberLazyListState()
     val dragState = remember { PlaylistDragState() }
     val haptics = LocalHapticFeedback.current
-    val rowHeightPx = with(LocalDensity.current) { PlaylistRowHeight.toPx() }
+    val density = LocalDensity.current
+    val rowHeightPx = with(density) { PlaylistRowHeight.toPx() }
+    val autoScrollEdgePx = with(density) { PlaylistAutoScrollEdge.toPx() }
+    val handleWidthPx = with(density) { PlaylistHandleWidth.toPx() }
+    var listHeightPx by remember { mutableFloatStateOf(1f) }
+    var dragPointerY by remember { mutableFloatStateOf(0f) }
+    val latestTracks by rememberUpdatedState(tracks)
 
     // 有效曲目 -> 它们在 playlist.trackIds 里的原始下标；移动/移除都基于原始下标或 trackId，
     // 这样歌单里夹着失效曲目时也不会把顺序弄错。
@@ -327,17 +385,116 @@ private fun PlaylistDetailContent(
         }
         tracks.map { track -> firstIndexById[track.id] ?: -1 }
     }
+    val latestRawIndices by rememberUpdatedState(rawIndices)
+    val latestOnMoveTrack by rememberUpdatedState(onMoveTrack)
     val resolvedIds = remember(tracks) { tracks.map { it.id }.toSet() }
     val missingCount = remember(playlist.trackIds, resolvedIds) {
         playlist.trackIds.count { it !in resolvedIds }
     }
     val totalDurationMs = remember(tracks) { tracks.sumOf { it.durationMs } }
 
-    LazyColumn(
-        state = listState,
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 110.dp),
+    // 曲目区前面的固定 item：header 1 个，缺失提示按是否存在再加 1 个；曲目从该下标开始排。
+    val trackStartItemIndex = 1 + if (missingCount > 0) 1 else 0
+
+    // 拖到列表上下边缘时自动滚动，并把滚动量补进被拖行的位移与目标下标（与播放队列同一套手感）。
+    LaunchedEffect(dragState.fromIndex) {
+        if (dragState.fromIndex < 0) return@LaunchedEffect
+        var lastFrameNanos = 0L
+        while (isActive && dragState.fromIndex >= 0) {
+            val now = withFrameNanos { it }
+            val dt = if (lastFrameNanos == 0L) {
+                0f
+            } else {
+                ((now - lastFrameNanos) / 1_000_000_000f).coerceIn(0f, 0.05f)
+            }
+            lastFrameNanos = now
+            val delta = autoScrollDelta(
+                pointerY = dragPointerY,
+                viewportHeight = listHeightPx,
+                edgeZonePx = autoScrollEdgePx,
+                maxSpeedPxPerSec = PLAYLIST_AUTO_SCROLL_MAX_SPEED,
+                dtSeconds = dt,
+            )
+            if (delta != 0f) {
+                val consumed = listState.scrollBy(delta)
+                if (consumed != 0f) {
+                    dragState.onListScrolled(consumed)
+                    dragState.dragBy(consumed, latestTracks.lastIndex)
+                }
+            }
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .onGloballyPositioned { listHeightPx = it.size.height.toFloat().coerceAtLeast(1f) }
+            .pointerInput(rowHeightPx, trackStartItemIndex, listState) {
+                awaitEachGesture {
+                    // 在 Initial 阶段先于列表与行内点击判定：只有落在左侧手柄列且确属曲目行才接管；
+                    // 其余位置直接放行，列表滚动、点歌、更多菜单都保持原样。
+                    // 手势挂在外层固定节点上，曲目行被自动滚动回收后也不会丢事件。
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    if (down.position.x > handleWidthPx) return@awaitEachGesture
+                    val slots = listState.layoutInfo.visibleItemsInfo.map {
+                        PlaylistRowSlot(it.index, it.offset, it.size)
+                    }
+                    val startIndex = playlistTrackIndexAt(
+                        pointerY = down.position.y,
+                        slots = slots,
+                        trackStartItemIndex = trackStartItemIndex,
+                        trackCount = latestTracks.size,
+                    )
+                    if (startIndex !in latestTracks.indices) return@awaitEachGesture
+                    val startRowTop = slots
+                        .firstOrNull { it.itemIndex == startIndex + trackStartItemIndex }
+                        ?.topPx?.toFloat() ?: down.position.y
+                    down.consume()
+                    var dragStarted = false
+                    var lastFingerY = down.position.y
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) {
+                            change.consume()
+                            break
+                        }
+                        val fingerY = change.position.y
+                        if (!dragStarted) {
+                            // 超过触摸阈值才开始拖动：轻点手柄不会震动，也不会误触发排序。
+                            if (abs(fingerY - down.position.y) > viewConfiguration.touchSlop) {
+                                dragStarted = true
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                dragPointerY = fingerY
+                                dragState.start(startIndex, rowHeightPx, startRowTop)
+                                dragState.dragBy(fingerY - down.position.y, latestTracks.lastIndex)
+                            }
+                        } else {
+                            dragState.dragBy(fingerY - lastFingerY, latestTracks.lastIndex)
+                            dragPointerY = fingerY
+                        }
+                        lastFingerY = fingerY
+                        change.consume()
+                    }
+                    if (dragStarted) {
+                        dragState.finish()?.let { (from, to) ->
+                            val rawFrom = latestRawIndices.getOrElse(from) { -1 }
+                            val rawTo = latestRawIndices.getOrElse(to) { -1 }
+                            if (rawFrom >= 0 && rawTo >= 0 && rawFrom != rawTo) {
+                                latestOnMoveTrack(rawFrom, rawTo)
+                            }
+                        }
+                    } else {
+                        dragState.cancel()
+                    }
+                }
+            },
     ) {
+      LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 110.dp),
+      ) {
         item(key = "header") {
             Column(
                 modifier = Modifier
@@ -461,42 +618,24 @@ private fun PlaylistDetailContent(
             }
         } else {
             itemsIndexed(tracks, key = { _, track -> track.id }) { index, track ->
-                val dragging = dragState.fromIndex == index
-                PlaylistTrackRow(
-                    track = track,
-                    isCurrent = currentTrackId == track.id,
-                    isPlaying = isPlaying && currentTrackId == track.id,
-                    dragging = dragging,
-                    translationY = if (dragging) {
-                        dragState.offsetY
-                    } else {
-                        dragState.translationFor(index, rowHeightPx)
-                    },
-                    dragHandleModifier = Modifier.pointerInput(index, rowHeightPx) {
-                        detectDragGestures(
-                            onDragStart = {
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                dragState.start(index, rowHeightPx)
-                            },
-                            onDrag = { change, dragAmount ->
-                                change.consume()
-                                dragState.dragBy(dragAmount.y, tracks.lastIndex)
-                            },
-                            onDragEnd = {
-                                dragState.finish()?.let { (from, to) ->
-                                    val rawFrom = rawIndices.getOrElse(from) { -1 }
-                                    val rawTo = rawIndices.getOrElse(to) { -1 }
-                                    if (rawFrom >= 0 && rawTo >= 0 && rawFrom != rawTo) {
-                                        onMoveTrack(rawFrom, rawTo)
-                                    }
-                                }
-                            },
-                            onDragCancel = { dragState.cancel() },
-                        )
-                    },
-                    onPlay = { onPlayFrom(index) },
-                    onRemove = { onRemoveTrack(track.id) },
-                )
+                if (dragState.fromIndex == index) {
+                    // 被拖行由下方浮层绘制；原槽位保留等高占位，避免列表高度塌陷或跳动。
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(PlaylistRowHeight),
+                    )
+                } else {
+                    PlaylistTrackRow(
+                        track = track,
+                        isCurrent = currentTrackId == track.id,
+                        isPlaying = isPlaying && currentTrackId == track.id,
+                        dragging = false,
+                        translationY = dragState.translationFor(index, rowHeightPx),
+                        onPlay = { onPlayFrom(index) },
+                        onRemove = { onRemoveTrack(track.id) },
+                    )
+                }
             }
             item(key = "footer_tip") {
                 Text(
@@ -510,6 +649,42 @@ private fun PlaylistDetailContent(
                 )
             }
         }
+      }
+
+        // 被拖行随时可能被列表滚出视口回收，因此单独画在列表上层，位置由手势与滚动量推算。
+        val fromIndex = dragState.fromIndex
+        if (fromIndex in tracks.indices) {
+            val floatingTrack = tracks[fromIndex]
+            // 自动滚动还没把列表滚到顶 / 底时，目标槽位可能还在视口外：
+            // 浮层夹在视口内贴住上 / 下边缘，不跟着槽位滚出屏幕，槽位进入视口后再回到对应位置。
+            val floatingTopPx = clampFloatingTopPx(
+                slotTopPx = dragState.floatingTopPx,
+                viewportHeightPx = listHeightPx,
+                rowHeightPx = rowHeightPx,
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(PlaylistRowHeight)
+                    .offset { IntOffset(0, floatingTopPx.roundToInt()) }
+                    .zIndex(2f)
+                    .shadow(12.dp, RoundedCornerShape(14.dp))
+                    .background(
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        shape = RoundedCornerShape(14.dp),
+                    ),
+            ) {
+                PlaylistTrackRow(
+                    track = floatingTrack,
+                    isCurrent = currentTrackId == floatingTrack.id,
+                    isPlaying = isPlaying && currentTrackId == floatingTrack.id,
+                    dragging = true,
+                    translationY = 0f,
+                    onPlay = {},
+                    onRemove = {},
+                )
+            }
+        }
     }
 }
 
@@ -520,7 +695,6 @@ private fun PlaylistTrackRow(
     isPlaying: Boolean,
     dragging: Boolean,
     translationY: Float,
-    dragHandleModifier: Modifier,
     onPlay: () -> Unit,
     onRemove: () -> Unit,
 ) {
@@ -546,7 +720,7 @@ private fun PlaylistTrackRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                modifier = dragHandleModifier
+                modifier = Modifier
                     .fillMaxHeight()
                     .width(44.dp),
                 contentAlignment = Alignment.Center,
@@ -662,13 +836,33 @@ private class PlaylistDragState {
     var offsetY by mutableFloatStateOf(0f)
         private set
 
+    /** 起拖时该行在视口里的上沿坐标（px）。 */
+    var startRowTopPx by mutableFloatStateOf(0f)
+        private set
+
+    /** 拖动期间列表因自动滚动累计滚过的距离（px，向下为正）。 */
+    var scrollConsumedPx by mutableFloatStateOf(0f)
+        private set
+
+    /** 被拖行浮层在列表视口里的上沿坐标。 */
+    val floatingTopPx: Float
+        get() = playlistFloatingTopPx(startRowTopPx, scrollConsumedPx, offsetY)
+
     private var rowHeightPx: Float = 1f
 
-    fun start(index: Int, rowHeightPx: Float) {
+    fun start(index: Int, rowHeightPx: Float, rowTopPx: Float) {
         fromIndex = index
         targetIndex = index
         offsetY = 0f
+        startRowTopPx = rowTopPx
+        scrollConsumedPx = 0f
         this.rowHeightPx = rowHeightPx.coerceAtLeast(1f)
+    }
+
+    /** 列表被自动滚动时同步累计，让浮层随列表内容一起滚动，而让位/目标仍按手指位置推进。 */
+    fun onListScrolled(delta: Float) {
+        if (fromIndex < 0 || delta == 0f) return
+        scrollConsumedPx += delta
     }
 
     fun dragBy(deltaY: Float, lastIndex: Int) {
@@ -694,6 +888,8 @@ private class PlaylistDragState {
         fromIndex = -1
         targetIndex = -1
         offsetY = 0f
+        startRowTopPx = 0f
+        scrollConsumedPx = 0f
     }
 
     fun translationFor(index: Int, rowHeightPx: Float): Float {
