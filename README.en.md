@@ -203,9 +203,9 @@ Tests — 418 cases, including live-endpoint smoke tests that `assumeTrue`-skip 
 │   ├── app/src/test/   # 418 unit tests, incl. live smoke tests
 │   ├── tools/          # on-device verification script + sample audio
 │   └── dist/           # prebuilt APKs
-├── tools/              # toolchain bootstrap + share-package builder
-├── HANDOFF.md          # hand-off notes: code map, API gotchas, invariants
-└── backup/             # previous 2.3.0 build (gitignored)
+├── tools/              # toolchain bootstrap + release scripts + share-package builder
+├── docs/               # release process, signing, device regression checklist
+└── backup/             # local backup archive (gitignored)
 ```
 
 ## Stack
@@ -244,9 +244,8 @@ and playlists never leave the device.
   still shows the last snapshot, but its buttons can only try to reopen the app.
 - App language covers in-app text and widget labels; system notification strings follow the system language.
 - The online features lean on undocumented public endpoints (QQ Music / iTunes / LRCLIB). **They will
-  break eventually**, and there's no API key to fall back on. The endpoints and every gotcha we hit
-  are documented in [`HANDOFF.md`](HANDOFF.md) (Chinese) §3–4, so the next person doesn't have to
-  rediscover them.
+  break eventually**, and there's no API key to fall back on. The endpoints and gotchas are
+  documented in [`MelodyRetro/README.md`](MelodyRetro/README.md).
 - No embedded art + a filename that gives nothing away = placeholder art. Can't magic it.
 - Tested on exactly one physical device. YMMV.
 

@@ -83,4 +83,4 @@
 - [ ] `backup/mappings/Melody-Player-<version>-mapping.txt.gz` 已生成并与 APK 同一次构建
 - [ ] GitHub Release 正文只含当前版本，无历史版本滚动
 - [ ] Release 附件包含 APK 与 `Melody-Player-<version>-mapping.txt.gz`
-- [ ] `HANDOFF.md` 与 README 当前版本 / 测试计数已同步
+- [ ] README 当前版本 / 测试计数已同步（本地交接记录单独维护）

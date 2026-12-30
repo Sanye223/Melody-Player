@@ -199,9 +199,9 @@ adb install -r MelodyRetro/dist/Melody-Player-2.15.6-release.apk
 │   ├── app/src/test/      # 418 项单元测试（含真实联网冒烟）
 │   ├── tools/             # 真机验证脚本 + 测试音频
 │   └── dist/              # 打好的 APK
-├── tools/                 # 环境自举 + 分享包打包脚本
-├── HANDOFF.md             # 给接手者 / AI 的说明书
-└── backup/                # 上一版 2.3.0 归档（.gitignore，未推送）
+├── tools/                 # 环境自举 + 发布脚本 + 分享包打包脚本
+├── docs/                  # 发布流程 / 签名说明 / 真机回归清单
+└── backup/                # 本机备份归档（.gitignore，未推送）
 ```
 
 ## 技术栈
@@ -237,7 +237,7 @@ adb install -r MelodyRetro/dist/Melody-Player-2.15.6-release.apk
 - 桌面小组件的播放控制需要 App 的播放会话还活着；进程被杀后组件仍显示上次歌曲快照，但控制按钮只能尝试重新打开 App。
 - 多语言覆盖界面文案与小组件文案；系统通知栏等由系统 / Media3 提供的内容随系统语言，不跟随 App 内语言。
 - 在线歌词与封面依赖第三方公开接口（QQ 音乐 / iTunes / LRCLIB），**对方改动就失效**，
-  接口细节与踩过的坑记录在 [`HANDOFF.md`](HANDOFF.md) 第 3、4 节。
+  接口细节与踩过的坑记录在 [`MelodyRetro/README.md`](MelodyRetro/README.md)。
 - 音乐文件本身没有内嵌封面、文件名也不含歌名和艺术家时，猜不准就只能显示占位图。
 - 只在个人真机上验证过，没有做多机型 / 多分辨率测试。
 
@@ -299,7 +299,9 @@ the Free Software Foundation, either version 3 of the License, or
 | 文件 | 内容 |
 | --- | --- |
 | [`MelodyRetro/README.md`](MelodyRetro/README.md) | 完整技术文档：设计语言与取色实现、歌词容错矩阵、封面打分表、缓存与 LRU、工程结构 |
-| [`HANDOFF.md`](HANDOFF.md) | 交接说明：三步上手、代码地图、外部接口的四个坑、7 条改动不变式、待验证项 |
+| [`docs/RELEASE.md`](docs/RELEASE.md) | 发布流程、发布脚本与 R8 mapping 归档 |
+| [`docs/REGRESSION.md`](docs/REGRESSION.md) | 真机回归清单 |
+| [`docs/SIGNING.md`](docs/SIGNING.md) | 签名策略与 keystore 说明 |
 
 
 ---

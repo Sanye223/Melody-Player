@@ -22,6 +22,7 @@ exports/
 backup/
 .workbuddy/
 tools/i18n-dec/
+HANDOFF.md
 
 # IDE
 .idea/

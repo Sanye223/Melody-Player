@@ -15,7 +15,7 @@
 ## 发布步骤
 
 1. 更新 `MelodyRetro/app/build.gradle.kts` 的 `versionCode` / `versionName`，同步 `ChangelogSheet.kt` 的 `changelogEntries`（中英文）。
-2. 更新 `tools/release-notes/<version>.md`（只写当前版本）；需要时同步 README / HANDOFF 的当前状态与测试计数。
+2. 更新 `tools/release-notes/<version>.md`（只写当前版本）；需要时同步 README 的当前状态与测试计数。
 3. 本地构建、测试并打包：
 
    ```powershell
@@ -39,7 +39,7 @@
    ```
 
    脚本通过 `git credential fill` 取 token，不落盘、不打印；重复执行安全，已存在的 Release 和附件会跳过。
-7. 发布后记录 commit / tag / Release id / APK 大小与 SHA256 到 `HANDOFF.md`。
+7. 发布后在本地交接记录（`HANDOFF.md`，不随仓库发布）中记录 commit / tag / Release id / APK 大小与 SHA256。
 
 ## R8 mapping 归档
 
