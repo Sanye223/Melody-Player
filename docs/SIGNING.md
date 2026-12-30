@@ -11,13 +11,11 @@ Melody Player 的 release 构建支持两套签名方式，优先级从高到低
 
 配置逻辑在 `MelodyRetro/app/build.gradle.kts` 顶部与 `signingConfigs` / `buildTypes.release` 中；示例见 `MelodyRetro/keystore.properties.example`。`keystore.properties`、`*.jks`、`*.keystore` 均已加入 `.gitignore`，密钥与密码**绝不入库、绝不贴到聊天或日志**。
 
-## 当前状态（2026-12-30）
+## 当前状态
 
-- 已生成正式 keystore 并启用：`MelodyRetro/keystore/melody-release.jks`，别名 `melody`，配置在 `MelodyRetro/keystore.properties`（两者均被 `.gitignore` 忽略；密码只存在本机该文件中，不在文档或聊天里）。
-- 另有一份备份在 `backup/signing/`（同样不入库），并已复制到 U 盘 `G:\Melody-Signing\`（含 `melody-release.jks`、`keystore.properties` 与 `README.txt`；U 盘盘符变化时以实际为准）。**请把 keystore 与 `keystore.properties` 长期离线保存**；丢失后无法再对已发布应用做覆盖升级。
-- 证书信息：`CN=Melody Player, O=Melody, C=CN`；SHA-256 `05d518316ed912b19d588565f6df6571f0f7410055c34bb6f686cd312d05d908`。
-- 已验证：`assembleRelease` 产物用 `apksigner verify --print-certs` 显示上述证书；模拟器卸载旧 debug 签名版后成功安装正式签名版并启动。
-- 注意：已发布的 2.15.5 及更早版本仍是 **debug 签名**；从下一个正式版本起使用正式签名，老用户需要先卸载旧版再安装（本地数据会丢失，建议先导出备份）。
+- 本机已生成并启用正式签名，release 构建使用正式签名；密钥、`keystore.properties` 与备份均放在本机私有目录（已被 `.gitignore` 忽略），公开仓库和文档不记录具体路径、别名、密码或证书指纹。
+- 已验证：`assembleRelease` 产物用 `apksigner verify --print-certs` 显示非 Debug 证书；模拟器卸载旧 debug 签名版后成功安装正式签名版并启动。
+- 注意：已发布的 2.15.5 及更早版本仍是 **debug 签名**；从 2.15.6 起使用正式签名，老用户需要先卸载旧版再安装（本地数据会丢失，建议先导出备份）。
 
 ## 生成正式 keystore
 

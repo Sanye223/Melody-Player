@@ -2,16 +2,16 @@
 
 运行时翻译基础设施：**源语言为简体中文**，支持 8 种语言：
 
-| 标签 | 语言 | 翻译文件 | 维护者 |
-| --- | --- | --- | --- |
-| `zh-CN` | 简体中文（源） | `assets/i18n/zh-CN.json`（空 `{}`，直接显示源文） | — |
-| `zh-TW` | 繁體中文 | `assets/i18n/zh-TW.json` | task-14 |
-| `en` | English | `assets/i18n/en.json` | task-14 |
-| `ja` | 日本語 | `assets/i18n/ja.json` | task-14 |
-| `ko` | 한국어 | `assets/i18n/ko.json` | task-14 |
-| `es` | Español | `assets/i18n/es.json` | task-15（`i18n-dec-agent`） |
-| `fr` | Français | `assets/i18n/fr.json` | task-15 |
-| `de` | Deutsch | `assets/i18n/de.json` | task-15 |
+| 标签 | 语言 | 翻译文件 |
+| --- | --- | --- |
+| `zh-CN` | 简体中文（源） | `assets/i18n/zh-CN.json`（空 `{}`，直接显示源文） |
+| `zh-TW` | 繁體中文 | `assets/i18n/zh-TW.json` |
+| `en` | English | `assets/i18n/en.json` |
+| `ja` | 日本語 | `assets/i18n/ja.json` |
+| `ko` | 한국어 | `assets/i18n/ko.json` |
+| `es` | Español | `assets/i18n/es.json` |
+| `fr` | Français | `assets/i18n/fr.json` |
+| `de` | Deutsch | `assets/i18n/de.json` |
 
 > 当前（2026-12-29）各语言均为 **404 个键**（源码基线 404），`zh-CN.json` 为 `{}`。
 > 实际条数以 `python tools/i18n/verify.py` 输出为准；源码新增文案后必须补齐（见下文“刷新流程”）。
@@ -64,8 +64,8 @@ object AppLanguage {
 
 ### 接入位置
 
-* **已完成（task-14）**：`MelodyApp.onCreate()` 调用了 `AppLanguage.init(this)`。
-* **AppRoot（lead 接入）**：拿到设置后用 `LaunchedEffect` 同步，不要在组合中直接写状态：
+* **已完成**：`MelodyApp.onCreate()` 调用了 `AppLanguage.init(this)`。
+* **AppRoot**：拿到设置后用 `LaunchedEffect` 同步，不要在组合中直接写状态：
 
   ```kotlin
   LaunchedEffect(settings.language) {
@@ -74,7 +74,7 @@ object AppLanguage {
   ```
 
   读取 `currentTag` 的 `Text`（即下面的包装 `Text`）会自动重组，无需重建 Activity。
-* **UI 文件（lead 接入）**：把 `import androidx.compose.material3.Text` 换成
+* **UI 文件**：把 `import androidx.compose.material3.Text` 换成
   `import com.melody.player.ui.i18n.Text`（当前有 23 个文件，**不要**动 `TextButton`、`TextField` 等其它 import；
   当前没有 `import androidx.compose.material3.*` 通配符，若有需显式加 `Text` 的 import 并避免歧义）。
   调用点无需修改，参数与 Material3 1.3.1 完全一致：
@@ -196,7 +196,7 @@ object AppLanguage {
 
 * **`关闭`（已消歧）**：原先源字符串同时用于睡眠定时的“Off”选项（`playback/SleepTimer.kt` 的 `SleepTimerMode.OFF`）和
   对话框按钮 / 无障碍“关闭”（`SleepTimerDialog`、`PlaylistDetailScreen` 的 contentDescription），扁平映射无法区分。
-  lead 已把 `SleepTimer.kt` 的 `SleepTimerMode.OFF` 源文改为 `"未开启"`（该键已有 Off 译文），因此
+  已把 `SleepTimer.kt` 的 `SleepTimerMode.OFF` 源文改为 `"未开启"`（该键已有 Off 译文），因此
   `关闭` 现在只表示 Close：**Close / 閉じる / 닫기 / 關閉**（es: Cerrar、fr: Fermer、de: Schließen）；
   `未开启` 表示 Off：**Off / オフ / 꺼짐 / 未開啟**（es: Desactivado、fr: Désactivé、de: Deaktiviert）。
 * **`${track.year} 年`** 等：ja 的译文与源文相同是正常的（日语也用“年”）；zh-TW 有 57 条与源文相同（繁简同形），均属正常。
@@ -204,9 +204,9 @@ object AppLanguage {
 
 ---
 
-## 4. 刷新流程（其他代理新增中文文案后）
+## 4. 刷新流程（新增中文文案后）
 
-在 `D:\Melody\MelodyRetro` 下执行（Windows 上把 `python` 换成本机/内置 Python 均可）：
+在 `MelodyRetro` 目录下执行（Windows 上把 `python` 换成本机/内置 Python 均可）：
 
 ```powershell
 # 1) 重新扫描源码，更新基准快照（会打印总条数；加 --print 可列出全部词条）
@@ -217,8 +217,7 @@ python tools/i18n/extract.py
 python tools/i18n/verify.py --todo
 ```
 
-3) 把缺失的词条按 `{"源中文": "译文"}` 补进 `en.json` / `ja.json` / `ko.json` / `zh-TW.json`；
-   es/fr/de 由 `i18n-dec-agent`（task-15）或 lead 补。**只追加/修改对应键**，不要重排或整文件重写；
+3) 把缺失的词条按 `{"源中文": "译文"}` 补进 `en.json` / `ja.json` / `ko.json` / `zh-TW.json` / `es.json` / `fr.json` / `de.json`。**只追加/修改对应键**，不要重排或整文件重写；
    注意保留占位符、` · ` 边界、`，` 结尾、换行数量（见第 3 节）。
 4) 再跑 `python tools/i18n/verify.py`，直到 `0 个错误`（2 个“与源文相同”警告为正常）。
    如默认资源 `res/values/*.xml`（`strings.xml`、`widget_strings.xml`）也新增了 `string`，
@@ -227,7 +226,7 @@ python tools/i18n/verify.py --todo
 
 > `extract.py` 的抽取是“全量源码含中文的字面量”，不是只抽 UI：日志、异常、文件名模板里的中文也会进键表
 > （如 `QQ音乐`、`歌词目录不可用`、`${track.year} 年`）。多翻不碍事；若某条新文案确认不需要翻译，
-> 也建议保留键/译文，避免 `verify` 报“缺失”，或由 lead 决定是否调整抽取过滤。
+> 也建议保留键/译文，避免 `verify` 报“缺失”，或决定是否调整抽取过滤。
 
 ### 当前基准
 
@@ -253,14 +252,13 @@ python tools/i18n/verify.py --todo
    `buildString` 摘要（`formatSummary` + ` · 空歌单` + ` · N 首已失效`）、队列头部、累计播放次数、
    `sleepTimerSummary`、`currentNotice.message` / `failure.message`、`打开$title`、`sourceLabel` 的来源名、歌词来源徽标等。
    若新增拼接文案，请让其中至少一个片段是源码字面量，并保持同样的组合模式；或把整句改成单个模板。
-3. **`关闭` 歧义已解决**：lead 已把 `SleepTimerMode.OFF` 的源文改成 `未开启`，`关闭` 只表示 Close（见 3.4）。
+3. **`关闭` 歧义已解决**：已把 `SleepTimerMode.OFF` 的源文改成 `未开启`，`关闭` 只表示 Close（见 3.4）。
 4. **未做整项目 Gradle 构建**（按任务约束）：仅对 `AppLanguage.kt` + `LocalizedText.kt` 用本地
-   Kotlin 2.0.21 + Compose 编译器插件 + Material3 1.3.1 classes.jar 做了独立编译（EXIT=0），
-   并用反射注入真实 `en/ja/ko/zh-TW.json` 跑了 85 条行为断言（PASS=85 FAIL=0）。整包编译/单测由 lead 统一执行。
+   已用真实 `en/ja/ko/zh-TW.json` 跑过行为断言；整包编译与单测以 `./gradlew testDebugUnitTest` 为准。
 5. **首次切换语言同步读 assets**（`en` + 目标语言约 60KB JSON）：在 `setLanguage` 所在主线程完成，
    耗时通常为个位数毫秒；重复切换走缓存。未做异步预加载。
 6. **`values-es/fr/de` 未建立**：系统级 `app_name`/小组件文案对 es/fr/de 回退英文；应用内界面由 JSON 翻译。
-   如需桌面小组件/启动器名称也本地化为 es/fr/de，需后续补 `values-es`/`values-fr`/`values-de`（task-15 范围之外）。
+   如需桌面小组件/启动器名称也本地化为 es/fr/de，需后续补 `values-es`/`values-fr`/`values-de`。
 7. **`AppLanguage.init` 必须早于任何 `translate`**：`MelodyApp` 已调用；其他入口（测试、Preview）未 init 时
    `setLanguage("en")` 仍不会崩，`translate` 返回源文。Previews 若需英文可在 Preview 内调用 `setLanguage`（但 Preview 无 assets）。
 8. **`AppLanguage` 是进程级单例**：切换语言影响整个进程；语言状态不持久化（持久化由 `SettingsRepository.language` 负责）。
@@ -285,9 +283,9 @@ python tools/i18n/verify.py --todo
 
 ---
 
-## 7. 翻译维护备忘（task-14 语言）
+## 7. 翻译维护备忘
 
-* en/ja/ko/zh-TW 由 task-14 一次性按 403 键生成，后续新增键用 keyed delta 追加（源字符串为键，插入顺序无关）；2.14.5 已同步到 404 键。
+* en/ja/ko/zh-TW 按 403 键生成，后续新增键用 keyed delta 追加（源字符串为键，插入顺序无关）；2.14.5 已同步到 404 键。
 * 术语统一：Playlist=歌单/プレイリスト/재생목록/歌單；Sleep timer=睡眠定时/睡眠タイマー/수면 타이머/睡眠定時；
   Lyrics=歌词/歌詞/가사/歌詞；Now playing=正在播放/再生中/재생 중/正在播放；Shuffle=随机播放/シャッフル/셔플/隨機播放；
   Queue=播放队列/再生キュー/재생 대기열/播放佇列；Favorite=收藏/お気に入り/즐겨찾기/收藏。

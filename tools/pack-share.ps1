@@ -1,7 +1,7 @@
 # =============================================================================
 #  Build a slim, transferable ZIP of the whole project.
 #
-#  Includes : MelodyRetro/ source, HANDOFF.md, README.md / .en.md / .ja.md,
+#  Includes : MelodyRetro/ source, README.md / .en.md / .ja.md, docs/,
 #             LICENSE, tools/, the release APK
 #  Excludes : build/ .gradle/ .kotlin/ dist/ local.properties .buildtools/
 #             .refs/ backup/  (all machine-specific or regenerable)
@@ -40,7 +40,7 @@ foreach ($proj in @('MelodyRetro')) {
 # hand-off docs + bootstrap script
 # README.* and LICENSE live at the repo root too — a package without them
 # looks like an orphaned source dump
-foreach ($doc in @('HANDOFF.md', '.gitignore', 'LICENSE',
+foreach ($doc in @('.gitignore', 'LICENSE',
                    'README.md', 'README.en.md', 'README.ja.md')) {
     $p = Join-Path $root $doc
     if (Test-Path $p) { Copy-Item $p $staging -Force } else { Write-Host "WARN: missing doc (skip): $doc" }
@@ -73,23 +73,23 @@ foreach ($a in $apks) {
     }
 }
 
-# a tiny pointer at the top so a fresh reader finds the hand-off doc first
+# a tiny pointer at the top so a fresh reader finds the README first
 $readme = @'
-Melody Player - hand-off package
-================================
+Melody Player - source package
+==============================
 
-Read HANDOFF.md first. It explains:
+Read README.md first. It explains:
   - how to bootstrap the build environment (tools/setup-buildtools.ps1)
   - how to build / install
-  - the code map, the external APIs and their gotchas
-  - what is currently unverified
+  - the feature overview and project layout
+  - release / signing / device regression docs in docs/
 
 Quick start:
   powershell -ExecutionPolicy Bypass -File tools\setup-buildtools.ps1
   cd MelodyRetro
   .\gradlew.bat --no-daemon --console=plain assembleDebug
 
-The prebuilt (debug-signed) APK is in apk/.
+The prebuilt APK is in apk/.
 '@
 Set-Content -Path (Join-Path $staging 'README.txt') -Value $readme -Encoding ASCII
 

@@ -39,7 +39,7 @@
    ```
 
    脚本通过 `git credential fill` 取 token，不落盘、不打印；重复执行安全，已存在的 Release 和附件会跳过。
-7. 发布后在本地交接记录（`HANDOFF.md`，不随仓库发布）中记录 commit / tag / Release id / APK 大小与 SHA256。
+7. 发布后在本地私有交接记录（不随仓库发布）中记录 commit / tag / Release id / APK 大小与 SHA256。
 
 ## R8 mapping 归档
 

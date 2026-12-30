@@ -20,7 +20,6 @@ exports/
 
 # 本机私有状态，不入库
 backup/
-.workbuddy/
 tools/i18n-dec/
 HANDOFF.md
 
