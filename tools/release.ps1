@@ -111,7 +111,7 @@ if (-not $NotesFile) {
 if (-not $NotesFile -or -not (Test-Path $NotesFile)) {
     throw "Release notes not found: pass -NotesFile or create tools\release-notes\$version.md"
 }
-$body = Get-Content -Raw -Encoding UTF8 $NotesFile
+$body = [string](Get-Content -Raw -Encoding UTF8 $NotesFile)
 $repo = 'Sanye223/Melody-Player'
 $releaseName = "Melody Player $version"
 
@@ -145,11 +145,13 @@ try {
     Write-Host "created release: $($release.html_url)"
 } catch {
     $status = $_.Exception.Response.StatusCode.value__
-    if ($status -eq 422) {
+    $detail = [string]$_.ErrorDetails.Message
+    if ($detail.Length -gt 1000) { $detail = $detail.Substring(0, 1000) }
+    if ($status -eq 422 -and $detail -match 'already_exists') {
         $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/tags/$tag" -Headers $headers -TimeoutSec 60
         Write-Host "release already exists: $($release.html_url)"
     } else {
-        throw
+        throw "create release failed ($status): $detail"
     }
 }
 
