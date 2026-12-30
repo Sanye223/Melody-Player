@@ -21,6 +21,7 @@ exports/
 # 本机私有状态，不入库
 backup/
 tools/i18n-dec/
+# 本地交接文档：仅本机保存，禁止 git add -f 或推送到公开仓库
 HANDOFF.md
 
 # IDE

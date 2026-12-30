@@ -2,6 +2,8 @@
 
 仓库内已收拢发布相关脚本与模板，不再依赖本机临时脚本。
 
+> **本地文件不入库**：`HANDOFF.md`、`backup/`、`tools/i18n-dec/`、`keystore.properties`、`*.keystore` 等本机私有文件已列入 `.gitignore`。其中 `HANDOFF.md` 只保存在本机，**禁止 `git add -f HANDOFF.md`、禁止移除忽略规则、禁止提交或推送到公开仓库**。
+
 ## 文件
 
 | 路径 | 用途 |
