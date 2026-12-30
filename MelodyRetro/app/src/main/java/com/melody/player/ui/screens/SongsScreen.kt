@@ -63,6 +63,8 @@ import com.melody.player.ui.components.MetroMenuChoice
 import com.melody.player.ui.components.MetroMenuItem
 import com.melody.player.ui.components.MetroOptionsMenuButton
 import com.melody.player.ui.components.normalizeListGridStyle
+import com.melody.player.ui.components.rememberPersistedGridState
+import com.melody.player.ui.components.rememberPersistedListState
 import com.melody.player.ui.components.SongRow
 import com.melody.player.ui.theme.AppearanceOptions
 
@@ -85,6 +87,8 @@ fun SongsScreen(
     var query by rememberSaveable { mutableStateOf("") }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    val gridState = if (songGridSize > 1) rememberPersistedGridState("songs_grid") else null
+    val listState = if (songGridSize <= 1) rememberPersistedListState("songs_list") else null
     val focusRequester = remember { FocusRequester() }
 
     val filtered = remember(state.tracks, query) {
@@ -199,6 +203,7 @@ fun SongsScreen(
 
                 else -> if (songGridSize > 1) {
                     LazyVerticalGrid(
+                        state = gridState!!,
                         columns = GridCells.Fixed(songGridSize),
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
@@ -217,6 +222,7 @@ fun SongsScreen(
                     }
                 } else {
                     LazyColumn(
+                        state = listState!!,
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(bottom = 96.dp),
                         verticalArrangement = Arrangement.Top,

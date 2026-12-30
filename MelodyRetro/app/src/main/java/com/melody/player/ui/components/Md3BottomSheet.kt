@@ -2,7 +2,7 @@
 
 package com.melody.player.ui.components
 
-import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.splineBasedDecay
@@ -13,7 +13,8 @@ import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.gestures.animateTo
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -47,12 +48,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -61,6 +65,39 @@ enum class Md3SheetValue {
     PartiallyExpanded,
     Expanded,
 }
+
+internal data class Md3SheetMetrics(
+    val fullHeightPx: Float,
+    val statusBarTopPx: Float,
+    val collapsedOffsetPx: Float,
+    val expandedOffsetPx: Float,
+    val hiddenOffsetPx: Float,
+)
+
+internal fun computeMd3SheetMetrics(
+    fullHeightPx: Float,
+    statusBarTopPx: Float,
+    collapsedTopPx: Float,
+    expandable: Boolean,
+): Md3SheetMetrics {
+    val status = statusBarTopPx.coerceAtLeast(0f)
+    val full = fullHeightPx.coerceAtLeast(status)
+    val collapsed = collapsedTopPx.coerceIn(status, full)
+    return Md3SheetMetrics(
+        fullHeightPx = full,
+        statusBarTopPx = status,
+        collapsedOffsetPx = collapsed,
+        expandedOffsetPx = if (expandable) status else collapsed,
+        hiddenOffsetPx = full,
+    )
+}
+
+internal fun md3ScrimProgress(
+    currentOffset: Float,
+    hiddenOffsetPx: Float,
+    expandedOffsetPx: Float,
+): Float = ((hiddenOffsetPx - currentOffset) /
+    (hiddenOffsetPx - expandedOffsetPx).coerceAtLeast(1f)).coerceIn(0f, 1f)
 
 /** MD3 弹层的位置 / 展开控制，供内容区（如队列自动滚动时展开）使用。 */
 @Stable
@@ -126,6 +163,7 @@ fun Md3BottomSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     expandable: Boolean = true,
+    sheetTitle: String = "底部弹层",
     collapsedTop: (fullHeightPx: Float, statusBarTopPx: Float) -> Float,
     content: @Composable ColumnScope.(Md3BottomSheetScope) -> Unit,
 ) {
@@ -145,11 +183,17 @@ fun Md3BottomSheet(
             .zIndex(20f)
             .clipToBounds(),
     ) {
-        val fullHeightPx = constraints.maxHeight.toFloat()
-        val collapsedOffsetPx = collapsedTop(fullHeightPx, statusBarTopPx)
-            .coerceIn(statusBarTopPx, fullHeightPx)
-        val expandedOffsetPx = if (expandable) statusBarTopPx else collapsedOffsetPx
-        val hiddenOffsetPx = fullHeightPx
+        val rawFullHeightPx = constraints.maxHeight.toFloat()
+        val sheetMetrics = computeMd3SheetMetrics(
+            fullHeightPx = rawFullHeightPx,
+            statusBarTopPx = statusBarTopPx,
+            collapsedTopPx = collapsedTop(rawFullHeightPx, statusBarTopPx),
+            expandable = expandable,
+        )
+        val fullHeightPx = sheetMetrics.fullHeightPx
+        val collapsedOffsetPx = sheetMetrics.collapsedOffsetPx
+        val expandedOffsetPx = sheetMetrics.expandedOffsetPx
+        val hiddenOffsetPx = sheetMetrics.hiddenOffsetPx
         val anchors = remember(fullHeightPx, statusBarTopPx, collapsedOffsetPx, expandable) {
             DraggableAnchors {
                 Md3SheetValue.Hidden at hiddenOffsetPx
@@ -191,7 +235,35 @@ fun Md3BottomSheet(
             sheetScope.dismissAction = ::dismiss
         }
 
-        BackHandler { dismiss() }
+        // 预测性返回：手势进行时把弹层按进度拖向隐藏锚点，取消则回弹到原锚点，提交后关闭。
+        PredictiveBackHandler(enabled = !dismissed) { backEvents ->
+            val startValue = anchored.currentValue.takeIf { it != Md3SheetValue.Hidden }
+                ?: if (expandable) Md3SheetValue.PartiallyExpanded else Md3SheetValue.Expanded
+            val fallbackOffset = when (startValue) {
+                Md3SheetValue.Expanded -> expandedOffsetPx
+                Md3SheetValue.PartiallyExpanded -> collapsedOffsetPx
+                Md3SheetValue.Hidden -> hiddenOffsetPx
+            }
+            val startOffset = anchored.offset.takeUnless { it.isNaN() } ?: fallbackOffset
+            // 手势过程中停在隐藏锚点上方 2px，避免 snapshotFlow 提前判定为已关闭导致取消手势无法回弹
+            val maxGestureOffset = (hiddenOffsetPx - 2f).coerceAtLeast(startOffset)
+            var dragging = false
+            try {
+                backEvents.collect { event ->
+                    dragging = true
+                    val target = (startOffset +
+                        (hiddenOffsetPx - startOffset) * event.progress.coerceIn(0f, 1f))
+                        .coerceAtMost(maxGestureOffset)
+                    anchored.dispatchRawDelta(target - anchored.offset)
+                }
+            } catch (e: CancellationException) {
+                if (dragging) {
+                    scope.launch { anchored.animateTo(startValue) }
+                }
+                throw e
+            }
+            if (!dismissed) dismiss()
+        }
 
         LaunchedEffect(Unit) {
             if (!hasBeenVisible) {
@@ -259,16 +331,18 @@ fun Md3BottomSheet(
 
         val currentOffset = anchored.offset.takeUnless { it.isNaN() } ?: hiddenOffsetPx
         val scrimColor = BottomSheetDefaults.ScrimColor
-        val scrimProgress = ((hiddenOffsetPx - currentOffset) /
-            (hiddenOffsetPx - expandedOffsetPx).coerceAtLeast(1f)).coerceIn(0f, 1f)
+        val scrimProgress = md3ScrimProgress(currentOffset, hiddenOffsetPx, expandedOffsetPx)
+        val scrimInteraction = remember { MutableInteractionSource() }
 
         Box(
             modifier = Modifier
                 .matchParentSize()
                 .background(scrimColor.copy(alpha = scrimColor.alpha * scrimProgress))
-                .pointerInput(Unit) {
-                    detectTapGestures { dismiss() }
-                },
+                .clickable(
+                    interactionSource = scrimInteraction,
+                    indication = null,
+                    onClickLabel = "关闭弹层",
+                ) { dismiss() },
         )
 
         val sheetHeightPx = (fullHeightPx - expandedOffsetPx).coerceAtLeast(1f)
@@ -278,6 +352,10 @@ fun Md3BottomSheet(
                 .height(with(density) { sheetHeightPx.toDp() })
                 .align(Alignment.TopStart)
                 .offset { IntOffset(0, currentOffset.roundToInt()) }
+                .semantics {
+                    paneTitle = sheetTitle
+                    isTraversalGroup = true
+                }
                 .nestedScroll(nestedScrollConnection)
                 .anchoredDraggable(anchored, Orientation.Vertical),
             shape = BottomSheetDefaults.ExpandedShape,

@@ -32,6 +32,22 @@ internal data class ChangelogEntry(
 
 internal val changelogEntries: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "2.15.6",
+        date = "2026-12-30",
+        itemsZh = listOf(
+            "主页面记住上次滚动位置：For you、歌曲、专辑、艺术家、歌单重新打开后回到上次浏览位置（列表与网格分别记忆）",
+            "播放队列与更新日志弹层支持预测性返回手势跟手拖动，取消回弹、提交关闭；补充无障碍标题与关闭操作描述",
+            "改用正式签名发布：后续版本可直接覆盖升级；旧 debug 签名版本需先卸载重装，建议先导出备份",
+            "新增 GitHub Actions CI、仓库内发布脚本与 R8 mapping 归档",
+        ),
+        itemsEn = listOf(
+            "Main tabs remember your scroll position: For you, Songs, Albums, Artists and Playlists reopen where you left off (list and grid positions are stored separately)",
+            "The play queue and changelog sheets support predictive back: the sheet follows the back gesture, springs back on cancel and dismisses on commit; added accessibility titles and close action labels",
+            "Release builds now use a proper release signing key: future versions can update in place, while older debug-signed installs must be uninstalled and reinstalled (back up first)",
+            "Added GitHub Actions CI, in-repo release scripts and R8 mapping archiving",
+        ),
+    ),
+    ChangelogEntry(
         version = "2.15.5",
         date = "2026-12-30",
         itemsZh = listOf(
@@ -206,7 +222,7 @@ private const val CHANGELOG_COLLAPSED_HEIGHT_FRACTION = 0.50f
 
 /**
  * 关于页的更新日志弹层：按 Material 3 标准实现（见 [Md3BottomSheet]），
- * 默认露出约 60% 屏高，上滑可展开至状态栏下沿，下滑可收起 / 关闭；标题固定、内容区滚动。
+ * 默认露出约 50% 屏高，上滑可展开至状态栏下沿，下滑可收起 / 关闭；标题固定、内容区滚动。
  */
 @Composable
 fun ChangelogBottomSheet(onDismiss: () -> Unit) {
@@ -218,6 +234,7 @@ fun ChangelogBottomSheet(onDismiss: () -> Unit) {
     Md3BottomSheet(
         onDismissRequest = onDismiss,
         modifier = Modifier.zIndex(21f),
+        sheetTitle = "更新日志",
         collapsedTop = { fullHeightPx, _ ->
             fullHeightPx * (1f - CHANGELOG_COLLAPSED_HEIGHT_FRACTION)
         },

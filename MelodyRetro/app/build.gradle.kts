@@ -1,8 +1,34 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+// 正式签名可选配置：优先读 MelodyRetro/keystore.properties，其次读环境变量
+// （MELODY_KEYSTORE_FILE / MELODY_KEYSTORE_PASSWORD / MELODY_KEY_ALIAS / MELODY_KEY_PASSWORD）。
+// 两者都没有时回退到 debug 签名，保证本地和 CI 无需密钥也能构建；密钥与密码不入库。
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+val keystoreProperties = Properties().apply {
+    if (keystorePropertiesFile.exists()) {
+        FileInputStream(keystorePropertiesFile).use { load(it) }
+    }
+}
+val releaseKeystorePath = keystoreProperties.getProperty("storeFile")
+    ?: System.getenv("MELODY_KEYSTORE_FILE")
+val releaseKeystorePassword = keystoreProperties.getProperty("storePassword")
+    ?: System.getenv("MELODY_KEYSTORE_PASSWORD")
+val releaseKeyAlias = keystoreProperties.getProperty("keyAlias")
+    ?: System.getenv("MELODY_KEY_ALIAS")
+val releaseKeyPassword = keystoreProperties.getProperty("keyPassword")
+    ?: System.getenv("MELODY_KEY_PASSWORD")
+val releaseKeystoreFile = releaseKeystorePath?.takeIf { it.isNotBlank() }?.let { rootProject.file(it) }
+val hasReleaseKeystore = releaseKeystoreFile?.exists() == true &&
+    !releaseKeystorePassword.isNullOrBlank() &&
+    !releaseKeyAlias.isNullOrBlank() &&
+    !releaseKeyPassword.isNullOrBlank()
 
 android {
     namespace = "com.melody.player"
@@ -12,9 +38,20 @@ android {
         applicationId = "com.melody.player"
         minSdk = 24
         targetSdk = 35
-        versionCode = 53
-        versionName = "2.15.5"
+        versionCode = 54
+        versionName = "2.15.6"
         vectorDrawables { useSupportLibrary = true }
+    }
+
+    signingConfigs {
+        if (hasReleaseKeystore) {
+            create("release") {
+                storeFile = releaseKeystoreFile
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
     }
 
     buildTypes {
@@ -29,8 +66,12 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // 使用 debug 签名，方便直接安装体验；正式发布请替换为自己的签名
-            signingConfig = signingConfigs.getByName("debug")
+            // 有正式密钥时用 release 签名，否则回退 debug 签名方便直接安装体验
+            signingConfig = if (hasReleaseKeystore) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 

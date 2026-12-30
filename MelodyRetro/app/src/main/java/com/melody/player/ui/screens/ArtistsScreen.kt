@@ -34,6 +34,7 @@ import com.melody.player.ui.components.MetroMenuChoice
 import com.melody.player.ui.components.MetroMenuItem
 import com.melody.player.ui.components.MetroOptionsMenuButton
 import com.melody.player.ui.components.normalizeListGridStyle
+import com.melody.player.ui.components.rememberPersistedGridState
 import com.melody.player.ui.theme.AppearanceOptions
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -49,6 +50,7 @@ fun ArtistsScreen(
     onOpenSettings: () -> Unit = {},
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    val gridState = rememberPersistedGridState("artists")
     val prefs = LocalDisplayPreferences.current
     // 列表艺术家网格样式（0 正常 / 1 卡片 / 2 彩色卡片 / 3 圆形 / 4 图片 / 5 渐变图片）。
     // 默认 3（圆形）延续原来的圆形头像风格；越界值在这里兜底。
@@ -125,6 +127,7 @@ fun ArtistsScreen(
             )
 
             else -> LazyVerticalGrid(
+                state = gridState,
                 columns = GridCells.Fixed(artistGridSize),
                 modifier = Modifier
                     .padding(padding)

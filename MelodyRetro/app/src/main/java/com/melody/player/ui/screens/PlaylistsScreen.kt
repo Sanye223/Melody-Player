@@ -71,6 +71,8 @@ import com.melody.player.ui.components.AlbumArt
 import com.melody.player.ui.components.MetroMenuChoice
 import com.melody.player.ui.components.MetroMenuItem
 import com.melody.player.ui.components.MetroOptionsMenuButton
+import com.melody.player.ui.components.rememberPersistedGridState
+import com.melody.player.ui.components.rememberPersistedListState
 import com.melody.player.ui.theme.AppearanceOptions
 import com.melody.player.util.formatSummary
 
@@ -107,6 +109,8 @@ fun PlaylistsScreen(
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     val prefs = LocalDisplayPreferences.current
     val playlistGridSize = LibraryOrdering.normalizeGridSize(prefs.playlistGridSize)
+    val gridState = if (playlistGridSize > 1) rememberPersistedGridState("playlists_grid") else null
+    val listState = if (playlistGridSize <= 1) rememberPersistedListState("playlists_list") else null
     val playlistSortOrder = LibraryOrdering.normalizePlaylistSort(prefs.playlistSortOrder)
     val sortedPlaylists = remember(playlists, playlistSortOrder) {
         LibraryOrdering.sortPlaylists(playlists, playlistSortOrder)
@@ -178,6 +182,7 @@ fun PlaylistsScreen(
             playlists.isEmpty() -> PlaylistsEmptyState(Modifier.padding(padding))
 
             playlistGridSize > 1 -> LazyVerticalGrid(
+                state = gridState!!,
                 columns = GridCells.Fixed(playlistGridSize),
                 modifier = Modifier
                     .padding(padding)
@@ -201,6 +206,7 @@ fun PlaylistsScreen(
             }
 
             else -> LazyColumn(
+                state = listState!!,
                 modifier = Modifier
                     .padding(padding)
                     .fillMaxSize(),

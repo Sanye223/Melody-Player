@@ -39,3 +39,6 @@ share/
 *.token
 .env
 .env.*
+keystore.properties
+*.jks
+*.keystore

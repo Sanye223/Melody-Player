@@ -70,6 +70,7 @@ import com.melody.player.ui.components.HomeAlbumCard
 import com.melody.player.ui.components.HomeArtistCard
 import com.melody.player.ui.components.LoadingState
 import com.melody.player.ui.components.normalizeHomeGridStyle
+import com.melody.player.ui.components.rememberPersistedListState
 import java.util.Calendar
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.material3.ButtonColors
@@ -100,6 +101,7 @@ fun ForYouScreen(
     onOpenSettings: () -> Unit = {},
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    val listState = rememberPersistedListState("home")
     // 首页卡片样式（0 圆形 / 1 彩色卡片 / 2 卡片 / 3 小卡片 / 4 方形卡片）：
     // 专辑与艺术家各自读取，默认 4 / 0 分别对应原来的方形专辑卡片与圆形艺术家卡片。
     val displayPreferences = LocalDisplayPreferences.current
@@ -176,6 +178,7 @@ fun ForYouScreen(
             )
 
             else -> LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .padding(padding)
                     .fillMaxSize(),

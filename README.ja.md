@@ -14,9 +14,9 @@ Android 向けのローカル優先の音楽プレイヤーです。[RetroMusicP
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202024.10-4285F4?logo=jetpackcompose&logoColor=white)
 ![Media3](https://img.shields.io/badge/Media3-1.4.1-FF6F00)
-![Version](https://img.shields.io/badge/version-2.15.5-1f6feb)
+![Version](https://img.shields.io/badge/version-2.15.6-1f6feb)
 [![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
-![Tests](https://img.shields.io/badge/tests-411-2ea043)
+![Tests](https://img.shields.io/badge/tests-418-2ea043)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 
 [简体中文](README.md) | [English](README.en.md) | **日本語**
@@ -47,7 +47,7 @@ Android 向けのローカル優先の音楽プレイヤーです。[RetroMusicP
 | **なぜ** | 手持ちの音源、歌詞もジャケットもタグも入っていないことがざら。それを勝手に取りに行きます |
 | **どう** | `MediaStore` + Media3/ExoPlayer、UI は Compose。サーバーなし、アカウントなし |
 | **環境** | Kotlin 2.0.21 / `compileSdk 35` / `minSdk 24` |
-| **状態** | ユニットテスト 411 件（実際に外部 API を叩くスモークテストは圏外時スキップ） |
+| **状態** | ユニットテスト 418 件（実際に外部 API を叩くスモークテストは圏外時スキップ） |
 
 テレメトリはありません。ネットワーク設定を 2 つとも OFF にし、アップデート確認も実行・有効化していなければ、リクエストはゼロです（自動確認は既定で ON、起動時に 1 日最大 1 回、情報ページで OFF にできます）。
 
@@ -115,6 +115,7 @@ Android 向けのローカル優先の音楽プレイヤーです。[RetroMusicP
 > **2.15.3**：変更履歴ボトムシートを再生キューの実装を参考に作り直しました：カスタムのボトムシートで、デフォルトは画面の約 60% の高さ、上へスワイプすると指に追従してステータスバー下沿まで展開しステータスバーを覆わず、全画面から下へスワイプすると約 60% に戻って止まり、もう一度下へスワイプすると閉じます。タイトルは固定で内容はスクロール可能です。
 > **2.15.4**：R8 のコード圧縮とリソース圧縮を有効にし、APK サイズを約 16MB から約 4.8MB に削減しました。機能と UI は変わりません。
 > **2.15.5**：再生キューと変更履歴のボトムシートを Material 3 標準で作り直しました（28dp の上部角丸、MD3 ドラッグハンドル、標準のスクリムとトーナル高さ、指に追従するドラッグ、56dp の位置しきい値 / 125dp/s の速度しきい値、300ms FastOutSlowIn の収束）；再生キューは約 9 行固定で全画面状態をなくし、ドラッグ並べ替え / 端での自動スクロール / シャッフル / 削除 / タップ再生は維持；変更履歴はデフォルト 50% の高さで、上へスワイプするとステータスバー下沿まで展開し、右上の閉じるボタンを削除、背景タップ / 戻るキー / ハンドルまたはリストの下ドラッグで閉じます；アプリを開くと前回の下部タブを記憶します。
+> **2.15.6**：メイン各タブのスクロール位置を記憶（For you・曲・アルバム・アーティスト・プレイリストを再起動後に復元）；再生キューと変更履歴シートが予測型戻る操作とアクセシビリティに対応；正式なリリース署名に移行（旧 debug 署名版はアンインストールしてから再インストールが必要、先にバックアップを推奨）；GitHub Actions CI・リポジトリ内リリーススクリプト・R8 mapping の保管を追加。
 
 ## パイプラインの話
 
@@ -192,15 +193,16 @@ cd MelodyRetro
 実機へ（初回起動時に音声の権限を許可してください）：
 
 ```bash
-adb install -r MelodyRetro/dist/Melody-Player-2.15.5-release.apk
+adb install -r MelodyRetro/dist/Melody-Player-2.15.6-release.apk
 ```
 
-> 注意：release ビルドは**わざと debug キーストアで署名**しています。すぐ入れて触れるようにするためです。
-> 配布する前に、自分のキーストアへ差し替えてください。
+> 2.15.6 から release ビルドは**正式なリリースキーで署名**しています。2.15.5 以前は debug 署名のため、
+> 旧版をインストール済みの場合は先にバックアップし、旧版をアンインストールしてから本版を入れてください
+> （ローカルデータは引き継がれません）。
 > 2.12 からは applicationId が `com.melody.player` です。旧 `com.melody.retro` 版とは別アプリ扱いで、
 > 旧版のデータは引き継がれません。
 
-テスト（411 件。実際に外部 API を叩くスモークテストを含み、圏外なら `assumeTrue` でスキップします）：
+テスト（418 件。実際に外部 API を叩くスモークテストを含み、圏外なら `assumeTrue` でスキップします）：
 
 ```bash
 ./gradlew.bat testDebugUnitTest
@@ -215,7 +217,7 @@ adb install -r MelodyRetro/dist/Melody-Player-2.15.5-release.apk
 │   │   ├── data/       # MediaStore 走査、ジャケット、歌詞、曲情報、DataStore
 │   │   ├── playback/   # MediaSessionService + PlayerManager
 │   │   └── ui/         # Compose。theme/RetroColors.kt がジャケットからの色抽出
-│   ├── app/src/test/   # ユニットテスト 411 件（実通信のスモークテスト込み）
+│   ├── app/src/test/   # ユニットテスト 418 件（実通信のスモークテスト込み）
 │   ├── tools/          # 実機検証スクリプト + サンプル音源
 │   └── dist/           # ビルド済み APK
 ├── tools/              # 環境構築 + 共有パッケージ作成スクリプト
@@ -322,6 +324,6 @@ the Free Software Foundation, either version 3 of the License, or
 
 <div align="center">
 
-<sub><code>com.melody.player</code> · versionCode 53 · 2.15.5</sub>
+<sub><code>com.melody.player</code> · versionCode 54 · 2.15.6</sub>
 
 </div>

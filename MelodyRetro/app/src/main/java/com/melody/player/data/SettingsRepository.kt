@@ -126,6 +126,22 @@ data class AppSettings(
     val appIcon: String = "blue",
 )
 
+/** 主页面列表 / 网格的滚动位置（首项下标 + 像素偏移）。 */
+data class ScrollPosition(val index: Int, val offset: Int)
+
+internal fun encodeScrollPosition(index: Int, offset: Int): String =
+    "${index.coerceAtLeast(0)}:${offset.coerceAtLeast(0)}"
+
+internal fun decodeScrollPosition(raw: String?): ScrollPosition? {
+    if (raw.isNullOrBlank()) return null
+    val parts = raw.split(':', limit = 2)
+    if (parts.size != 2) return null
+    val index = parts[0].toIntOrNull() ?: return null
+    val offset = parts[1].toIntOrNull() ?: return null
+    if (index < 0 || offset < 0) return null
+    return ScrollPosition(index, offset)
+}
+
 private val Context.settingsDataStore by preferencesDataStore(name = "melody_settings")
 
 /** 使用 DataStore 持久化主题、动态取色与排序偏好。 */
@@ -300,6 +316,8 @@ object SettingsRepository {
         val LATEST_KNOWN_VERSION = stringPreferencesKey("latest_known_version")
         val LAST_SEEN_VERSION_CODE = intPreferencesKey("last_seen_version_code")
         val LAST_TAB_ROUTE = stringPreferencesKey("last_tab_route")
+
+        fun scrollPosition(route: String) = stringPreferencesKey("scroll_${route}")
         val LATEST_RELEASE_URL = stringPreferencesKey("latest_release_url")
         val PLAYBACK_SPEED = floatPreferencesKey("playback_speed")
         val PLAYBACK_PITCH_SEMITONES = intPreferencesKey("playback_pitch_semitones")
@@ -756,6 +774,21 @@ object SettingsRepository {
     suspend fun setLastTabRoute(context: Context, route: String) {
         context.settingsDataStore.edit {
             it[Keys.LAST_TAB_ROUTE] = route
+        }
+    }
+
+    /** 主页面列表 / 网格上次的滚动位置；null 表示没有记录或记录损坏。 */
+    suspend fun scrollPosition(context: Context, route: String): ScrollPosition? =
+        context.settingsDataStore.data
+            .catch { throwable ->
+                if (throwable is IOException) emit(emptyPreferences()) else throw throwable
+            }
+            .map { prefs -> decodeScrollPosition(prefs[Keys.scrollPosition(route)]) }
+            .first()
+
+    suspend fun setScrollPosition(context: Context, route: String, index: Int, offset: Int) {
+        context.settingsDataStore.edit {
+            it[Keys.scrollPosition(route)] = encodeScrollPosition(index, offset)
         }
     }
 

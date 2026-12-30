@@ -12,9 +12,9 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202024.10-4285F4?logo=jetpackcompose&logoColor=white)
 ![Media3](https://img.shields.io/badge/Media3-1.4.1-FF6F00)
-![Version](https://img.shields.io/badge/version-2.15.5-1f6feb)
+![Version](https://img.shields.io/badge/version-2.15.6-1f6feb)
 [![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
-![Tests](https://img.shields.io/badge/tests-411-2ea043)
+![Tests](https://img.shields.io/badge/tests-418-2ea043)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 
 
@@ -97,6 +97,7 @@
 > **2.15.3**：更新日志弹窗按播放队列的实现方式重做：自定义底部弹层，默认约 60% 屏高，上滑跟手展开到状态栏下沿（不覆盖通知栏 / 状态栏），全屏下滑先收回约 60% 并停住、再下滑关闭，标题固定、内容滚动。
 > **2.15.4**：开启 R8 代码压缩与资源压缩，安装包体积从约 16MB 降到约 4.8MB，功能与界面保持不变。
 > **2.15.5**：播放队列与更新日志弹层按 Material 3 标准重做（28dp 顶部圆角、MD3 拖拽手柄、标准遮罩与色调高度，拖动跟手、56dp 位置阈值 / 125dp/s 速度阈值、300ms FastOutSlowIn 回弹）；播放队列固定露出约 9 行、不再展开全屏，保留拖动排序 / 边缘自动滚动 / 随机 / 删除 / 点选跳播；更新日志默认 50% 屏高，上滑可展开至状态栏下沿，去掉右上角关闭按钮，点空白 / 返回键 / 按住手柄或列表下拉关闭；打开软件记忆上次停留的底部页面。
+> **2.15.6**：主页面列表 / 网格记住上次滚动位置（For you、歌曲、专辑、艺术家、歌单，重启后恢复）；播放队列与更新日志弹层支持预测性返回与无障碍语义；改用正式签名发布（旧 debug 签名版本需先卸载重装，建议先导出备份）；新增 GitHub Actions CI、仓库内发布脚本与 R8 mapping 归档。
 > 本版**没有**加入“封面区任意位置左右滑切歌”和“全屏沉浸模式”。
 
 ## 两个核心链路
@@ -174,13 +175,13 @@ cd MelodyRetro
 [Releases](https://github.com/Sanye223/Melody-Player/releases/latest) 下载 APK：
 
 ```bash
-adb install -r MelodyRetro/dist/Melody-Player-2.15.5-release.apk
+adb install -r MelodyRetro/dist/Melody-Player-2.15.6-release.apk
 ```
 
-> Release 包用的是 **debug 签名**，目的是能直接装上体验。要正式分发请换成你自己的 keystore。
+> 从 2.15.6 起 Release 包使用**正式签名**；2.15.5 及更早版本为 debug 签名，旧版用户请先备份，再卸载旧版安装新版（本地数据会丢失）。
 > 从 2.12 起包名为 `com.melody.player`，和旧版 `com.melody.retro` 是两个独立应用，旧版数据不会自动迁移。
 
-跑测试（411 项，含真实联网冒烟测试，断网时自动跳过）：
+跑测试（418 项，含真实联网冒烟测试，断网时自动跳过）：
 
 ```bash
 ./gradlew.bat testDebugUnitTest
@@ -195,7 +196,7 @@ adb install -r MelodyRetro/dist/Melody-Player-2.15.5-release.apk
 │   │   ├── data/          # MediaStore 扫描、封面、歌词、歌曲信息、DataStore
 │   │   ├── playback/      # MediaSessionService + PlayerManager
 │   │   └── ui/            # Compose 界面，theme/RetroColors.kt 是封面取色
-│   ├── app/src/test/      # 411 项单元测试（含真实联网冒烟）
+│   ├── app/src/test/      # 418 项单元测试（含真实联网冒烟）
 │   ├── tools/             # 真机验证脚本 + 测试音频
 │   └── dist/              # 打好的 APK
 ├── tools/                 # 环境自举 + 分享包打包脚本
@@ -305,6 +306,6 @@ the Free Software Foundation, either version 3 of the License, or
 
 <div align="center">
 
-<sub><code>com.melody.player</code> · versionCode 53 · 2.15.5</sub>
+<sub><code>com.melody.player</code> · versionCode 54 · 2.15.6</sub>
 
 </div>

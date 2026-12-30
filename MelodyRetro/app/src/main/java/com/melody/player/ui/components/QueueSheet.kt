@@ -252,6 +252,7 @@ fun PlayQueueSheet(
     Md3BottomSheet(
         onDismissRequest = onDismiss,
         expandable = false,
+        sheetTitle = "播放队列",
         collapsedTop = { _, statusBarTopPx -> statusBarTopPx + collapsedTopInsetPx },
     ) { sheetScope ->
         // 打开时自动滚到当前曲：长队列也能一眼看到正在播的那首

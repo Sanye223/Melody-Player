@@ -17,7 +17,7 @@ $ErrorActionPreference = 'Stop'
 $root    = Split-Path -Parent $PSScriptRoot
 $share   = Join-Path $root 'share'
 $staging = Join-Path $share '_staging'
-$version = '2.15.5'
+$version = '2.15.6'
 $stamp   = Get-Date -Format 'yyyyMMdd'
 $zipPath = Join-Path $share "Melody-Player-$version-$stamp.zip"
 
@@ -46,8 +46,18 @@ foreach ($doc in @('HANDOFF.md', '.gitignore', 'LICENSE',
     if (Test-Path $p) { Copy-Item $p $staging -Force } else { Write-Host "WARN: missing doc (skip): $doc" }
 }
 New-Item -ItemType Directory -Force -Path (Join-Path $staging 'tools') | Out-Null
-Copy-Item (Join-Path $PSScriptRoot 'setup-buildtools.ps1') (Join-Path $staging 'tools')
-Copy-Item (Join-Path $PSScriptRoot 'pack-share.ps1')        (Join-Path $staging 'tools')
+foreach ($tool in @('setup-buildtools.ps1', 'pack-share.ps1', 'release.ps1', 'github-release.py')) {
+    $p = Join-Path $PSScriptRoot $tool
+    if (Test-Path $p) { Copy-Item $p (Join-Path $staging 'tools') } else { Write-Host "WARN: missing tool (skip): $tool" }
+}
+$notesSrc = Join-Path $PSScriptRoot 'release-notes'
+if (Test-Path $notesSrc) {
+    Copy-Item -Recurse $notesSrc (Join-Path $staging 'tools\release-notes')
+}
+$docsSrc = Join-Path $root 'docs'
+if (Test-Path $docsSrc) {
+    Copy-Item -Recurse $docsSrc (Join-Path $staging 'docs')
+}
 
 # prebuilt APK so the other machine can install without building anything
 # 路径跟着 $version 走 —— 写死版本号会漏掉新包（曾发生过：打成 0.3 MB 的空包）
