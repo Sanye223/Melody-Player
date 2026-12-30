@@ -12,9 +12,9 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202024.10-4285F4?logo=jetpackcompose&logoColor=white)
 ![Media3](https://img.shields.io/badge/Media3-1.4.1-FF6F00)
-![Version](https://img.shields.io/badge/version-2.15.6-1f6feb)
+![Version](https://img.shields.io/badge/version-2.15.7-1f6feb)
 [![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
-![Tests](https://img.shields.io/badge/tests-418-2ea043)
+![Tests](https://img.shields.io/badge/tests-440-2ea043)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 
 
@@ -69,11 +69,12 @@
 | 应用图标 | 4 款 MD3 风格桌面图标（浅蓝 / 紫色 / 深色 / 单色），在设置 → 外观 → 应用图标中预览并切换；切换后直接以新图标重新打开主界面，不闪退也不退回桌面 |
 | 歌曲操作 | 歌曲行与歌单曲目行统一「更多」菜单：下一首播放、加入队列、添加到歌单、收藏、歌曲详情弹窗、跳到专辑 / 艺术家、分享文件 / 分享文字、设为铃声、从设备删除 |
 | 播放队列 | 播放页底部控制区最右为队列入口（原随机键位置），随机开关在队列面板标题栏；查看真实播放顺序、点选跳播、按住左侧手柄拖动排序、删除；**拖到列表上下边缘自动滚动，被拖行浮层跟手，折叠态拖动时随自动滚动展开到全屏**；歌曲行菜单支持「下一首播放 / 加入播放队列」；随机播放重排真实队列，一轮内不重复 |
-| 歌单 | 自建歌单：新建 / 重命名 / 删除、添加 / 移出歌曲、上移下移；支持按歌单顺序连续播放；右上角菜单提供网格大小 1~4、排序、新建歌单、设置 |
+| 歌单 | 自建歌单：新建 / 重命名 / 删除、添加 / 移出歌曲、拖动左侧手柄排序；支持导入 M3U 新建歌单（重名自动加序号）与导出 UTF-8 M3U；支持按歌单顺序连续播放；右上角菜单提供网格大小 1~4、排序、新建歌单、导入 M3U、设置 |
+| 收听统计 | For you 顶栏柱状图入口：最近 7 天 / 30 天 / 全部；展示总播放次数、收听时长、听过的曲目数、Top 5 歌曲 / 专辑 / 艺术家、24 小时时段分布、30 天趋势与最近播放；收听时长按实际播放时间累计（暂停不计，旧记录按曲目时长估算），并随备份 JSON 导出导入 |
 | 后台 | `MediaSessionService` + ExoPlayer，通知栏与锁屏控制、音频焦点、拔耳机自动暂停、息屏继续放 |
 | 通知栏 | 系统媒体控件显示封面、歌名 / 歌手、进度条、上一曲 / 播放暂停 / 下一曲，以及**随机播放**和**收藏当前歌曲**两个自定义按钮；图标状态与 App 内实时同步，通知栏小图标为应用自己的音符（Android 13+ 展开媒体卡片可见两个自定义按钮，折叠态 / 厂商系统由系统决定） |
 | 睡眠定时 | 在设置或播放页选择 15 / 30 / 60 分钟后暂停，或播完当前歌曲自动暂停；播放页睡眠按钮未开启为空心、开启后为实心，颜色与相邻按钮一致 |
-| 歌词 | **手动导入 `.lrc`**（仅暂无歌词时显示导入入口）→ 同名 `.lrc` → 音频内嵌标签 → QQ 音乐 → LRCLIB，逐行波浪滚动、点击跳转、结果落盘缓存；支持歌词时间偏移 ±5 秒；已有歌词时隐藏本地导入图标，手动来源可移除 |
+| 歌词 | **手动导入 `.lrc`**（仅暂无歌词时显示导入入口）→ 同名 `.lrc` → 音频内嵌标签 → QQ 音乐 → LRCLIB，逐行波浪滚动、点击跳转、结果落盘缓存；支持歌词时间偏移 ±5 秒；已有歌词时隐藏本地导入图标，手动来源可移除；歌词页可重新搜索歌词（合并 QQ 音乐 + LRCLIB），点选结果保存为手动歌词，关闭自动在线歌词时仍可手动搜索 |
 | 封面 | 内嵌封面优先，缺失时按 歌名 / 专辑 / 艺术家 联网检索，打分筛选、图片校验、负缓存 |
 | 歌曲信息 | 歌手名下方一行小字：`FLAC • 24-bit • 1411 kb/s • 48 kHz`，可开关 |
 | 播放页外观 | **18 套播放页主题、6 种封面样式、8 种封面切换动效**；封面轮播、雪花、模糊强度；**纯黑 AMOLED、Manrope 字体、自定义主色、壁纸取色、深色降饱和、全应用封面取色** |
@@ -81,7 +82,7 @@
 | 桌面小组件 | **7 种样式**：全图封面 / 卡片 / 圆形封面 / 经典 / MD3 卡片 / 小尺寸 / 极简文字；显示当前歌曲并支持播放 / 上一曲 / 下一曲 |
 | 多语言 | **简体中文、繁體中文、English、日本語、한국어、Español、Français、Deutsch**，加跟随系统；设置里切换即时生效，不用重开 App |
 | 设置 | 按类型归类的二级菜单：**外观**（主题模式、动态取色、AMOLED、Manrope、壁纸取色、降饱和、封面取色、自定义主色、首页网格样式、应用图标）、**播放页外观**（播放页主题、封面样式 / 动效、轮播、雪花、模糊、歌曲信息、睡眠定时）、**播放**（播放速度与音调、均衡器）、**歌词设置**（在线歌词、字号 0.8~1.5×、行距 2~24dp、时间偏移、实时预览）、**媒体库**（在线封面、补全封面、重新扫描、最短时长、排除文件夹）、**备份与恢复**（导出 / 恢复 JSON 备份）、**语言**（首页入口，点击直接弹出语言选择）、**关于**；入口行带图标、当前值摘要与右箭头，全部 DataStore 持久化 |
-| 备份与恢复 | 将设置、歌单、收藏、播放历史与手动导入歌词导出为 JSON 文件（不包含音乐文件与封面缓存）；选择备份文件后可**合并恢复**（歌单、收藏、播放历史合并去重）或**覆盖恢复**（替换当前全部数据），恢复后主题、语言与媒体库自动刷新；只在本机通过系统文件选择器读写，不上传 |
+| 备份与恢复 | 将设置、歌单、收藏、播放历史与收听统计（含实际收听时长）、手动导入歌词导出为 JSON 文件（不包含音乐文件与封面缓存）；选择备份文件后可**合并恢复**（歌单、收藏、播放历史合并去重）或**覆盖恢复**（替换当前全部数据），恢复后主题、语言与媒体库自动刷新；只在本机通过系统文件选择器读写，不上传 |
 | 关于与更新 | 独立关于页：应用图标与版本号（含 versionCode）、作者版权、GPL-3.0 开源许可、第三方致谢、**查看许可证**（应用内展示 GPL-3.0 全文）、GitHub 仓库 / 问题反馈链接、隐私说明；**更新日志**点击打开 Material 3 标准底部弹层（默认 50% 屏高，上滑可展开到状态栏下沿且不覆盖状态栏；无右上角关闭按钮，点空白遮罩 / 返回键 / 按住手柄或列表下拉关闭；标题固定、内容可滚动，支持中文 / 英文，不跳转 GitHub）；更新或首次安装后第一次打开会自动弹出更新日志，记录已读版本后不再重复弹；**检查更新**（手动 + 启动时自动、24 小时最多一次、可关闭；有新版本时在关于页与设置入口提示并可前往下载页） |
 
 > **2.14.0 新增**：页面网格样式独立设置、歌曲菜单补全、歌曲详情弹窗、18 套播放页主题 / 6 种封面样式 / 8 种切换动效 / 轮播 / 雪花 / 模糊、AMOLED / Manrope / 自定义配色、7 款桌面小组件、8 种语言。
@@ -98,6 +99,7 @@
 > **2.15.4**：开启 R8 代码压缩与资源压缩，安装包体积从约 16MB 降到约 4.8MB，功能与界面保持不变。
 > **2.15.5**：播放队列与更新日志弹层按 Material 3 标准重做（28dp 顶部圆角、MD3 拖拽手柄、标准遮罩与色调高度，拖动跟手、56dp 位置阈值 / 125dp/s 速度阈值、300ms FastOutSlowIn 回弹）；播放队列固定露出约 9 行、不再展开全屏，保留拖动排序 / 边缘自动滚动 / 随机 / 删除 / 点选跳播；更新日志默认 50% 屏高，上滑可展开至状态栏下沿，去掉右上角关闭按钮，点空白 / 返回键 / 按住手柄或列表下拉关闭；打开软件记忆上次停留的底部页面。
 > **2.15.6**：主页面列表 / 网格记住上次滚动位置（For you、歌曲、专辑、艺术家、歌单，重启后恢复）；播放队列与更新日志弹层支持预测性返回与无障碍语义；改用正式签名发布（旧 debug 签名版本需先卸载重装，建议先导出备份）；新增 GitHub Actions CI、仓库内发布脚本与 R8 mapping 归档。
+> **2.15.7**：新增收听统计页（For you 顶栏入口，7 天 / 30 天 / 全部，概览、Top 5 歌曲 / 专辑 / 艺术家、24 小时分布、30 天趋势、最近播放）；收听时长改为按实际播放时间累计（暂停不计，暂停 / 切歌 / 每约 30 秒自动保存，旧记录按曲目时长估算）；歌词页支持重新搜索歌词（QQ 音乐 + LRCLIB，点选应用为手动歌词，可移除，关闭自动在线歌词仍可手动搜索）；歌单支持导入 / 导出 M3U，歌单详情曲目改用左侧拖动手柄排序并移除上下箭头；工程目录更名为 `MelodyPlayer`。
 > 本版**没有**加入“封面区任意位置左右滑切歌”和“全屏沉浸模式”。
 
 ## 两个核心链路
@@ -150,7 +152,7 @@ flowchart LR
 ```
 
 两个链路的完整策略（匹配打分表、缓存目录、并发限制、降级话术）见
-[`MelodyRetro/README.md`](MelodyRetro/README.md) 第 4、5 章。
+[`MelodyPlayer/README.md`](MelodyPlayer/README.md) 第 4、5 章。
 
 ## 快速开始
 
@@ -164,24 +166,24 @@ cd Melody-Player
 powershell -ExecutionPolicy Bypass -File tools\setup-buildtools.ps1
 
 # 构建
-cd MelodyRetro
+cd MelodyPlayer
 ./gradlew.bat --no-daemon --console=plain assembleDebug
 ```
 
-> 已有 Android Studio 的话跳过第 2 步，只需保证 `MelodyRetro/local.properties` 里的
+> 已有 Android Studio 的话跳过第 2 步，只需保证 `MelodyPlayer/local.properties` 里的
 > `sdk.dir` 指向你的 SDK（compileSdk 35 / build-tools 35.0.0）。
 
 装到手机（首次启动需要授予「音乐和音频」权限）。也可以直接从
 [Releases](https://github.com/Sanye223/Melody-Player/releases/latest) 下载 APK：
 
 ```bash
-adb install -r MelodyRetro/dist/Melody-Player-2.15.6-release.apk
+adb install -r MelodyPlayer/dist/Melody-Player-2.15.7-release.apk
 ```
 
 > 从 2.15.6 起 Release 包使用**正式签名**；2.15.5 及更早版本为 debug 签名，旧版用户请先备份，再卸载旧版安装新版（本地数据会丢失）。
 > 从 2.12 起包名为 `com.melody.player`，和旧版 `com.melody.retro` 是两个独立应用，旧版数据不会自动迁移。
 
-跑测试（418 项，含真实联网冒烟测试，断网时自动跳过）：
+跑测试（440 项，含真实联网冒烟测试，断网时自动跳过）：
 
 ```bash
 ./gradlew.bat testDebugUnitTest
@@ -191,12 +193,12 @@ adb install -r MelodyRetro/dist/Melody-Player-2.15.6-release.apk
 
 ```
 .
-├── MelodyRetro/
+├── MelodyPlayer/
 │   ├── app/src/main/java/com/melody/player/     # 源码（包名 com.melody.player）
 │   │   ├── data/          # MediaStore 扫描、封面、歌词、歌曲信息、DataStore
 │   │   ├── playback/      # MediaSessionService + PlayerManager
 │   │   └── ui/            # Compose 界面，theme/RetroColors.kt 是封面取色
-│   ├── app/src/test/      # 418 项单元测试（含真实联网冒烟）
+│   ├── app/src/test/      # 440 项单元测试（含真实联网冒烟）
 │   ├── tools/             # 真机验证脚本 + 测试音频
 │   └── dist/              # 打好的 APK
 ├── tools/                 # 环境自举 + 发布脚本 + 分享包打包脚本
@@ -237,7 +239,7 @@ adb install -r MelodyRetro/dist/Melody-Player-2.15.6-release.apk
 - 桌面小组件的播放控制需要 App 的播放会话还活着；进程被杀后组件仍显示上次歌曲快照，但控制按钮只能尝试重新打开 App。
 - 多语言覆盖界面文案与小组件文案；系统通知栏等由系统 / Media3 提供的内容随系统语言，不跟随 App 内语言。
 - 在线歌词与封面依赖第三方公开接口（QQ 音乐 / iTunes / LRCLIB），**对方改动就失效**，
-  接口细节与踩过的坑记录在 [`MelodyRetro/README.md`](MelodyRetro/README.md)。
+  接口细节与踩过的坑记录在 [`MelodyPlayer/README.md`](MelodyPlayer/README.md)。
 - 音乐文件本身没有内嵌封面、文件名也不含歌名和艺术家时，猜不准就只能显示占位图。
 - 只在个人真机上验证过，没有做多机型 / 多分辨率测试。
 
@@ -298,7 +300,7 @@ the Free Software Foundation, either version 3 of the License, or
 
 | 文件 | 内容 |
 | --- | --- |
-| [`MelodyRetro/README.md`](MelodyRetro/README.md) | 完整技术文档：设计语言与取色实现、歌词容错矩阵、封面打分表、缓存与 LRU、工程结构 |
+| [`MelodyPlayer/README.md`](MelodyPlayer/README.md) | 完整技术文档：设计语言与取色实现、歌词容错矩阵、封面打分表、缓存与 LRU、工程结构 |
 | [`docs/RELEASE.md`](docs/RELEASE.md) | 发布流程、发布脚本与 R8 mapping 归档 |
 | [`docs/REGRESSION.md`](docs/REGRESSION.md) | 真机回归清单 |
 | [`docs/SIGNING.md`](docs/SIGNING.md) | 签名策略与 keystore 说明 |
@@ -308,6 +310,6 @@ the Free Software Foundation, either version 3 of the License, or
 
 <div align="center">
 
-<sub><code>com.melody.player</code> · versionCode 54 · 2.15.6</sub>
+<sub><code>com.melody.player</code> · versionCode 55 · 2.15.7</sub>
 
 </div>

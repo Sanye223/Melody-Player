@@ -1,0 +1,335 @@
+package com.melody.player.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import com.melody.player.ui.i18n.AppLanguage
+import com.melody.player.ui.i18n.Text
+
+internal data class ChangelogEntry(
+    val version: String,
+    val date: String,
+    val itemsZh: List<String>,
+    val itemsEn: List<String>,
+)
+
+internal val changelogEntries: List<ChangelogEntry> = listOf(
+    ChangelogEntry(
+        version = "2.15.7",
+        date = "2026-12-31",
+        itemsZh = listOf(
+            "新增收听统计页：For you 顶栏柱状图入口，支持最近 7 天 / 30 天 / 全部；展示总播放次数、收听时长、听过的曲目数、最常听歌曲 / 专辑 / 艺术家、24 小时时段分布、30 天趋势与最近播放",
+            "收听时长改为按实际播放时间累计：暂停不计，暂停 / 切歌 / 每约 30 秒自动保存；旧播放记录没有实际时长时按曲目时长估算",
+            "歌词页支持重新搜索歌词：合并搜索 QQ 音乐与 LRCLIB，点选结果即可应用为手动歌词，并可在歌词来源处移除；关闭自动在线歌词时仍可手动搜索",
+            "歌单支持导入 / 导出 M3U：歌单页菜单导入新建歌单（重名自动加序号），详情页菜单导出 UTF-8 M3U；歌单详情曲目改用左侧拖动手柄排序，移除上下箭头",
+            "播放统计随备份与恢复导出导入并兼容旧备份；新增文案同步 8 种语言；工程目录更名为 MelodyPlayer",
+        ),
+        itemsEn = listOf(
+            "Added a Listening stats screen from the bar-chart icon on the For you top bar, with 7 days / 30 days / all time; shows total plays, listening time, unique tracks, top songs / albums / artists, 24-hour distribution, 30-day trend and recent plays",
+            "Listening time now accumulates actual playback time (paused time excluded) and is saved on pause, track change and about every 30 seconds; older records without actual time fall back to track length",
+            "Lyrics page can now search for lyrics again: searches QQ Music and LRCLIB together, tap a result to apply it as manual lyrics and remove it from the lyrics source row; manual search still works when automatic online lyrics is off",
+            "Playlists support M3U import / export: import from the Playlists menu to create a new playlist (duplicate names get a number suffix) and export UTF-8 M3U from the playlist detail menu; playlist tracks now reorder with a left drag handle instead of up/down arrows",
+            "Play stats are included in backup and restore with compatibility for older backups; new strings are translated into 8 languages; the project folder is renamed to MelodyPlayer",
+        ),
+    ),
+    ChangelogEntry(
+        version = "2.15.6",
+        date = "2026-12-30",
+        itemsZh = listOf(
+            "主页面记住上次滚动位置：For you、歌曲、专辑、艺术家、歌单重新打开后回到上次浏览位置（列表与网格分别记忆）",
+            "播放队列与更新日志弹层支持预测性返回手势跟手拖动，取消回弹、提交关闭；补充无障碍标题与关闭操作描述",
+            "改用正式签名发布：后续版本可直接覆盖升级；旧 debug 签名版本需先卸载重装，建议先导出备份",
+            "新增 GitHub Actions CI、仓库内发布脚本与 R8 mapping 归档",
+        ),
+        itemsEn = listOf(
+            "Main tabs remember your scroll position: For you, Songs, Albums, Artists and Playlists reopen where you left off (list and grid positions are stored separately)",
+            "The play queue and changelog sheets support predictive back: the sheet follows the back gesture, springs back on cancel and dismisses on commit; added accessibility titles and close action labels",
+            "Release builds now use a proper release signing key: future versions can update in place, while older debug-signed installs must be uninstalled and reinstalled (back up first)",
+            "Added GitHub Actions CI, in-repo release scripts and R8 mapping archiving",
+        ),
+    ),
+    ChangelogEntry(
+        version = "2.15.5",
+        date = "2026-12-30",
+        itemsZh = listOf(
+            "播放队列与更新日志弹层按 Material 3 标准重做：28dp 顶部圆角、MD3 拖拽手柄、标准遮罩与色调高度",
+            "交互改为 MD3 标准：拖动跟手、56dp 位置阈值 / 125dp/s 速度阈值、300ms FastOutSlowIn 回弹；播放队列固定露出约 9 行，不再展开全屏",
+            "更新日志默认 50% 屏高，上滑可展开至状态栏下沿；点击空白处、按返回键、按住手柄或列表下拉即可关闭，不再显示右上角关闭按钮",
+            "打开软件时记忆上次停留的底部页面（For you / 歌曲 / 专辑 / 艺术家 / 歌单）",
+        ),
+        itemsEn = listOf(
+            "Reworked the play queue and changelog sheets to Material 3 standards: 28dp top corners, MD3 drag handle, standard scrim and tonal elevation",
+            "MD3 interactions: finger-following drag, 56dp positional / 125dp/s velocity thresholds, 300ms FastOutSlowIn settle; the play queue stays at about 9 rows and no longer expands to full screen",
+            "The changelog opens at 50% screen height and expands up to the bottom edge of the status bar; tap the scrim, press back, or drag the handle / list down to dismiss, with no top-right close button",
+            "The app remembers the last bottom tab (For you / Songs / Albums / Artists / Playlists) when reopened",
+        ),
+    ),
+    ChangelogEntry(
+        version = "2.15.4",
+        date = "2026-12-30",
+        itemsZh = listOf(
+            "开启 R8 代码压缩与资源压缩，安装包体积从约 16MB 降到约 4.8MB，功能与界面保持不变",
+        ),
+        itemsEn = listOf(
+            "Enabled R8 code shrinking and resource shrinking; the APK drops from about 16 MB to about 4.8 MB with no feature or UI changes",
+        ),
+    ),
+    ChangelogEntry(
+        version = "2.15.3",
+        date = "2026-12-30",
+        itemsZh = listOf(
+            "更新日志弹窗改为参考播放队列的自定义底部弹层：默认约 60% 屏高，上滑跟手展开至状态栏下沿，不覆盖通知栏 / 状态栏",
+            "全屏态下滑先收回约 60% 并停住，再下滑关闭；标题固定、内容区滚动，点遮罩 / 关闭按钮 / 返回键均可收起",
+        ),
+        itemsEn = listOf(
+            "Reworked the changelog sheet as a custom bottom sheet following the play queue: opens at about 60% screen height, follows your finger up to the bottom edge of the status bar without covering it",
+            "From full screen, swiping down collapses back to about 60% and stops; swipe down again to dismiss. Sticky title, scrollable content, and scrim / close button / back all dismiss it",
+        ),
+    ),
+    ChangelogEntry(
+        version = "2.15.2",
+        date = "2026-12-30",
+        itemsZh = listOf(
+            "更新或首次安装后第一次打开自动弹出更新日志，记录已读版本后不再重复弹出",
+            "更新日志弹窗默认约 60% 屏高，在顶部继续上滑可展开到全屏，内容在弹窗内滚动查看",
+        ),
+        itemsEn = listOf(
+            "The changelog now pops up automatically on first launch after an update or fresh install, and won't repeat once the version is marked as read",
+            "The changelog bottom sheet now opens at about 60% screen height, can expand to full screen by swiping up, and scrolls its content",
+        ),
+    ),
+    ChangelogEntry(
+        version = "2.15.1",
+        date = "2026-12-30",
+        itemsZh = listOf(
+            "通知栏新增「随机播放」与「收藏当前歌曲」按钮，图标状态与 App 内实时同步",
+            "通知栏小图标换成应用自己的音符图标",
+            "关于页「更新日志」改为应用内底部弹窗，直接查看历史更新内容",
+        ),
+        itemsEn = listOf(
+            "Added Shuffle and Favorite buttons to the media notification, with icon state synced live with the app",
+            "Replaced the notification small icon with the app's own music note",
+            "The About screen's Changelog now opens an in-app bottom sheet with the full history",
+        ),
+    ),
+    ChangelogEntry(
+        version = "2.15.0",
+        date = "2026-12-30",
+        itemsZh = listOf(
+            "播放队列拖到列表边缘自动滚动，折叠态随滚动展开到全屏",
+            "新增 4 款 MD3 风格应用图标（浅蓝 / 紫色 / 深色 / 单色），切换不闪退",
+            "播放页睡眠按钮改为未开启空心、开启实心，颜色与相邻按钮一致",
+            "新增播放速度（0.5–2.0×）与音调（-6~+6 半音）、5 段均衡器与预设",
+            "新增备份与恢复（JSON 导出 / 导入，支持合并恢复与覆盖恢复）",
+        ),
+        itemsEn = listOf(
+            "Queue items auto-scroll when dragged to the list edges, and the folded sheet expands while scrolling",
+            "Added 4 MD3-style app icons (Light blue / Purple / Dark / Mono) with crash-free switching",
+            "Player sleep button is now outlined when off and filled when on, matching neighbouring buttons",
+            "Added playback speed (0.5–2.0×) and pitch (-6 to +6 semitones), a 5-band equalizer and presets",
+            "Added backup & restore (JSON export / import with merge and overwrite restore)",
+        ),
+    ),
+    ChangelogEntry(
+        version = "2.14.7",
+        date = "2026-12-30",
+        itemsZh = listOf(
+            "设置页改为按类型归类的二级菜单，语言入口留在首页",
+            "新增独立关于页、GPL-3.0 许可证页与检查更新",
+        ),
+        itemsEn = listOf(
+            "Settings is now a two-level menu grouped by type, with Language kept on the home screen",
+            "Added a dedicated About screen, GPL-3.0 licence viewer and update checking",
+        ),
+    ),
+    ChangelogEntry(
+        version = "2.14.6",
+        date = "2026-12-30",
+        itemsZh = listOf(
+            "网格大小精简为 1~4 列，For you 首页专辑恢复默认方形卡片",
+            "全部 18 套主题的睡眠 / 收藏按钮与分页圆点跟随封面滑动",
+            "播放队列手势重做：折叠态上滑展开、下滑两段式收起",
+        ),
+        itemsEn = listOf(
+            "Grid size trimmed to 1–4 columns; For you album sections restored to default square cards",
+            "Sleep/favorite buttons and page dots on all 18 themes now slide with the cover",
+            "Reworked queue gestures: swipe up to expand, two-stage swipe down to collapse",
+        ),
+    ),
+    ChangelogEntry(
+        version = "2.14.5",
+        date = "2026-12-29",
+        itemsZh = listOf(
+            "歌曲 / 专辑 / 艺术家 / 歌单右上角改为两级菜单，艺术家可显示专辑艺术家",
+            "修复歌词页切换时封面下移与底栏标签折行错位",
+        ),
+        itemsEn = listOf(
+            "Songs / Albums / Artists / Playlists now use a two-level top-right menu; Artists can show album artists",
+            "Fixed cover shifting down on the lyrics page and bottom-nav labels wrapping",
+        ),
+    ),
+    ChangelogEntry(
+        version = "2.14.4",
+        date = "2026-12-29",
+        itemsZh = listOf(
+            "重做歌词页进度条跳转弹簧动效，高亮行落点回到视口 24%",
+        ),
+        itemsEn = listOf(
+            "Reworked lyrics progress-bar seeking spring; focus line lands at 24% of the viewport",
+        ),
+    ),
+    ChangelogEntry(
+        version = "2.14.3",
+        date = "2026-12-29",
+        itemsZh = listOf(
+            "修复大幅滑动歌词后滚入末尾空白、2 秒后才回正的问题",
+        ),
+        itemsEn = listOf(
+            "Fixed lyrics scrolling into a blank tail after large swipes and only recovering after 2 seconds",
+        ),
+    ),
+    ChangelogEntry(
+        version = "2.14.1 / 2.14.2",
+        date = "2026-12-29",
+        itemsZh = listOf(
+            "歌词页隐藏睡眠 / 收藏按钮与分页圆点；网格样式与排序移到各页右上角菜单",
+            "歌单页新增卡片列表 / 双列网格样式",
+        ),
+        itemsEn = listOf(
+            "Hid sleep/favorite buttons and page dots on the lyrics page; moved grid style and sorting to each page's top-right menu",
+            "Added card list / two-column grid style to the Playlists page",
+        ),
+    ),
+    ChangelogEntry(
+        version = "2.14.0",
+        date = "2026-12-29",
+        itemsZh = listOf(
+            "新增 18 套播放页主题、6 种封面样式、8 种切换动效与 7 款桌面小组件",
+            "新增 AMOLED、Manrope 字体、自定义主色与 8 种语言",
+        ),
+        itemsEn = listOf(
+            "Added 18 player themes, 6 cover styles, 8 cover transitions and 7 home-screen widgets",
+            "Added AMOLED, Manrope font, custom accent colours and 8 languages",
+        ),
+    ),
+)
+
+/** 当前版本号大于上次已读版本号时，首次打开需要弹出更新日志（首次安装或更新后都触发）。 */
+fun shouldShowChangelogOnLaunch(currentVersionCode: Int, lastSeenVersionCode: Int): Boolean =
+    currentVersionCode > lastSeenVersionCode
+
+/** 默认弹出时露出的屏高比例（50%）。 */
+private const val CHANGELOG_COLLAPSED_HEIGHT_FRACTION = 0.50f
+
+/**
+ * 关于页的更新日志弹层：按 Material 3 标准实现（见 [Md3BottomSheet]），
+ * 默认露出约 50% 屏高，上滑可展开至状态栏下沿，下滑可收起 / 关闭；标题固定、内容区滚动。
+ */
+@Composable
+fun ChangelogBottomSheet(onDismiss: () -> Unit) {
+    val languageTag = AppLanguage.currentTag.value
+    val useChinese = languageTag.startsWith("zh")
+    val scrollState = rememberScrollState()
+    val density = LocalDensity.current
+    val navBarBottomPx = WindowInsets.navigationBars.getBottom(density).toFloat().coerceAtLeast(0f)
+    Md3BottomSheet(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.zIndex(21f),
+        sheetTitle = "更新日志",
+        collapsedTop = { fullHeightPx, _ ->
+            fullHeightPx * (1f - CHANGELOG_COLLAPSED_HEIGHT_FRACTION)
+        },
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 20.dp, end = 20.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "更新日志",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(scrollState)
+                .padding(
+                    start = 20.dp,
+                    end = 20.dp,
+                    top = 6.dp,
+                    bottom = 24.dp + with(density) { navBarBottomPx.toDp() },
+                ),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            changelogEntries.forEach { entry ->
+                ChangelogCard(entry, useChinese)
+            }
+        }
+    }
+}
+@Composable
+private fun ChangelogCard(entry: ChangelogEntry, useChinese: Boolean) {
+    val items = if (useChinese) entry.itemsZh else entry.itemsEn
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "v${entry.version}",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = entry.date,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        items.forEach { item ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "•",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = item,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}

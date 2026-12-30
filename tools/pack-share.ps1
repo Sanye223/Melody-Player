@@ -1,7 +1,7 @@
 # =============================================================================
 #  Build a slim, transferable ZIP of the whole project.
 #
-#  Includes : MelodyRetro/ source, README.md / .en.md / .ja.md, docs/,
+#  Includes : MelodyPlayer/ source, README.md / .en.md / .ja.md, docs/,
 #             LICENSE, tools/, the release APK
 #  Excludes : build/ .gradle/ .kotlin/ dist/ local.properties .buildtools/
 #             .refs/ backup/  (all machine-specific or regenerable)
@@ -27,7 +27,7 @@ New-Item -ItemType Directory -Force -Path (Join-Path $staging 'apk') | Out-Null
 
 $skipDirs = @('build', '.gradle', '.kotlin', 'dist', 'captures')
 
-foreach ($proj in @('MelodyRetro')) {
+foreach ($proj in @('MelodyPlayer')) {
     $src = Join-Path $root $proj
     if (-not (Test-Path $src)) { Write-Host "skip (missing): $proj"; continue }
     Write-Host "staging $proj ..."
@@ -62,7 +62,7 @@ if (Test-Path $docsSrc) {
 # prebuilt APK so the other machine can install without building anything
 # 路径跟着 $version 走 —— 写死版本号会漏掉新包（曾发生过：打成 0.3 MB 的空包）
 $apks = @(
-    @{ Src = "MelodyRetro\dist\Melody-Player-$version-release.apk"; Name = "Melody-Player-$version-release.apk" }
+    @{ Src = "MelodyPlayer\dist\Melody-Player-$version-release.apk"; Name = "Melody-Player-$version-release.apk" }
 )
 foreach ($a in $apks) {
     $p = Join-Path $root $a.Src
@@ -86,7 +86,7 @@ Read README.md first. It explains:
 
 Quick start:
   powershell -ExecutionPolicy Bypass -File tools\setup-buildtools.ps1
-  cd MelodyRetro
+  cd MelodyPlayer
   .\gradlew.bat --no-daemon --console=plain assembleDebug
 
 The prebuilt APK is in apk/.

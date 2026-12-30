@@ -4,7 +4,7 @@
 #  Usage (from the repo root):
 #    powershell -ExecutionPolicy Bypass -File tools\release.ps1
 #        Read version from app/build.gradle.kts, run unit tests + assembleRelease,
-#        copy the APK to MelodyRetro/dist, gzip R8 mapping.txt into
+#        copy the APK to MelodyPlayer/dist, gzip R8 mapping.txt into
 #        backup/mappings/Melody-Player-<version>-mapping.txt.gz, print SHA256.
 #
 #    powershell -ExecutionPolicy Bypass -File tools\release.ps1 -SkipBuild
@@ -27,7 +27,7 @@ $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 
 $root = Split-Path -Parent $PSScriptRoot
-$appDir = Join-Path $root 'MelodyRetro'
+$appDir = Join-Path $root 'MelodyPlayer'
 $gradleFile = Join-Path $appDir 'app\build.gradle.kts'
 $gradleText = Get-Content -Raw -Encoding UTF8 $gradleFile
 $versionMatch = [regex]::Match($gradleText, 'versionName\s*=\s*"([^"]+)"')

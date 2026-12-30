@@ -6,7 +6,7 @@
 #    2. Downloads Android cmdline-tools into <root>/.buildtools/sdk
 #    3. Installs platform-tools / platforms;android-35 / build-tools;35.0.0
 #    4. Accepts the SDK licenses
-#    5. Writes local.properties for both Melody and MelodyRetro
+#    5. Writes local.properties for both Melody and MelodyPlayer
 #
 #  Usage (from the repository root):
 #    powershell -ExecutionPolicy Bypass -File tools\setup-buildtools.ps1
@@ -122,7 +122,7 @@ foreach ($required in @('platform-tools\adb.exe', 'platforms\android-35\android.
 # ------------------------------------------------- 5. write local.properties --
 Write-Host "[5/5] Writing local.properties ..."
 $sdkForProp = $sdk.Replace('\', '/')
-foreach ($proj in @('MelodyRetro')) {
+foreach ($proj in @('MelodyPlayer')) {
     $dir = Join-Path $root $proj
     if (-not (Test-Path $dir)) { continue }
     $line = "sdk.dir=$sdkForProp"
@@ -135,7 +135,7 @@ Write-Host ""
 Write-Host "Done. Build with:"
 Write-Host ""
 Write-Host "  `$env:JAVA_HOME='$javaHome'"
-Write-Host "  cd $root\MelodyRetro"
+Write-Host "  cd $root\MelodyPlayer"
 Write-Host "  .\gradlew.bat --no-daemon --console=plain assembleDebug"
 Write-Host ""
 Write-Host "The Gradle wrapper downloads Gradle 8.9 on first run (~130 MB)."

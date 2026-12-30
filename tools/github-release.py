@@ -6,7 +6,7 @@
     python tools/github-release.py --tag v2.15.6 --notes tools/release-notes/2.15.6.md
 
 默认读取 TAG 对应版本的：
-  - APK:     MelodyRetro/dist/Melody-Player-<version>-release.apk
+  - APK:     MelodyPlayer/dist/Melody-Player-<version>-release.apk
   - mapping: backup/mappings/Melody-Player-<version>-mapping.txt.gz
   - 说明:    tools/release-notes/<version>.md
 凭据从 git credential manager 读取 —— 不读环境变量、不落盘、不打印。
@@ -83,7 +83,7 @@ args = parser.parse_args()
 version = args.tag.lstrip("v")
 name = args.name or f"Melody Player {version}"
 notes_path = args.notes or f"tools/release-notes/{version}.md"
-apk_path = args.apk or f"MelodyRetro/dist/Melody-Player-{version}-release.apk"
+apk_path = args.apk or f"MelodyPlayer/dist/Melody-Player-{version}-release.apk"
 mapping_path = args.mapping or f"backup/mappings/Melody-Player-{version}-mapping.txt.gz"
 
 with open(notes_path, encoding="utf-8") as f:

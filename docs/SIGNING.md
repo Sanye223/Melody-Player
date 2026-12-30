@@ -2,14 +2,14 @@
 
 Melody Player 的 release 构建支持两套签名方式，优先级从高到低：
 
-1. **正式 keystore（可选）**：读取 `MelodyRetro/keystore.properties`；该文件不存在时读取环境变量
+1. **正式 keystore（可选）**：读取 `MelodyPlayer/keystore.properties`；该文件不存在时读取环境变量
    - `MELODY_KEYSTORE_FILE`
    - `MELODY_KEYSTORE_PASSWORD`
    - `MELODY_KEY_ALIAS`
    - `MELODY_KEY_PASSWORD`
 2. **debug keystore（默认回退）**：上述配置缺失或 keystore 文件不存在时，release 构建继续使用 Android 默认 debug 签名，方便本地和 CI 直接安装体验。
 
-配置逻辑在 `MelodyRetro/app/build.gradle.kts` 顶部与 `signingConfigs` / `buildTypes.release` 中；示例见 `MelodyRetro/keystore.properties.example`。`keystore.properties`、`*.jks`、`*.keystore` 均已加入 `.gitignore`，密钥与密码**绝不入库、绝不贴到聊天或日志**。
+配置逻辑在 `MelodyPlayer/app/build.gradle.kts` 顶部与 `signingConfigs` / `buildTypes.release` 中；示例见 `MelodyPlayer/keystore.properties.example`。`keystore.properties`、`*.jks`、`*.keystore` 均已加入 `.gitignore`，密钥与密码**绝不入库、绝不贴到聊天或日志**。
 
 ## 当前状态
 
@@ -22,14 +22,14 @@ Melody Player 的 release 构建支持两套签名方式，优先级从高到低
 在仓库根目录执行（密码自己设置，不要写进脚本或仓库）：
 
 ```bash
-mkdir -p MelodyRetro/keystore
+mkdir -p MelodyPlayer/keystore
 keytool -genkeypair -v \
-  -keystore MelodyRetro/keystore/melody-release.jks \
+  -keystore MelodyPlayer/keystore/melody-release.jks \
   -alias melody \
   -keyalg RSA -keysize 2048 -validity 10000
 ```
 
-复制 `MelodyRetro/keystore.properties.example` 为 `MelodyRetro/keystore.properties` 并填入 `storeFile`、`storePassword`、`keyAlias`、`keyPassword`。然后在仓库根目录执行：
+复制 `MelodyPlayer/keystore.properties.example` 为 `MelodyPlayer/keystore.properties` 并填入 `storeFile`、`storePassword`、`keyAlias`、`keyPassword`。然后在仓库根目录执行：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\release.ps1
