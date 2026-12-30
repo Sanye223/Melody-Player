@@ -13,23 +13,25 @@ import subprocess
 import urllib.request
 
 REPO = "Sanye223/Melody-Player"
-TAG = "v2.15.4"
-NAME = "Melody Player 2.15.4"
-APK = "MelodyRetro/dist/Melody-Player-2.15.4-release.apk"
+TAG = "v2.15.5"
+NAME = "Melody Player 2.15.5"
+APK = "MelodyRetro/dist/Melody-Player-2.15.5-release.apk"
 
 BODY = """本地优先的 Android 音乐播放器，视觉语言参考 [RetroMusicPlayer](https://github.com/RetroMusicPlayer/RetroMusicPlayer)，以 **GPL-3.0** 开源。
 
-## 2.15.4 更新
+## 2.15.5 更新
 
-### 2.15.4：APK 体积优化
+### 2.15.5：MD3 标准弹层重做、首屏记忆
 
-- **开启 R8 代码压缩与资源压缩**：Release 构建启用 `isMinifyEnabled` 与 `isShrinkResources`，移除未使用的图标、依赖代码与资源，安装包体积从约 16MB 降到约 4.8MB
-- **功能与界面不变**：已回归启动、更新日志自动弹出、播放、通知栏随机 / 收藏按钮与播放页状态，无崩溃
+- **Material 3 弹层**：播放队列与更新日志改用 M3 标准外观与手势（28dp 顶部圆角、官方拖拽手柄、标准遮罩与色调高度；拖动跟手、56dp 位置阈值 / 125dp/s 速度阈值、300ms FastOutSlowIn 回弹）
+- **播放队列**：固定露出约 9 行，不再展开全屏；保留拖动排序、边缘自动滚动、随机 / 删除 / 点选跳播；点遮罩 / 右上角 X / 返回键 / 按住手柄或列表下拉关闭
+- **更新日志**：默认 50% 屏高，上滑可展开到状态栏下沿（不覆盖通知栏）；去掉右上角关闭按钮，点空白遮罩 / 返回键 / 按住手柄或列表下拉关闭
+- **首屏记忆**：打开软件回到上次停留的底部页面（For you / 歌曲 / 专辑 / 艺术家 / 歌单）
 - **测试**：411 项通过（34 个测试类，含真实联网冒烟）
 
 ## 安装
 
-1. 下载下面的 `Melody-Player-2.15.4-release.apk`
+1. 下载下面的 `Melody-Player-2.15.5-release.apk`
 2. 直接安装（**debug keystore 签名**，方便体验，不用于上架）
 3. 首次启动授予「音乐和音频」权限（Android 13+ 是 `READ_MEDIA_AUDIO`）
 4. 如果已装 2.12.x / 2.13.x 的 Melody Player（`com.melody.player`），可直接覆盖安装，数据保留

@@ -13,7 +13,7 @@ online lyric and cover-art lookups and the update checks you trigger or leave en
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202024.10-4285F4?logo=jetpackcompose&logoColor=white)
 ![Media3](https://img.shields.io/badge/Media3-1.4.1-FF6F00)
-![Version](https://img.shields.io/badge/version-2.15.4-1f6feb)
+![Version](https://img.shields.io/badge/version-2.15.5-1f6feb)
 [![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
 ![Tests](https://img.shields.io/badge/tests-411-2ea043)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
@@ -82,7 +82,7 @@ exist or don't scroll. Three things here are deliberately different:
 | **Looks** | Artwork-driven palette, light / dark / system, `NavigationBar` on phones and `NavigationRail` on tablets |
 | **Settings** | Two-level menu grouped by type: **Appearance** (theme mode, dynamic colour, AMOLED, Manrope, wallpaper accent, desaturation, artwork colours, custom accent, home grid styles, app icon), **Now playing appearance** (player theme, cover style / transition, carousel, snowfall, blur, track info, sleep timer), **Play** (playback speed & pitch, equalizer), **Lyrics settings** (online lyrics, font scale 0.8–1.5×, spacing 2–24dp, timing offset, live preview), **Library** (online covers, backfill covers, rescan, minimum duration, excluded folders), **Backup & restore** (export / restore a JSON backup), **Language** (a home entry that opens the language picker directly) and **About**; each entry shows an icon, a current-value summary and a chevron, all persisted via DataStore |
 | **Backup & restore** | Export settings, playlists, favourites, play history and manually imported lyrics to a JSON file (music files and cover cache excluded); after choosing a backup file you can **merge** (playlists, favourites and play history combined and deduplicated) or **overwrite** (replace all current data), with theme, language and library refreshing afterwards; read and written locally through the system file picker, never uploaded |
-| **About & updates** | Dedicated About screen: app icon and version (including versionCode), author and copyright, GPL-3.0 open-source licence, third-party credits, an in-app licence viewer with the full GPL-3.0 text, GitHub repository / issue links and a privacy note; **Changelog** opens an in-app bottom sheet built like the play queue (about 60% screen height by default, follows your finger up to the bottom edge of the status bar without covering it; from full screen swipe down to collapse back, then again to dismiss; sticky title, scrollable, Chinese / English, no GitHub redirect); after an update or fresh install the changelog pops up automatically on first launch and won't repeat once that version is marked as read; **check for updates** (manual plus an automatic check at launch, at most once every 24 hours, can be turned off; a newer version is flagged on the About screen and the Settings entry with a link to the release page) |
+| **About & updates** | Dedicated About screen: app icon and version (including versionCode), author and copyright, GPL-3.0 open-source licence, third-party credits, an in-app licence viewer with the full GPL-3.0 text, GitHub repository / issue links and a privacy note; **Changelog** opens a Material 3 bottom sheet (50% screen height by default, swipe up to expand to the bottom edge of the status bar without covering it; no top-right close button — tap the scrim, press back, or drag the handle / list down to dismiss; sticky title, scrollable, Chinese / English, no GitHub redirect); after an update or fresh install the changelog pops up automatically on first launch and won't repeat once that version is marked as read; **check for updates** (manual plus an automatic check at launch, at most once every 24 hours, can be turned off; a newer version is flagged on the About screen and the Settings entry with a link to the release page) |
 
 > **New in 2.14.0**: independent grid styles for home and lists, a complete song menu (play next, queue, add to playlist, details, jump to album/artist, share, ringtone, delete) with a song-details dialog, 18 player themes / 6 cover styles / 8 cover transitions / carousel / snowfall / blur, AMOLED black, Manrope font, custom accent / wallpaper accent / dark desaturation / app-wide artwork colors, 7 home-screen widgets, and 8 languages (简体中文, 繁體中文, English, 日本語, 한국어, Español, Français, Deutsch). “Swipe anywhere on the cover to skip” and full-screen immersive mode are intentionally not included.
 > **2.14.1 / 2.14.2**: hid the sleep/favourite buttons and page dots on the lyrics page; grid styles and song sorting moved from Settings to each page's top-right ⋮ menu, and the playlists page gained a card-list / two-column-grid style switch.
@@ -96,6 +96,7 @@ exist or don't scroll. Three things here are deliberately different:
 > **2.15.2**: The changelog now pops up automatically on first launch after an update or fresh install, and won't repeat once that version is marked as read. The changelog bottom sheet opens at about 60% of the screen by default, can expand to full screen by swiping up at the top without covering the status bar, and scrolls its content.
 > **2.15.3**: Reworked the changelog sheet following the play queue implementation: a custom bottom sheet opening at about 60% screen height, following your finger up to the bottom edge of the status bar without covering it; from full screen, swiping down collapses back to about 60% and stops, and swiping down again dismisses; sticky title with scrollable content.
 > **2.15.4**: Enabled R8 code shrinking and resource shrinking; the APK drops from about 16 MB to about 4.8 MB with no feature or UI changes.
+> **2.15.5**: Reworked the play queue and changelog sheets to Material 3 standards (28dp top corners, MD3 drag handle, standard scrim and tonal elevation, finger-following drag, 56dp positional / 125dp/s velocity thresholds, 300ms FastOutSlowIn settle); the play queue now stays at about 9 rows with no full-screen state while keeping drag reordering, edge auto-scroll, shuffle, remove and tap-to-play; the changelog opens at 50% screen height, expands up to the status bar edge, drops the top-right close button, and closes via scrim / back / handle or list drag-down; the app remembers the last bottom tab when reopened.
 
 ## Under the hood: the two pipelines
 
@@ -174,7 +175,7 @@ cd MelodyRetro
 Ship it to a device (grant the audio permission on first launch):
 
 ```bash
-adb install -r MelodyRetro/dist/Melody-Player-2.15.4-release.apk
+adb install -r MelodyRetro/dist/Melody-Player-2.15.5-release.apk
 ```
 
 > Heads up: the release variant is **signed with the debug keystore** on purpose, so you can just
@@ -301,6 +302,6 @@ source included. Full text in [`LICENSE`](LICENSE).
 
 <div align="center">
 
-<sub><code>com.melody.player</code> · versionCode 52 · 2.15.4</sub>
+<sub><code>com.melody.player</code> · versionCode 53 · 2.15.5</sub>
 
 </div>

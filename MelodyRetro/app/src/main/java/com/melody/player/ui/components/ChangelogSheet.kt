@@ -1,73 +1,27 @@
 package com.melody.player.ui.components
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.AnimationState
-import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.animateDecay
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.splineBasedDecay
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.melody.player.ui.i18n.AppLanguage
 import com.melody.player.ui.i18n.Text
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 internal data class ChangelogEntry(
     val version: String,
@@ -77,6 +31,22 @@ internal data class ChangelogEntry(
 )
 
 internal val changelogEntries: List<ChangelogEntry> = listOf(
+    ChangelogEntry(
+        version = "2.15.5",
+        date = "2026-12-30",
+        itemsZh = listOf(
+            "播放队列与更新日志弹层按 Material 3 标准重做：28dp 顶部圆角、MD3 拖拽手柄、标准遮罩与色调高度",
+            "交互改为 MD3 标准：拖动跟手、56dp 位置阈值 / 125dp/s 速度阈值、300ms FastOutSlowIn 回弹；播放队列固定露出约 9 行，不再展开全屏",
+            "更新日志默认 50% 屏高，上滑可展开至状态栏下沿；点击空白处、按返回键、按住手柄或列表下拉即可关闭，不再显示右上角关闭按钮",
+            "打开软件时记忆上次停留的底部页面（For you / 歌曲 / 专辑 / 艺术家 / 歌单）",
+        ),
+        itemsEn = listOf(
+            "Reworked the play queue and changelog sheets to Material 3 standards: 28dp top corners, MD3 drag handle, standard scrim and tonal elevation",
+            "MD3 interactions: finger-following drag, 56dp positional / 125dp/s velocity thresholds, 300ms FastOutSlowIn settle; the play queue stays at about 9 rows and no longer expands to full screen",
+            "The changelog opens at 50% screen height and expands up to the bottom edge of the status bar; tap the scrim, press back, or drag the handle / list down to dismiss, with no top-right close button",
+            "The app remembers the last bottom tab (For you / Songs / Albums / Artists / Playlists) when reopened",
+        ),
+    ),
     ChangelogEntry(
         version = "2.15.4",
         date = "2026-12-30",
@@ -231,484 +201,59 @@ internal val changelogEntries: List<ChangelogEntry> = listOf(
 fun shouldShowChangelogOnLaunch(currentVersionCode: Int, lastSeenVersionCode: Int): Boolean =
     currentVersionCode > lastSeenVersionCode
 
-/** 默认弹出时露出的屏高比例（约 60%），与播放队列弹层同一套折叠 / 展开手势。 */
-private const val CHANGELOG_COLLAPSED_HEIGHT_FRACTION = 0.60f
-
-/** 越过折叠高度后继续向下拖超过这段距离（或松手速度够快）就关闭弹层。 */
-private val ChangelogDismissDrag = 64.dp
-
-/** 视为「已完全展开」的进度阈值，与播放队列一致。 */
-private const val CHANGELOG_EXPANDED_THRESHOLD = 0.995f
+/** 默认弹出时露出的屏高比例（50%）。 */
+private const val CHANGELOG_COLLAPSED_HEIGHT_FRACTION = 0.50f
 
 /**
- * 关于页的更新日志底部弹窗：手势与布局完全参考播放队列 [PlayQueueSheet]。
- *
- * - 不用 M3 ModalBottomSheet（它会铺满并顶到状态栏），而是自定义覆盖层：
- *   弹层本体从状态栏下沿铺到屏幕底部，通过向下位移露出不同高度，任何上拉都不会越过状态栏；
- * - 打开时停在约 60% 屏高，在弹层上向上滑实时跟手拉高到状态栏下沿（全屏但不盖通知栏）；
- * - 松手按拖动距离与速度决定展开 / 收回到 60%；展开态往下拖只收回到 60% 并停住，
- *   松手后再滑一次才滑出关闭（折叠时直接下拉则立即进入退出）；
- * - 展开后内容区才接管上下滚动（折叠时上滑优先把弹层拉起）；点遮罩、右上角关闭按钮或返回键都会收起。
+ * 关于页的更新日志弹层：按 Material 3 标准实现（见 [Md3BottomSheet]），
+ * 默认露出约 60% 屏高，上滑可展开至状态栏下沿，下滑可收起 / 关闭；标题固定、内容区滚动。
  */
 @Composable
 fun ChangelogBottomSheet(onDismiss: () -> Unit) {
-    val density = LocalDensity.current
     val languageTag = AppLanguage.currentTag.value
     val useChinese = languageTag.startsWith("zh")
     val scrollState = rememberScrollState()
-    val scope = rememberCoroutineScope()
-    val statusBarTopPx = WindowInsets.statusBars.getTop(density).toFloat().coerceAtLeast(0f)
+    val density = LocalDensity.current
     val navBarBottomPx = WindowInsets.navigationBars.getBottom(density).toFloat().coerceAtLeast(0f)
-    val dismissDragPx = with(density) { ChangelogDismissDrag.toPx() }
-    var collapsedTopInsetPx by remember { mutableFloatStateOf(1f) }
-    // 0 = 初始折叠高度（约 60% 屏高），1 = 全屏（顶部停在状态栏下沿）
-    var progress by remember { mutableFloatStateOf(0f) }
-    var settleJob by remember { mutableStateOf<Job?>(null) }
-    var dragStartProgress by remember { mutableFloatStateOf(0f) }
-    val velocityTracker = remember { VelocityTracker() }
-    var exitDragPx by remember { mutableFloatStateOf(0f) }
-    var pullingDown by remember { mutableStateOf(false) }
-    var pullCanExit by remember { mutableStateOf(false) }
-    var pullFromFling by remember { mutableStateOf(false) }
-    var dragCanExit by remember { mutableStateOf(false) }
-    var exitTargetPx by remember { mutableFloatStateOf(1f) }
-    var enterFraction by remember { mutableFloatStateOf(0f) }
-    var introJob by remember { mutableStateOf<Job?>(null) }
-    var dismissRequested by remember { mutableStateOf(false) }
-    var foldedBouncePx by remember { mutableFloatStateOf(0f) }
-    var foldedBounceJob by remember { mutableStateOf<Job?>(null) }
-    var scrollFlingJob by remember { mutableStateOf<Job?>(null) }
-
-    fun settleTo(target: Float) {
-        settleJob?.cancel()
-        val safeTarget = target.coerceIn(0f, 1f)
-        settleJob = scope.launch {
-            if (exitDragPx > 0f) {
-                animate(
-                    initialValue = exitDragPx,
-                    targetValue = 0f,
-                    animationSpec = spring(
-                        dampingRatio = 0.86f,
-                        stiffness = 420f,
-                        visibilityThreshold = 0.5f,
-                    ),
-                ) { value, _ ->
-                    exitDragPx = value
-                }
-                progress = 0f
-            } else {
-                animate(
-                    initialValue = progress,
-                    targetValue = safeTarget,
-                    animationSpec = spring(
-                        dampingRatio = 0.86f,
-                        stiffness = 420f,
-                        visibilityThreshold = 0.002f,
-                    ),
-                ) { value, _ ->
-                    progress = value
-                }
-                progress = safeTarget
-            }
-        }
-    }
-
-    fun bounceFoldedSheet(downwardVelocityPxPerSec: Float) {
-        if (downwardVelocityPxPerSec < 250f) return
-        foldedBounceJob?.cancel()
-        val settling = settleJob?.takeIf { it.isActive }
-        val initialVelocity = downwardVelocityPxPerSec.coerceIn(0f, 1800f)
-        foldedBounceJob = scope.launch {
-            if (settling != null) {
-                settling.join()
-                if (settling.isCancelled) return@launch
-            }
-            animate(
-                initialValue = 0f,
-                targetValue = 0f,
-                initialVelocity = initialVelocity,
-                animationSpec = spring(
-                    dampingRatio = 0.42f,
-                    stiffness = 260f,
-                    visibilityThreshold = 0.5f,
-                ),
-            ) { value, _ ->
-                foldedBouncePx = value
-            }
-            foldedBouncePx = 0f
-        }
-    }
-
-    fun settleExpandedAndFlingScroll(upwardVelocityPxPerSec: Float) {
-        settleTo(1f)
-        val settling = settleJob?.takeIf { it.isActive }
-        scrollFlingJob?.cancel()
-        scrollFlingJob = scope.launch {
-            if (settling != null) {
-                settling.join()
-                if (settling.isCancelled) return@launch
-            }
-            val decay = splineBasedDecay<Float>(density)
-            var last = 0f
-            AnimationState(
-                initialValue = 0f,
-                initialVelocity = upwardVelocityPxPerSec,
-            ).animateDecay(decay) {
-                val delta = value - last
-                last = value
-                val scrollDelta = -delta
-                if (scrollState.dispatchRawDelta(scrollDelta) == 0f) cancelAnimation()
-            }
-        }
-    }
-
-    fun closeWithAnimation() {
-        if (dismissRequested) return
-        dismissRequested = true
-        introJob?.cancel()
-        enterFraction = 1f
-        settleJob?.cancel()
-        foldedBounceJob?.cancel()
-        foldedBouncePx = 0f
-        scrollFlingJob?.cancel()
-        if (exitDragPx >= exitTargetPx) {
-            onDismiss()
-            return
-        }
-        scope.launch {
-            animate(
-                initialValue = exitDragPx,
-                targetValue = exitTargetPx,
-                animationSpec = tween(
-                    durationMillis = 230,
-                    easing = FastOutLinearInEasing,
-                ),
-            ) { value, _ ->
-                exitDragPx = value
-            }
-            onDismiss()
-        }
-    }
-
-    fun consumePullDown(availableY: Float, source: NestedScrollSource): Boolean {
-        if (dismissRequested) return false
-        if (availableY <= 0f) return false
-        val fromUser = source == NestedScrollSource.UserInput
-        if (fromUser && pullFromFling) {
-            pullFromFling = false
-            pullingDown = false
-        }
-        if (!fromUser) {
-            if (progress < CHANGELOG_EXPANDED_THRESHOLD && !pullingDown) return false
-            pullFromFling = true
-        }
-        val atTop = scrollState.value == 0
-        if (!atTop) return false
-        if (fromUser && !pullingDown) pullCanExit = progress <= 0.001f
-        pullingDown = true
-        val beforeProgress = progress
-        val next = pullQueueDown(
-            progress = progress,
-            exitDragPx = exitDragPx,
-            dragPx = availableY,
-            collapsedTopInsetPx = collapsedTopInsetPx,
-            exitTargetPx = exitTargetPx,
-            allowExit = fromUser && pullCanExit,
-        )
-        if (next.progress != progress || next.exitDragPx != exitDragPx) settleJob?.cancel()
-        progress = next.progress
-        exitDragPx = next.exitDragPx
-        if (!fromUser && beforeProgress > 0.001f && next.progress <= 0.001f) {
-            bounceFoldedSheet(1100f)
-        }
-        return true
-    }
-
-    val pullDownToDismiss = remember(dismissDragPx, scrollState) {
-        object : NestedScrollConnection {
-            override fun onPreScroll(
-                available: Offset,
-                source: NestedScrollSource,
-            ): Offset {
-                if (dismissRequested) return Offset.Zero
-                if (available.y > 0f) {
-                    if (!consumePullDown(available.y, source)) return Offset.Zero
-                    return Offset(0f, available.y)
-                } else if (available.y < 0f && source == NestedScrollSource.UserInput) {
-                    if (pullingDown && (exitDragPx > 0f || progress < CHANGELOG_EXPANDED_THRESHOLD)) {
-                        var remaining = -available.y
-                        val exitUse = minOf(remaining, exitDragPx)
-                        exitDragPx -= exitUse
-                        remaining -= exitUse
-                        if (remaining > 0f) {
-                            val need = (1f - progress) * collapsedTopInsetPx
-                            val use = minOf(remaining, need)
-                            progress = (progress + use / collapsedTopInsetPx)
-                                .coerceIn(0f, 1f)
-                            remaining -= use
-                        }
-                        val consumed = available.y + remaining
-                        return Offset(0f, consumed)
-                    }
-                }
-                return Offset.Zero
-            }
-
-            override suspend fun onPreFling(available: Velocity): Velocity {
-                if (dismissRequested) return Velocity.Zero
-                val wasPulling = pullingDown
-                val exitNow = exitDragPx
-                val couldExit = pullCanExit
-                pullingDown = false
-                pullCanExit = false
-                pullFromFling = false
-                if (wasPulling && shouldDismissQueueOnRelease(exitNow, dismissDragPx, available.y)) {
-                    closeWithAnimation()
-                    return available
-                }
-                if (wasPulling && (exitNow > 0f || progress < CHANGELOG_EXPANDED_THRESHOLD)) {
-                    settleTo(0f)
-                    if (!couldExit && exitNow <= 0f && progress < CHANGELOG_EXPANDED_THRESHOLD) {
-                        bounceFoldedSheet(available.y)
-                    }
-                    if (available.y > 0f) return available
-                }
-                return Velocity.Zero
-            }
-
-            override fun onPostScroll(
-                consumed: Offset,
-                available: Offset,
-                source: NestedScrollSource,
-            ): Offset {
-                if (available.y <= 0f) return Offset.Zero
-                return if (consumePullDown(available.y, source)) Offset(0f, available.y)
-                else Offset.Zero
-            }
-
-            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-                val wasPulling = pullingDown
-                pullingDown = false
-                pullCanExit = false
-                pullFromFling = false
-                if (wasPulling && exitDragPx <= 0f) {
-                    val needsSettle = progress > 0.001f
-                    settleTo(0f)
-                    if (needsSettle) bounceFoldedSheet(700f)
-                }
-                return Velocity.Zero
-            }
-        }
-    }
-
-    BackHandler { closeWithAnimation() }
-
-    LaunchedEffect(Unit) {
-        introJob = scope.launch {
-            animate(
-                initialValue = enterFraction,
-                targetValue = 1f,
-                animationSpec = spring(
-                    dampingRatio = 0.9f,
-                    stiffness = 380f,
-                    visibilityThreshold = 0.002f,
-                ),
-            ) { value, _ ->
-                enterFraction = value
-            }
-            enterFraction = 1f
-        }
-    }
-
-    BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxSize()
-            .zIndex(21f)
-            .clipToBounds()
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false)
-                    scrollFlingJob?.cancel()
-                    foldedBounceJob?.cancel()
-                    foldedBouncePx = 0f
-                }
-            }
-            .pointerInput(Unit) {
-                detectVerticalDragGestures(
-                    onDragStart = {
-                        introJob?.cancel()
-                        enterFraction = 1f
-                        settleJob?.cancel()
-                        scrollFlingJob?.cancel()
-                        foldedBounceJob?.cancel()
-                        foldedBouncePx = 0f
-                        dragStartProgress = progress
-                        dragCanExit = progress <= 0.001f
-                        velocityTracker.resetTracking()
-                    },
-                    onVerticalDrag = { change, dragAmount ->
-                        change.consume()
-                        val now = change.uptimeMillis
-                        velocityTracker.addPosition(now, change.position)
-                        if (dragAmount < 0f) {
-                            var remaining = -dragAmount
-                            val exitUse = minOf(remaining, exitDragPx)
-                            exitDragPx -= exitUse
-                            remaining -= exitUse
-                            if (remaining > 0f) {
-                                val need = (1f - progress) * collapsedTopInsetPx
-                                val use = minOf(remaining, need)
-                                progress = (progress + use / collapsedTopInsetPx)
-                                    .coerceIn(0f, 1f)
-                                remaining -= use
-                            }
-                            if (remaining > 0f && progress >= CHANGELOG_EXPANDED_THRESHOLD) {
-                                scrollState.dispatchRawDelta(remaining)
-                            }
-                        } else {
-                            val next = pullQueueDown(
-                                progress = progress,
-                                exitDragPx = exitDragPx,
-                                dragPx = dragAmount,
-                                collapsedTopInsetPx = collapsedTopInsetPx,
-                                exitTargetPx = exitTargetPx,
-                                allowExit = dragCanExit,
-                            )
-                            if (next.progress != progress || next.exitDragPx != exitDragPx) {
-                                settleJob?.cancel()
-                            }
-                            progress = next.progress
-                            exitDragPx = next.exitDragPx
-                        }
-                    },
-                    onDragEnd = {
-                        val velocityY = velocityTracker.calculateVelocity().y
-                        if (shouldDismissQueueOnRelease(exitDragPx, dismissDragPx, velocityY)) {
-                            closeWithAnimation()
-                        } else {
-                            val target = when {
-                                velocityY < -QUEUE_DISMISS_FLING_VELOCITY -> 1f
-                                progress - dragStartProgress > 0.2f -> 1f
-                                progress >= 0.5f -> 1f
-                                else -> 0f
-                            }
-                            if (target == 1f && velocityY < -QUEUE_DISMISS_FLING_VELOCITY) {
-                                settleExpandedAndFlingScroll(velocityY)
-                            } else {
-                                settleTo(target)
-                                if (target == 0f && dragStartProgress > 0.001f && velocityY > 0f) {
-                                    bounceFoldedSheet(velocityY)
-                                }
-                            }
-                        }
-                    },
-                    onDragCancel = {
-                        settleTo(if (progress >= 0.5f) 1f else 0f)
-                    },
-                )
-            },
+    Md3BottomSheet(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.zIndex(21f),
+        collapsedTop = { fullHeightPx, _ ->
+            fullHeightPx * (1f - CHANGELOG_COLLAPSED_HEIGHT_FRACTION)
+        },
     ) {
-        val fullHeightPx = constraints.maxHeight.toFloat()
-        val sheetHeightPx = (fullHeightPx - statusBarTopPx).coerceAtLeast(1f)
-        val maxExitPx = (fullHeightPx - statusBarTopPx).coerceAtLeast(1f)
-        SideEffect {
-            exitTargetPx = maxExitPx
-            collapsedTopInsetPx = (fullHeightPx * (1f - CHANGELOG_COLLAPSED_HEIGHT_FRACTION) -
-                statusBarTopPx).coerceAtLeast(0f)
-        }
-        val baseTopPx = statusBarTopPx + (1f - progress) * collapsedTopInsetPx +
-            exitDragPx + foldedBouncePx
-        val introOffsetPx = (1f - enterFraction.coerceIn(0f, 1f)) *
-            (fullHeightPx - baseTopPx).coerceAtLeast(0f)
-        val sheetTopPx = baseTopPx + introOffsetPx
-        val appearAlpha = ((1f - exitDragPx / maxExitPx).coerceIn(0f, 1f) *
-            enterFraction.coerceIn(0f, 1f))
-
-        val introReady = enterFraction >= 0.999f
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .background(Color.Black.copy(alpha = (0.32f + 0.28f * progress) * appearAlpha))
-                .pointerInput(introReady) {
-                    if (introReady) {
-                        detectTapGestures { closeWithAnimation() }
-                    }
-                },
-        )
-
-        Surface(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(with(density) { sheetHeightPx.toDp() })
-                .align(Alignment.TopStart)
-                .offset { IntOffset(0, sheetTopPx.roundToInt()) }
-                .nestedScroll(pullDownToDismiss),
-            shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
-            color = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            tonalElevation = 3.dp,
-            shadowElevation = 14.dp,
+                .padding(start = 20.dp, end = 20.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                ChangelogDragHandle()
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 20.dp, end = 8.dp, bottom = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = "更新日志",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1f),
-                    )
-                    IconButton(onClick = ::closeWithAnimation) {
-                        Icon(Icons.Rounded.Close, contentDescription = "关闭")
-                    }
-                }
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .verticalScroll(
-                            state = scrollState,
-                            enabled = progress >= CHANGELOG_EXPANDED_THRESHOLD || pullingDown,
-                        )
-                        .padding(
-                            start = 20.dp,
-                            end = 20.dp,
-                            top = 6.dp,
-                            bottom = 24.dp + with(density) { navBarBottomPx.toDp() },
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    changelogEntries.forEach { entry ->
-                        ChangelogCard(entry, useChinese)
-                    }
-                }
+            Text(
+                text = "更新日志",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(scrollState)
+                .padding(
+                    start = 20.dp,
+                    end = 20.dp,
+                    top = 6.dp,
+                    bottom = 24.dp + with(density) { navBarBottomPx.toDp() },
+                ),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            changelogEntries.forEach { entry ->
+                ChangelogCard(entry, useChinese)
             }
         }
     }
 }
-
-@Composable
-private fun ChangelogDragHandle() {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 10.dp, bottom = 2.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(width = 36.dp, height = 4.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)),
-        )
-    }
-}
-
 @Composable
 private fun ChangelogCard(entry: ChangelogEntry, useChinese: Boolean) {
     val items = if (useChinese) entry.itemsZh else entry.itemsEn

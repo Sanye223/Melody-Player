@@ -299,6 +299,7 @@ object SettingsRepository {
         val LAST_UPDATE_CHECK_AT = longPreferencesKey("last_update_check_at")
         val LATEST_KNOWN_VERSION = stringPreferencesKey("latest_known_version")
         val LAST_SEEN_VERSION_CODE = intPreferencesKey("last_seen_version_code")
+        val LAST_TAB_ROUTE = stringPreferencesKey("last_tab_route")
         val LATEST_RELEASE_URL = stringPreferencesKey("latest_release_url")
         val PLAYBACK_SPEED = floatPreferencesKey("playback_speed")
         val PLAYBACK_PITCH_SEMITONES = intPreferencesKey("playback_pitch_semitones")
@@ -740,6 +741,21 @@ object SettingsRepository {
     suspend fun setLastSeenVersionCode(context: Context, versionCode: Int) {
         context.settingsDataStore.edit {
             it[Keys.LAST_SEEN_VERSION_CODE] = versionCode.coerceAtLeast(0)
+        }
+    }
+
+    /** 上次停留的主页面（底部标签路由）；null 表示还没有记录，默认进 For you 首页。 */
+    suspend fun lastTabRoute(context: Context): String? =
+        context.settingsDataStore.data
+            .catch { throwable ->
+                if (throwable is IOException) emit(emptyPreferences()) else throw throwable
+            }
+            .map { prefs -> prefs[Keys.LAST_TAB_ROUTE] }
+            .first()
+
+    suspend fun setLastTabRoute(context: Context, route: String) {
+        context.settingsDataStore.edit {
+            it[Keys.LAST_TAB_ROUTE] = route
         }
     }
 

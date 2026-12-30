@@ -194,6 +194,7 @@ fun AppRoot(settings: AppSettings) {
 
     var hasPermission by remember { mutableStateOf(AudioPermission.isGranted(context)) }
     var settingsLoaded by remember { mutableStateOf(false) }
+    var startDestination by remember { mutableStateOf<String?>(null) }
 
     // 一次性设置迁移（每阶段只跑一次）：歌词字号/间距的新默认值、首页专辑样式恢复默认
     LaunchedEffect(Unit) { SettingsRepository.migrateSettingsIfNeeded(context) }
@@ -201,6 +202,8 @@ fun AppRoot(settings: AppSettings) {
     // 启动时自动检查更新：读持久化设置（避免首帧默认值误触发），每天最多一次，失败静默
     LaunchedEffect(Unit) {
         val current = SettingsRepository.settings(context.applicationContext).first()
+        val savedTab = SettingsRepository.lastTabRoute(context.applicationContext)
+        startDestination = savedTab?.takeIf { route -> tabs.any { it.route == route } } ?: Routes.HOME
         settingsLoaded = true
         val now = System.currentTimeMillis()
         if (!current.autoCheckUpdates || !UpdateChecker.shouldAutoCheck(current.lastUpdateCheckAt, now)) {
@@ -345,6 +348,7 @@ fun AppRoot(settings: AppSettings) {
     BackHandler(enabled = sheetState.isOpen && !showQueue) { sheetState.collapse(scope) }
 
     fun navigateTab(route: String) {
+        scope.launch { SettingsRepository.setLastTabRoute(context.applicationContext, route) }
         navController.navigate(route) {
             popUpTo(navController.graph.findStartDestination().id) { saveState = true }
             launchSingleTop = true
@@ -424,10 +428,10 @@ fun AppRoot(settings: AppSettings) {
                             modifier = Modifier.padding(padding),
                             onGrant = { permissionLauncher.launch(AudioPermission.required()) },
                         )
-                    } else {
+                    } else if (startDestination != null) {
                         NavHost(
                             navController = navController,
-                            startDestination = Routes.HOME,
+                            startDestination = startDestination!!,
                             modifier = Modifier.padding(padding),
                             // 默认转场是 700ms 淡入淡出：返回后旧页面还叠在屏幕上
                             // 吃点击，体感就是「退出来要等一会才能触控」。压到 180ms。

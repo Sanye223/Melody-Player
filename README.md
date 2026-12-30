@@ -12,7 +12,7 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202024.10-4285F4?logo=jetpackcompose&logoColor=white)
 ![Media3](https://img.shields.io/badge/Media3-1.4.1-FF6F00)
-![Version](https://img.shields.io/badge/version-2.15.4-1f6feb)
+![Version](https://img.shields.io/badge/version-2.15.5-1f6feb)
 [![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
 ![Tests](https://img.shields.io/badge/tests-411-2ea043)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
@@ -77,12 +77,12 @@
 | 封面 | 内嵌封面优先，缺失时按 歌名 / 专辑 / 艺术家 联网检索，打分筛选、图片校验、负缓存 |
 | 歌曲信息 | 歌手名下方一行小字：`FLAC • 24-bit • 1411 kb/s • 48 kHz`，可开关 |
 | 播放页外观 | **18 套播放页主题、6 种封面样式、8 种封面切换动效**；封面轮播、雪花、模糊强度；**纯黑 AMOLED、Manrope 字体、自定义主色、壁纸取色、深色降饱和、全应用封面取色** |
-| 界面 | 封面取色、浅色 / 深色 / 跟随系统、手机 `NavigationBar` / 平板 `NavigationRail` 自适应 |
+| 界面 | 封面取色、浅色 / 深色 / 跟随系统、手机 `NavigationBar` / 平板 `NavigationRail` 自适应；打开软件会回到上次停留的底部页面（For you / 歌曲 / 专辑 / 艺术家 / 歌单） |
 | 桌面小组件 | **7 种样式**：全图封面 / 卡片 / 圆形封面 / 经典 / MD3 卡片 / 小尺寸 / 极简文字；显示当前歌曲并支持播放 / 上一曲 / 下一曲 |
 | 多语言 | **简体中文、繁體中文、English、日本語、한국어、Español、Français、Deutsch**，加跟随系统；设置里切换即时生效，不用重开 App |
 | 设置 | 按类型归类的二级菜单：**外观**（主题模式、动态取色、AMOLED、Manrope、壁纸取色、降饱和、封面取色、自定义主色、首页网格样式、应用图标）、**播放页外观**（播放页主题、封面样式 / 动效、轮播、雪花、模糊、歌曲信息、睡眠定时）、**播放**（播放速度与音调、均衡器）、**歌词设置**（在线歌词、字号 0.8~1.5×、行距 2~24dp、时间偏移、实时预览）、**媒体库**（在线封面、补全封面、重新扫描、最短时长、排除文件夹）、**备份与恢复**（导出 / 恢复 JSON 备份）、**语言**（首页入口，点击直接弹出语言选择）、**关于**；入口行带图标、当前值摘要与右箭头，全部 DataStore 持久化 |
 | 备份与恢复 | 将设置、歌单、收藏、播放历史与手动导入歌词导出为 JSON 文件（不包含音乐文件与封面缓存）；选择备份文件后可**合并恢复**（歌单、收藏、播放历史合并去重）或**覆盖恢复**（替换当前全部数据），恢复后主题、语言与媒体库自动刷新；只在本机通过系统文件选择器读写，不上传 |
-| 关于与更新 | 独立关于页：应用图标与版本号（含 versionCode）、作者版权、GPL-3.0 开源许可、第三方致谢、**查看许可证**（应用内展示 GPL-3.0 全文）、GitHub 仓库 / 问题反馈链接、隐私说明；**更新日志**点击打开应用内底部弹层（参考播放队列的手势：默认约 60% 屏高，上滑跟手展开到状态栏下沿且不覆盖状态栏，全屏下滑先收回再下滑关闭，标题固定、内容可滚动，支持中文 / 英文，不跳转 GitHub）；更新或首次安装后第一次打开会自动弹出更新日志，记录已读版本后不再重复弹；**检查更新**（手动 + 启动时自动、24 小时最多一次、可关闭；有新版本时在关于页与设置入口提示并可前往下载页） |
+| 关于与更新 | 独立关于页：应用图标与版本号（含 versionCode）、作者版权、GPL-3.0 开源许可、第三方致谢、**查看许可证**（应用内展示 GPL-3.0 全文）、GitHub 仓库 / 问题反馈链接、隐私说明；**更新日志**点击打开 Material 3 标准底部弹层（默认 50% 屏高，上滑可展开到状态栏下沿且不覆盖状态栏；无右上角关闭按钮，点空白遮罩 / 返回键 / 按住手柄或列表下拉关闭；标题固定、内容可滚动，支持中文 / 英文，不跳转 GitHub）；更新或首次安装后第一次打开会自动弹出更新日志，记录已读版本后不再重复弹；**检查更新**（手动 + 启动时自动、24 小时最多一次、可关闭；有新版本时在关于页与设置入口提示并可前往下载页） |
 
 > **2.14.0 新增**：页面网格样式独立设置、歌曲菜单补全、歌曲详情弹窗、18 套播放页主题 / 6 种封面样式 / 8 种切换动效 / 轮播 / 雪花 / 模糊、AMOLED / Manrope / 自定义配色、7 款桌面小组件、8 种语言。
 > **2.14.1 / 2.14.2**：歌词页隐藏睡眠/收藏按钮与分页圆点；网格样式与歌曲列表排序从设置页移到各页右上角三点菜单，歌单页新增「卡片列表 / 双列网格」样式。
@@ -96,6 +96,7 @@
 > **2.15.2**：更新或首次安装后第一次打开自动弹出更新日志，记录已读版本后不再重复弹出；更新日志弹窗默认约 60% 屏高，顶部继续上滑可展开到全屏（不覆盖状态栏），内容在弹窗内滚动查看。
 > **2.15.3**：更新日志弹窗按播放队列的实现方式重做：自定义底部弹层，默认约 60% 屏高，上滑跟手展开到状态栏下沿（不覆盖通知栏 / 状态栏），全屏下滑先收回约 60% 并停住、再下滑关闭，标题固定、内容滚动。
 > **2.15.4**：开启 R8 代码压缩与资源压缩，安装包体积从约 16MB 降到约 4.8MB，功能与界面保持不变。
+> **2.15.5**：播放队列与更新日志弹层按 Material 3 标准重做（28dp 顶部圆角、MD3 拖拽手柄、标准遮罩与色调高度，拖动跟手、56dp 位置阈值 / 125dp/s 速度阈值、300ms FastOutSlowIn 回弹）；播放队列固定露出约 9 行、不再展开全屏，保留拖动排序 / 边缘自动滚动 / 随机 / 删除 / 点选跳播；更新日志默认 50% 屏高，上滑可展开至状态栏下沿，去掉右上角关闭按钮，点空白 / 返回键 / 按住手柄或列表下拉关闭；打开软件记忆上次停留的底部页面。
 > 本版**没有**加入“封面区任意位置左右滑切歌”和“全屏沉浸模式”。
 
 ## 两个核心链路
@@ -173,7 +174,7 @@ cd MelodyRetro
 [Releases](https://github.com/Sanye223/Melody-Player/releases/latest) 下载 APK：
 
 ```bash
-adb install -r MelodyRetro/dist/Melody-Player-2.15.4-release.apk
+adb install -r MelodyRetro/dist/Melody-Player-2.15.5-release.apk
 ```
 
 > Release 包用的是 **debug 签名**，目的是能直接装上体验。要正式分发请换成你自己的 keystore。
@@ -304,6 +305,6 @@ the Free Software Foundation, either version 3 of the License, or
 
 <div align="center">
 
-<sub><code>com.melody.player</code> · versionCode 52 · 2.15.4</sub>
+<sub><code>com.melody.player</code> · versionCode 53 · 2.15.5</sub>
 
 </div>
