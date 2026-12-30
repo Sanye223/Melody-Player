@@ -14,7 +14,7 @@ Android 向けのローカル優先の音楽プレイヤーです。[RetroMusicP
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202024.10-4285F4?logo=jetpackcompose&logoColor=white)
 ![Media3](https://img.shields.io/badge/Media3-1.4.1-FF6F00)
-![Version](https://img.shields.io/badge/version-2.15.3-1f6feb)
+![Version](https://img.shields.io/badge/version-2.15.4-1f6feb)
 [![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
 ![Tests](https://img.shields.io/badge/tests-411-2ea043)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
@@ -113,6 +113,7 @@ Android 向けのローカル優先の音楽プレイヤーです。[RetroMusicP
 > **2.15.1**：通知に「シャッフル」と「お気に入り」の 2 つのカスタムボタンを追加し、アイコン状態はアプリ内とリアルタイム同期します。通知の小アイコンをアプリ独自の音符に変更しました。情報ページの「変更履歴」はアプリ内のボトムシートで表示するようになり、最初は半展開で上へスワイプすると全文を閲覧できます（中国語 / 英語）。GitHub へは遷移しません。
 > **2.15.2**：更新後または初回インストール後の初回起動時に変更履歴を自動表示し、既読バージョンを記録すれば再表示されません。変更履歴ボトムシートはデフォルトで画面の約 60% の高さになり、上部からさらに上へスワイプするとステータスバーを覆わずに全画面へ展開でき、内容はシート内でスクロールできます。
 > **2.15.3**：変更履歴ボトムシートを再生キューの実装を参考に作り直しました：カスタムのボトムシートで、デフォルトは画面の約 60% の高さ、上へスワイプすると指に追従してステータスバー下沿まで展開しステータスバーを覆わず、全画面から下へスワイプすると約 60% に戻って止まり、もう一度下へスワイプすると閉じます。タイトルは固定で内容はスクロール可能です。
+> **2.15.4**：R8 のコード圧縮とリソース圧縮を有効にし、APK サイズを約 16MB から約 4.8MB に削減しました。機能と UI は変わりません。
 
 ## パイプラインの話
 
@@ -190,7 +191,7 @@ cd MelodyRetro
 実機へ（初回起動時に音声の権限を許可してください）：
 
 ```bash
-adb install -r MelodyRetro/dist/Melody-Player-2.15.3-release.apk
+adb install -r MelodyRetro/dist/Melody-Player-2.15.4-release.apk
 ```
 
 > 注意：release ビルドは**わざと debug キーストアで署名**しています。すぐ入れて触れるようにするためです。
@@ -320,6 +321,6 @@ the Free Software Foundation, either version 3 of the License, or
 
 <div align="center">
 
-<sub><code>com.melody.player</code> · versionCode 51 · 2.15.3</sub>
+<sub><code>com.melody.player</code> · versionCode 52 · 2.15.4</sub>
 
 </div>

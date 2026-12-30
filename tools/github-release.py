@@ -13,23 +13,23 @@ import subprocess
 import urllib.request
 
 REPO = "Sanye223/Melody-Player"
-TAG = "v2.15.3"
-NAME = "Melody Player 2.15.3"
-APK = "MelodyRetro/dist/Melody-Player-2.15.3-release.apk"
+TAG = "v2.15.4"
+NAME = "Melody Player 2.15.4"
+APK = "MelodyRetro/dist/Melody-Player-2.15.4-release.apk"
 
 BODY = """本地优先的 Android 音乐播放器，视觉语言参考 [RetroMusicPlayer](https://github.com/RetroMusicPlayer/RetroMusicPlayer)，以 **GPL-3.0** 开源。
 
-## 2.15.3 更新
+## 2.15.4 更新
 
-### 2.15.3：更新日志弹窗按播放队列方式重做
+### 2.15.4：APK 体积优化
 
-- **自定义底部弹层**：不再使用会顶到状态栏的系统弹窗，改为参考播放队列的自定义覆盖层；弹层顶部始终停在状态栏下沿，不覆盖通知栏 / 状态栏
-- **上滑 / 下滑手势**：默认约 60% 屏高；上滑实时跟手展开到全屏（状态栏下沿），松手按距离与速度展开 / 回弹；全屏下滑先收回到约 60% 并停住，再下滑一次才关闭；折叠态直接下拉退出；标题固定、内容区滚动，点遮罩 / 关闭按钮 / 返回键均可收起
+- **开启 R8 代码压缩与资源压缩**：Release 构建启用 `isMinifyEnabled` 与 `isShrinkResources`，移除未使用的图标、依赖代码与资源，安装包体积从约 16MB 降到约 4.8MB
+- **功能与界面不变**：已回归启动、更新日志自动弹出、播放、通知栏随机 / 收藏按钮与播放页状态，无崩溃
 - **测试**：411 项通过（34 个测试类，含真实联网冒烟）
 
 ## 安装
 
-1. 下载下面的 `Melody-Player-2.15.3-release.apk`
+1. 下载下面的 `Melody-Player-2.15.4-release.apk`
 2. 直接安装（**debug keystore 签名**，方便体验，不用于上架）
 3. 首次启动授予「音乐和音频」权限（Android 13+ 是 `READ_MEDIA_AUDIO`）
 4. 如果已装 2.12.x / 2.13.x 的 Melody Player（`com.melody.player`），可直接覆盖安装，数据保留

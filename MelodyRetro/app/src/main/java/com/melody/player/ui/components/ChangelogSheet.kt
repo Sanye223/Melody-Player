@@ -78,6 +78,16 @@ internal data class ChangelogEntry(
 
 internal val changelogEntries: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "2.15.4",
+        date = "2026-12-30",
+        itemsZh = listOf(
+            "开启 R8 代码压缩与资源压缩，安装包体积从约 16MB 降到约 4.8MB，功能与界面保持不变",
+        ),
+        itemsEn = listOf(
+            "Enabled R8 code shrinking and resource shrinking; the APK drops from about 16 MB to about 4.8 MB with no feature or UI changes",
+        ),
+    ),
+    ChangelogEntry(
         version = "2.15.3",
         date = "2026-12-30",
         itemsZh = listOf(

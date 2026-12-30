@@ -12,8 +12,8 @@ android {
         applicationId = "com.melody.player"
         minSdk = 24
         targetSdk = 35
-        versionCode = 51
-        versionName = "2.15.3"
+        versionCode = 52
+        versionName = "2.15.4"
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -23,8 +23,8 @@ android {
             isMinifyEnabled = false
         }
         release {
-            isMinifyEnabled = false
-            isShrinkResources = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -55,6 +55,11 @@ android {
         resources {
             excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/DEPENDENCIES")
         }
+    }
+
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 }
 

@@ -13,7 +13,7 @@ online lyric and cover-art lookups and the update checks you trigger or leave en
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202024.10-4285F4?logo=jetpackcompose&logoColor=white)
 ![Media3](https://img.shields.io/badge/Media3-1.4.1-FF6F00)
-![Version](https://img.shields.io/badge/version-2.15.3-1f6feb)
+![Version](https://img.shields.io/badge/version-2.15.4-1f6feb)
 [![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
 ![Tests](https://img.shields.io/badge/tests-411-2ea043)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
@@ -95,6 +95,7 @@ exist or don't scroll. Three things here are deliberately different:
 > **2.15.1**: Added Shuffle and Favorite buttons to the media notification with icon state synced live with the app, and replaced the notification small icon with the app's own music note. The About screen's Changelog now opens an in-app bottom sheet (starts partially expanded, drag up for the full history, Chinese / English) instead of redirecting to GitHub.
 > **2.15.2**: The changelog now pops up automatically on first launch after an update or fresh install, and won't repeat once that version is marked as read. The changelog bottom sheet opens at about 60% of the screen by default, can expand to full screen by swiping up at the top without covering the status bar, and scrolls its content.
 > **2.15.3**: Reworked the changelog sheet following the play queue implementation: a custom bottom sheet opening at about 60% screen height, following your finger up to the bottom edge of the status bar without covering it; from full screen, swiping down collapses back to about 60% and stops, and swiping down again dismisses; sticky title with scrollable content.
+> **2.15.4**: Enabled R8 code shrinking and resource shrinking; the APK drops from about 16 MB to about 4.8 MB with no feature or UI changes.
 
 ## Under the hood: the two pipelines
 
@@ -173,7 +174,7 @@ cd MelodyRetro
 Ship it to a device (grant the audio permission on first launch):
 
 ```bash
-adb install -r MelodyRetro/dist/Melody-Player-2.15.3-release.apk
+adb install -r MelodyRetro/dist/Melody-Player-2.15.4-release.apk
 ```
 
 > Heads up: the release variant is **signed with the debug keystore** on purpose, so you can just
@@ -300,6 +301,6 @@ source included. Full text in [`LICENSE`](LICENSE).
 
 <div align="center">
 
-<sub><code>com.melody.player</code> · versionCode 51 · 2.15.3</sub>
+<sub><code>com.melody.player</code> · versionCode 52 · 2.15.4</sub>
 
 </div>

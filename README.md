@@ -12,7 +12,7 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202024.10-4285F4?logo=jetpackcompose&logoColor=white)
 ![Media3](https://img.shields.io/badge/Media3-1.4.1-FF6F00)
-![Version](https://img.shields.io/badge/version-2.15.3-1f6feb)
+![Version](https://img.shields.io/badge/version-2.15.4-1f6feb)
 [![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
 ![Tests](https://img.shields.io/badge/tests-411-2ea043)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
@@ -95,6 +95,7 @@
 > **2.15.1**：通知栏新增「随机播放」与「收藏当前歌曲」两个自定义按钮，图标状态与 App 内实时同步，通知栏小图标换成应用自己的音符；关于页「更新日志」改为应用内底部弹窗，默认半展开可上滑查看历史更新内容（中文 / 英文），不再跳转 GitHub。
 > **2.15.2**：更新或首次安装后第一次打开自动弹出更新日志，记录已读版本后不再重复弹出；更新日志弹窗默认约 60% 屏高，顶部继续上滑可展开到全屏（不覆盖状态栏），内容在弹窗内滚动查看。
 > **2.15.3**：更新日志弹窗按播放队列的实现方式重做：自定义底部弹层，默认约 60% 屏高，上滑跟手展开到状态栏下沿（不覆盖通知栏 / 状态栏），全屏下滑先收回约 60% 并停住、再下滑关闭，标题固定、内容滚动。
+> **2.15.4**：开启 R8 代码压缩与资源压缩，安装包体积从约 16MB 降到约 4.8MB，功能与界面保持不变。
 > 本版**没有**加入“封面区任意位置左右滑切歌”和“全屏沉浸模式”。
 
 ## 两个核心链路
@@ -172,7 +173,7 @@ cd MelodyRetro
 [Releases](https://github.com/Sanye223/Melody-Player/releases/latest) 下载 APK：
 
 ```bash
-adb install -r MelodyRetro/dist/Melody-Player-2.15.3-release.apk
+adb install -r MelodyRetro/dist/Melody-Player-2.15.4-release.apk
 ```
 
 > Release 包用的是 **debug 签名**，目的是能直接装上体验。要正式分发请换成你自己的 keystore。
@@ -303,6 +304,6 @@ the Free Software Foundation, either version 3 of the License, or
 
 <div align="center">
 
-<sub><code>com.melody.player</code> · versionCode 51 · 2.15.3</sub>
+<sub><code>com.melody.player</code> · versionCode 52 · 2.15.4</sub>
 
 </div>
