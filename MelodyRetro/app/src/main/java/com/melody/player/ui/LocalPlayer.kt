@@ -34,6 +34,10 @@ data class PlayerActions(
     val queueRemove: (Int) -> Unit = {},
     /** 把某一项移到新位置（[to] 为移动后的最终下标）。 */
     val queueMove: (Int, Int) -> Unit = { _, _ -> },
+    /** 播放速度倍率（0.5~2.0），由设置持久化并下发给播放器。 */
+    val setPlaybackSpeed: (Float) -> Unit = {},
+    /** 音调偏移（-6~+6 半音）。 */
+    val setPlaybackPitchSemitones: (Int) -> Unit = {},
 )
 
 val LocalPlayerActions = staticCompositionLocalOf { PlayerActions() }

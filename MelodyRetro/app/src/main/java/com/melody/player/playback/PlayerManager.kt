@@ -7,6 +7,7 @@ import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
@@ -63,6 +64,8 @@ data class PlayerUiState(
     val hasNext: Boolean = false,
     val queueSize: Int = 0,
     val sleepTimer: SleepTimerState = SleepTimerState(),
+    val playbackSpeed: Float = 1.0f,
+    val playbackPitchSemitones: Int = 0,
 )
 
 fun Track.toMediaItem(): MediaItem = MediaItem.Builder()
@@ -127,6 +130,10 @@ object PlayerManager {
 
     /** 随机播放开关（由本管理器维护；ExoPlayer 内部的 shuffle 始终关闭）。 */
     private var shuffleEnabled = false
+
+    /** 当前下发给播放器的速度 / 音调（切歌保持，重启后由设置重新下发）。 */
+    private var desiredSpeed = 1.0f
+    private var desiredPitchSemitones = 0
 
     /** 上一次已经记入播放统计的曲目，避免同一首反复触发。 */
     private var lastRecordedTrackId = 0L
@@ -348,6 +355,8 @@ object PlayerManager {
                 hasPrevious = player.hasPreviousMediaItem(),
                 hasNext = player.hasNextMediaItem(),
                 queueSize = player.mediaItemCount,
+                playbackSpeed = desiredSpeed,
+                playbackPitchSemitones = desiredPitchSemitones,
             )
         }
     }
@@ -647,6 +656,25 @@ object PlayerManager {
         c.prepare()
         if (wasPlaying) c.play()
         _state.update { it.copy(shuffle = shuffleEnabled) }
+    }
+
+    /**
+     * 设置播放速度与音调偏移：速度 0.5~2.0 倍，音调 -6~+6 半音。
+     * 参数持久化在设置里，这里负责下发到播放器并在切歌时保持。
+     */
+    fun setPlaybackParameters(speed: Float, pitchSemitones: Int) {
+        val clampedSpeed = speed.coerceIn(0.5f, 2.0f)
+        val clampedPitch = pitchSemitones.coerceIn(-6, 6)
+        desiredSpeed = clampedSpeed
+        desiredPitchSemitones = clampedPitch
+        _state.update {
+            it.copy(playbackSpeed = clampedSpeed, playbackPitchSemitones = clampedPitch)
+        }
+        withController { c ->
+            c.setPlaybackParameters(
+                PlaybackParameters(clampedSpeed, EqualizerPresets.semitonesToPitch(clampedPitch))
+            )
+        }
     }
 
     fun togglePlayPause() = withController { c ->

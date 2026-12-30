@@ -9,6 +9,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.melody.player.data.model.Track
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 
@@ -71,6 +72,21 @@ object PlaylistRepository {
             created = playlist
         }
         return created
+    }
+
+    /** 备份用：读取当前全部歌单。 */
+    suspend fun snapshot(context: Context): List<Playlist> = playlists(context).first()
+
+    /** 备份恢复用：用 [playlists] 整体替换当前歌单，并把下一个 ID 推到最大 ID 之后。 */
+    suspend fun replaceAll(context: Context, playlists: List<Playlist>) {
+        val sanitized = PlaylistCodec.decode(PlaylistCodec.encode(playlists))
+        context.playlistsDataStore.edit { prefs ->
+            prefs[KEY_PLAYLISTS] = PlaylistCodec.encode(sanitized)
+            prefs[KEY_NEXT_ID] = maxOf(
+                prefs[KEY_NEXT_ID] ?: 1L,
+                PlaylistLogic.nextId(sanitized),
+            )
+        }
     }
 
     /** 重命名歌单。名称为空或歌单不存在时不改动数据。 */

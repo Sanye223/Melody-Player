@@ -4,7 +4,7 @@
 **视觉层完全按 [RetroMusicPlayer](https://github.com/RetroMusicPlayer/RetroMusicPlayer) 的设计语言重做**：
 配色由当前歌曲封面决定、整屏竖向渐变、通栏迷你播放器、紧凑网格。
 
-- 包名 `com.melody.player`，应用名「Melody Player」，版本 **2.14.7**，目录 `MelodyRetro/`
+- 包名 `com.melody.player`，应用名「Melody Player」，版本 **2.15.0**，目录 `MelodyRetro/`
 - 最低支持 **Android 7.0（API 24）**，目标 **Android 15（API 35）**
 - 这是项目当前**唯一**的版本。早期基于 Material Design 3 动态取色的「旋律」曾使用
   `com.melody.player`，1.6.2 版已移除；2.12 起 **Melody Player** 重新使用这个 applicationId。
@@ -74,8 +74,8 @@ Kotlin + Jetpack Compose 重新实现（原项目是 `compileSdk 36` + KSP/Realm
 
 ### 0.4 已知边界
 
-- 视觉与交互风格参考 RetroMusicPlayer，界面均为自行重写；均衡器、标签编辑、倍速 / 音调、
-  M3U 导入导出、跨设备备份、Android Auto、全屏沉浸都没有。
+- 视觉与交互风格参考 RetroMusicPlayer，界面均为自行重写；标签编辑、M3U 导入导出、
+  跨设备同步、Android Auto、全屏沉浸都没有。播放速度 / 音调、均衡器与本地 JSON 备份恢复已支持。
 - 原仓库本身是 `compileSdk 36` + KSP/Realm + 需要 `public.properties` 里的 Google Play
   授权 key 才能构建，本次没有构建它，只作为设计参考。
 
@@ -93,7 +93,11 @@ Kotlin + Jetpack Compose 重新实现（原项目是 `compileSdk 36` + KSP/Realm
 | 网格样式 | 首页艺术家 / 首页专辑在设置页「网格样式」分组（5 种：圆形 / 彩色卡片 / 卡片 / 小卡片 / 方形卡片）；歌曲 / 专辑 / 艺术家 / 歌单的样式在各自右上角菜单；歌曲 1 列保持原列表，≥2 列显示卡片网格。For you 首页专辑默认「方形卡片」；旧数据升级到 schema 3 时若存过其它首页专辑样式，会一次性恢复默认（之后仍可在设置里改回） |
 | 歌曲操作 | 歌曲行与歌单曲目行的「更多」菜单：下一首播放、加入队列、添加到歌单、收藏、歌曲详情、跳到专辑 / 艺术家、分享文件 / 文字、设为铃声、从设备删除；歌曲详情弹窗读取媒体库 / 文件 / 音频参数并安全降级 |
 | 播放控制 | 播放 / 暂停 / 上一曲 / 下一曲 / 进度条拖动 / 随机播放 / 单曲循环 / 列表循环；迷你播放器左右滑动切上一曲 / 下一曲（三页跟手轮播：左滑下一首从右侧滑入，右滑上一首从左侧滑入，过阈值吸附、未过阈值回弹） |
-| 播放队列 | 播放页底部控制区最右为队列入口（替换原随机键），随机开关在队列面板标题栏；查看真实播放顺序、点选跳播、按住左侧手柄拖动排序（拖动行有对比色）、删除；歌曲行菜单支持「下一首播放 / 加入播放队列」；随机播放重排真实队列，一轮不重复。弹层打开停在约 8 行：上滑跟手展开，一甩上滑展开后列表继续惯性滚动；展开态下滑先滚列表回顶部，到顶后同一次手势收回到折叠高度并停住（带弹性、不退出），从折叠高度再下滑一次才滑出关闭；折叠态直接下滑关闭 |
+| 播放速度与音调 | 播放速度 0.5–2.0×（步进 0.05）与音调 -6~+6 半音，带快捷档；播放页操作行 Speed 按钮打开弹窗，设置首页「播放」入口也可调整；`PlaybackParameters(speed, semitonesToPitch)` 持久化 |
+| 均衡器 | 系统 5 段均衡器（60Hz / 230Hz / 910Hz / 3.6kHz / 14kHz），预设：平直 / 流行 / 摇滚 / 爵士 / 古典 / 人声 / 自定义；开关、预设弹窗、5 段滑杆、重置；不支持时静默降级 |
+| 应用图标 | 4 款 MD3 风格图标（浅蓝 / 紫色 / 深色 / 单色），设置 → 外观 → 应用图标预览切换；切换时先以目标 alias 新建任务再禁用旧 alias，直接在新图标下重开主界面 |
+| 备份与恢复 | 导出 / 恢复 JSON（`format=melody-backup`、`version=1`）：全部设置、歌单、收藏、播放统计、手动导入歌词；恢复时可合并（去重）或覆盖；不包含音乐文件与封面缓存 |
+| 播放队列 | 播放页底部控制区最右为队列入口（替换原随机键），随机开关在队列面板标题栏；查看真实播放顺序、点选跳播、按住左侧 48dp 手柄拖动排序（被拖行浮层跟手、有对比色）、删除；**拖到列表上下边缘自动滚动（最高 1200px/s），折叠态拖动时随自动滚动展开到全屏**；歌曲行菜单支持「下一首播放 / 加入播放队列」；随机播放重排真实队列，一轮不重复。弹层打开停在约 8 行：上滑跟手展开，一甩上滑展开后列表继续惯性滚动；展开态下滑先滚列表回顶部，到顶后同一次手势收回到折叠高度并停住（带弹性、不退出），从折叠高度再下滑一次才滑出关闭；折叠态直接下滑关闭 |
 | 歌单 | 自建歌单：新建 / 重命名 / 删除、添加 / 移出歌曲、上移下移；支持按歌单顺序播放全部或从某首播到末尾 |
 | 播放页手势 | **向下滑动收起**播放页、**在迷你播放器上向上滑动展开**；整块面板一起做位移（对齐 RetroMusicPlayer 的 `BottomSheetBehavior`），**不缩放也不变形**。迷你播放器就长在面板顶部，跟着手指一路上移并淡出；面板尾部与导航栏交叉淡化，松开后按位移与速度决定收起还是回弹。迷你播放器上的左右滑切歌在缩起状态可用，与竖直展开/收起手势互不冲突。全部 18 套主题的睡眠 / 收藏操作行与分页圆点都属于封面页，左右切页时随封面一起滑出 / 滑入（歌词页不显示这些控件） |
 | 滚动歌词 | 解析 LRC（含 `[mm:ss.xx]` 时间轴、offset 偏移），随播放进度逐行滚动并高亮，点击歌词行可跳转；兼容增强型 LRC 的逐字标签 `<mm:ss.xxx>`（自动剥离，不显示成正文） |
@@ -108,7 +112,7 @@ Kotlin + Jetpack Compose 重新实现（原项目是 `compileSdk 36` + KSP/Realm
 | 界面 | 手机底部 `NavigationBar`（标签强制单行，按可用宽度自动缩字，长语言不折行不跑位）、平板 / 横屏 `NavigationRail`；**多语言**（简体中文 / 繁體中文 / English / 日本語 / 한국어 / Español / Français / Deutsch / 跟随系统） |
 | 桌面小组件 | **7 款**：全图封面 / 卡片 / 圆形封面 / 经典 / MD3 卡片 / 小尺寸 / 极简文字；支持播放 / 上一曲 / 下一曲与快照持久化 |
 | 后台播放 | `MediaSessionService` + ExoPlayer，通知栏 / 锁屏媒体控制、音频焦点、拔耳机自动暂停 |
-| 睡眠定时 | 设置页或播放页选择 15 / 30 / 60 分钟后暂停，或播完当前歌曲自动暂停 |
+| 睡眠定时 | 设置页或播放页选择 15 / 30 / 60 分钟后暂停，或播完当前歌曲自动暂停；播放页按钮未开启为空心、开启为实心，颜色与相邻按钮一致 |
 
 ## 2. 技术栈
 
@@ -560,6 +564,15 @@ FLAC、部分 WAV 的容器头里没有 `KEY_BIT_RATE`（无损是恒定质量 V
 所以列表项、播放页、设置页预览用的是同一份状态，不会出现两处不一致。
 写入时会 `coerceIn` 到合法区间，避免历史脏数据把界面搞坏。
 
+### 6.5 播放速度、均衡器、图标切换与备份
+
+| 模块 | 实现要点 |
+| --- | --- |
+| 播放速度与音调 | `SettingsRepository` 保存 `playbackSpeed`（0.5–2.0，步进 0.05）与 `playbackPitchSemitones`（-6~+6）；`PlayerManager.setPlaybackParameters` 应用 `PlaybackParameters(speed, semitonesToPitch)` 并写入 `PlayerUiState`；`PlaybackSpeedDialog` 提供速度 / 音调滑杆、快捷档、重置与完成 |
+| 均衡器 | `EqualizerPresets` 定义 5 段中心频率（60 / 230 / 910 / 3600 / 14000 Hz）与 7 个预设；`EqualizerController` 使用系统 `Equalizer`，由 `PlaybackService` 创建并设置 AudioSessionId 后按设置应用增益；不支持或蓝牙设备静默降级，不阻断播放；手动拖动滑杆会切到「自定义」 |
+| 应用图标切换 | 4 个 launcher `activity-alias`（`IconBlue` / `IconPurple` / `IconDark` / `IconMono`），`MainActivity` 为 `exported=false`、`launchMode="standard"`。切换时先启用目标 alias，用 `NEW_TASK｜MULTIPLE_TASK` 新建以目标 alias 为根意图的任务，250ms 后再禁用旧 alias；`pendingTarget` 防止新任务启动时重复触发。**不要改回 `singleTop`**：它会忽略 `MULTIPLE_TASK` 并复用到旧任务，旧 alias 被禁用后任务被系统移除，看起来像闪退回桌面 |
+| 备份与恢复 | `BackupRepository` 输出 JSON（`format=melody-backup`、`version=1`），包含全部 `AppSettings`、歌单、收藏、播放统计与手动歌词；`BackupSettingsScreen` 用系统文件选择器导出 / 读取，恢复确认弹窗展示数量并提供合并恢复（去重）或覆盖恢复；恢复后刷新主题、语言与媒体库；不包含音乐文件与封面缓存，也不上传 |
+
 ## 7. 工程结构
 
 ```
@@ -577,8 +590,10 @@ app/src/main/java/com/melody/player/          # applicationId 与 namespace 都�
 │   ├── PlaylistRepository.kt    # 自建歌单 DataStore(JSON) 持久化与曲目解析
 │   ├── PlaylistModels.kt        # 歌单模型 + PlaylistCodec / PlaylistLogic 纯逻辑
 │   ├── QueryText.kt             # 搜索词清洗：去括号说明、拆合唱歌手、生成精简候选
-│   ├── SettingsRepository.kt    # DataStore：主题 / 排序 / 歌曲信息 / 歌词字号间距偏移 / 扫描设置 / 检查更新
+│   ├── SettingsRepository.kt    # DataStore：主题 / 排序 / 歌曲信息 / 歌词字号间距偏移 / 扫描设置 / 检查更新 / 速度音调 / 均衡器 / 应用图标 / 备份编解码
 │   ├── UpdateChecker.kt         # GitHub Releases 最新版本查询、版本比较、24h 节流、JSON 解析
+│   ├── AppIconManager.kt        # 4 款应用图标 alias 切换（先建目标任务再禁用旧 alias，防闪退/重复任务）
+│   ├── BackupRepository.kt      # JSON 备份导出 / 读取 / 合并恢复 / 覆盖恢复
 │   ├── lyrics/
 │   │   ├── QqMusicClient.kt     # QQ 音乐搜索 + 歌词（主源）
 │   │   ├── LrclibClient.kt      # LRCLIB（备用源）
@@ -590,8 +605,10 @@ app/src/main/java/com/melody/player/          # applicationId 与 namespace 都�
 │   └── model/Models.kt          # Track / Album / Artist / Lyrics
 ├── playback/
 │   ├── PlaybackService.kt       # MediaSessionService（媒体通知、音频焦点、后台播放）
-│   ├── PlayerManager.kt         # MediaController 封装，StateFlow<PlayerUiState>、真实队列/随机/睡眠定时
+│   ├── PlayerManager.kt         # MediaController 封装，StateFlow<PlayerUiState>、真实队列/随机/睡眠定时、速度与音调
 │   ├── QueueLogic.kt            # 队列插入/移除/移动与随机排列纯逻辑
+│   ├── EqualizerPresets.kt      # 5 段均衡器预设与音调半音换算
+│   ├── EqualizerController.kt   # 系统 Equalizer 封装与静默降级
 │   └── SleepTimer.kt            # 睡眠定时纯逻辑：倒计时 / 播完当前曲停止 / 到点触发
 ├── ui/
 │   ├── AppRoot.kt               # 自适应 Scaffold + NavigationBar/Rail + NavHost + 权限
@@ -600,14 +617,14 @@ app/src/main/java/com/melody/player/          # applicationId 与 namespace 都�
 │   ├── LibraryViewModel.kt      # 媒体库状态
 │   ├── LyricsViewModel.kt       # 歌词加载状态（加载中 / 结果 / 来源 / 重试）
 │   ├── LyricsLocals.kt          # LocalLyricOffsetMs 歌词时间偏移
-│   ├── components/              # AlbumArt、MiniPlayer、QueueSheet、SongRow、睡眠定时对话框、空态/错误态
-│   ├── screens/                 # 歌曲、专辑、艺术家、歌单、详情、正在播放、设置（首页 + 分类子页）、关于、许可证
+│   ├── components/              # AlbumArt、MiniPlayer、QueueSheet、SongRow、PlaybackSpeedDialog、睡眠定时对话框、空态/错误态
+│   ├── screens/                 # 歌曲、专辑、艺术家、歌单、详情、正在播放、设置（首页 + 分类子页）、播放设置、备份恢复、关于、许可证
 │   └── theme/
 │       ├── Theme.kt             # MD3 配色（取色失败时的兜底）+ 系统栏图标
 │       └── RetroColors.kt       # ★ 封面取色：accent / 渐变 / 迷你播放器底色
 └── util/                        # AudioPermission、Format（时长格式化）
 
-app/src/test/java/com/melody/player/          # 共 382 项，见第 9 节
+app/src/test/java/com/melody/player/          # 共 401 项，见第 9 节
 ├── LyricsLogicTest.kt           # LRC 解析 / 定位 / 在线候选排序（12 项）
 ├── QqMusicLogicTest.kt          # QQ 联想搜索 / 单曲详情 JSON / 实体还原 / 选歌（14 项）
 ├── QueryTextTest.kt             # 搜索词清洗与精简候选（7 项）
@@ -629,6 +646,10 @@ app/src/test/java/com/melody/player/          # 共 382 项，见第 9 节
 ├── ReportedSongLiveTest.kt      # 真实联网：用户反馈歌曲的歌词 / 封面回归（3 项）
 ├── BottomNavLabelTest.kt        # 底栏标签单行缩字计算（5 项）
 ├── LibraryOrderingTest.kt       # 网格大小夹取、专辑/艺术家/歌单排序、显示专辑艺术家聚合（6 项）
+├── QueueGestureTest.kt          # 队列拖拽手势 / 边缘自动滚动 / 折叠态随滚动展开（12 项）
+├── AppIconTest.kt               # 4 款应用图标 alias 与预览资源（3 项）
+├── EqualizerPresetsTest.kt      # 5 段均衡器预设、增益、音调半音与频率换算（5 项）
+├── BackupLogicTest.kt           # 备份 JSON 编解码、校验、合并 / 覆盖恢复（7 项）
 └── UpdateCheckTest.kt           # 版本比较 / 24h 自动检查节流 / GitHub Release JSON 与跳转页解析（24 项）
 
 tools/
@@ -647,7 +668,7 @@ tools/
 | `FOREGROUND_SERVICE(_MEDIA_PLAYBACK)` | 后台播放 |
 | `WAKE_LOCK` | 息屏继续播放 |
 
-音频、封面、播放列表全部留在设备本地；外网只用于「在线歌词」「在线封面」与「检查更新」，
+音频、封面、播放列表、设置与备份全部留在设备本地；外网只用于「在线歌词」「在线封面」与「检查更新」，
 用户在设置里把在线歌词与在线封面两个开关都关掉、且未手动检查或开启自动检查更新时，应用不发起任何网络请求。
 自动检查更新默认开启，启动时每天最多一次，可在关于页关闭。
 
@@ -656,7 +677,7 @@ tools/
 
 ### 9.1 已完成的自动化验证
 
-全部用例：**382 项通过 / 0 失败 / 0 跳过**（29 个测试类，含真实联网冒烟；断网或接口不可达时联网用例会自动跳过）。
+全部用例：**401 项通过 / 0 失败 / 0 跳过**（32 个测试类，含真实联网冒烟；断网或接口不可达时联网用例会自动跳过）。
 
 | 项目 | 命令 | 结果 |
 | --- | --- | --- |
@@ -682,6 +703,10 @@ tools/
 | 桌面小组件快照与状态逻辑 | 同上（`WidgetLogicTest`） | 17 项通过 |
 | For you 首页聚合排序 | 同上（`ForYouSectionsTest`） | 3 项通过 |
 | 版本比较 / 24h 自动检查节流 / GitHub Release JSON 与跳转页解析 | 同上（`UpdateCheckTest`） | 24 项通过 |
+| 队列拖拽手势 / 边缘自动滚动 / 折叠态随滚动展开 | 同上（`QueueGestureTest`） | 12 项通过 |
+| 4 款应用图标 alias 与预览资源 | 同上（`AppIconTest`） | 3 项通过 |
+| 5 段均衡器预设 / 增益 / 音调半音与频率换算 | 同上（`EqualizerPresetsTest`） | 5 项通过 |
+| 备份 JSON 编解码 / 校验 / 合并与覆盖恢复 | 同上（`BackupLogicTest`） | 7 项通过 |
 | 位深解析（FLAC/WAV/AIFF）/ 码率估算 / 格式化 | 同上（`TrackInfoTest`） | 13 项通过 |
 | 真实 QQ / LRCLIB / 封面 / 用户反馈歌曲回归 | 同上（`LrclibLiveTest`、`OnlineArtworkLiveTest`、`ReportedSongLiveTest`） | 9 项通过 |
 

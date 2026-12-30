@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 
@@ -38,6 +39,17 @@ object PlayStatsRepository {
             if (throwable is IOException) emit(emptyPreferences()) else throw throwable
         }
         .map { prefs -> parse(prefs[KEY_STATS]) }
+
+    /** 备份用：读取当前全部播放统计。 */
+    suspend fun snapshot(context: Context): Map<Long, PlayStat> = stats(context).first()
+
+    /** 备份恢复用：用 [map] 整体替换播放统计（忽略非正曲目 id）。 */
+    suspend fun replaceAll(context: Context, map: Map<Long, PlayStat>) {
+        val sanitized = map.filter { it.key > 0L }
+        context.playStatsDataStore.edit { prefs ->
+            prefs[KEY_STATS] = encode(sanitized)
+        }
+    }
 
     /**
      * 记一次「完整播放」：次数 +1，刷新时间戳。

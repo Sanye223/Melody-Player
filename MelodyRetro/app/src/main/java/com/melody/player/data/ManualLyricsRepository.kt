@@ -228,6 +228,55 @@ object ManualLyricsRepository {
         }
     }
 
+    // ------------------------------------------------------------------ 备份与恢复
+
+    /** 备份用：读取全部有效的手动歌词（曲目 id → 原始 LRC 文本）。 */
+    suspend fun exportAll(context: Context): Map<Long, String> = withContext(Dispatchers.IO) {
+        val dir = File(context.filesDir, DIR_NAME)
+        if (!dir.isDirectory) return@withContext emptyMap()
+        val out = LinkedHashMap<Long, String>()
+        dir.listFiles()?.forEach { file ->
+            if (!file.isFile || !file.name.endsWith(".lrc")) return@forEach
+            val trackId = file.name.removeSuffix(".lrc").toLongOrNull() ?: return@forEach
+            if (trackId <= 0L) return@forEach
+            readStoredText(context, trackId)?.let { out[trackId] = it }
+        }
+        out
+    }
+
+    /**
+     * 备份恢复用：用 [lyrics] 整体替换手动歌词目录。
+     * 会清理目录里备份中不存在的旧歌词；单条内容无效时跳过该条。返回成功写入的条数。
+     */
+    suspend fun restoreAll(context: Context, lyrics: Map<Long, String>): Int = withContext(Dispatchers.IO) {
+        val dir = File(context.filesDir, DIR_NAME)
+        if (!dir.exists() && !dir.mkdirs() && !dir.isDirectory) return@withContext 0
+        var written = 0
+        val validIds = HashSet<Long>()
+        lyrics.forEach { (trackId, text) ->
+            if (trackId <= 0L || text.isBlank()) return@forEach
+            val bytes = text.toByteArray(Charsets.UTF_8)
+            when (validateImportBytes(bytes)) {
+                is ManualLyricsImportResult.Failure -> return@forEach
+                is ManualLyricsImportResult.Success -> {
+                    val failure = runCatching {
+                        writeAtomically(fileFor(context, trackId), bytes)
+                    }.getOrElse { it }
+                    if (failure == null) {
+                        written++
+                        validIds.add(trackId)
+                    }
+                }
+            }
+        }
+        dir.listFiles()?.forEach { file ->
+            if (!file.isFile || !file.name.endsWith(".lrc")) return@forEach
+            val trackId = file.name.removeSuffix(".lrc").toLongOrNull()
+            if (trackId == null || trackId !in validIds) runCatching { file.delete() }
+        }
+        written
+    }
+
     // ------------------------------------------------------------------ 内部工具
 
     private fun readLimited(input: InputStream, limit: Int): ByteArray? {

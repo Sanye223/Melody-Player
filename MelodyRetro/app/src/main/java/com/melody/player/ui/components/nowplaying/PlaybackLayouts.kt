@@ -101,6 +101,7 @@ class PlaybackUi(
     val lyricsPage: @Composable () -> Unit,
     val onBack: () -> Unit,
     val onOpenSleepTimer: () -> Unit,
+    val onOpenSpeedDialog: () -> Unit,
     val onOpenQueue: () -> Unit,
     val onSelectPage: (Int) -> Unit,
 ) {
@@ -472,6 +473,7 @@ private fun CoverPageFrame(
                     onOpenSleepTimer = ui.onOpenSleepTimer,
                     palette = palette,
                     modifier = Modifier.align(Alignment.BottomCenter),
+                    onOpenSpeedDialog = ui.onOpenSpeedDialog,
                 )
             }
         }
@@ -481,6 +483,7 @@ private fun CoverPageFrame(
                 current = ui.current,
                 onOpenSleepTimer = ui.onOpenSleepTimer,
                 palette = palette,
+                onOpenSpeedDialog = ui.onOpenSpeedDialog,
             )
         }
         if (dotsAlignStart) {
@@ -572,6 +575,7 @@ private fun AdaptivePlaybackLayout(ui: PlaybackUi) {
                                     onOpenSleepTimer = ui.onOpenSleepTimer,
                                     palette = palette,
                                     modifier = Modifier.align(Alignment.BottomCenter),
+                                    onOpenSpeedDialog = ui.onOpenSpeedDialog,
                                 )
                             }
                             PlaybackDots(

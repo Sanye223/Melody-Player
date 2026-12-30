@@ -99,6 +99,7 @@ import com.melody.player.ui.components.LYRIC_IDLE_SCALE
 import com.melody.player.ui.components.LYRIC_MOTION_MS
 import com.melody.player.ui.components.LyricAutoScrollShift
 import com.melody.player.ui.components.LyricMotionEasing
+import com.melody.player.ui.components.PlaybackSpeedDialog
 import com.melody.player.ui.components.SleepTimerDialog
 import com.melody.player.ui.components.lyricFocusOffsetPx
 import com.melody.player.ui.components.lyricLineAlpha
@@ -227,6 +228,7 @@ fun NowPlayingScreen(
     }
 
     var showSleepTimer by remember { mutableStateOf(false) }
+    var showSpeedDialog by remember { mutableStateOf(false) }
     val pagerState = rememberPagerState(pageCount = { 2 })
 
     // 播放页外观全部由设置里的「显示偏好」驱动（主题 / 封面样式 / 换歌动效 / 轮播 / 雪花 / 模糊）。
@@ -273,6 +275,7 @@ fun NowPlayingScreen(
         lyricsPage = { LyricsPage(state, accent = retro.accent) },
         onBack = onBack,
         onOpenSleepTimer = { showSleepTimer = true },
+        onOpenSpeedDialog = { showSpeedDialog = true },
         onOpenQueue = onOpenQueue,
         onSelectPage = { page -> scope.launch { pagerState.animateScrollToPage(page) } },
     )
@@ -293,6 +296,16 @@ fun NowPlayingScreen(
             state = state.sleepTimer,
             onSelect = actions.setSleepTimer,
             onDismiss = { showSleepTimer = false },
+        )
+    }
+
+    if (showSpeedDialog) {
+        PlaybackSpeedDialog(
+            speed = state.playbackSpeed,
+            pitchSemitones = state.playbackPitchSemitones,
+            onSpeedChange = actions.setPlaybackSpeed,
+            onPitchChange = actions.setPlaybackPitchSemitones,
+            onDismiss = { showSpeedDialog = false },
         )
     }
 }

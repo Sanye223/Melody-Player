@@ -1,6 +1,7 @@
 package com.melody.player
 
 import com.melody.player.ui.components.QUEUE_DISMISS_FLING_VELOCITY
+import com.melody.player.ui.components.autoScrollDelta
 import com.melody.player.ui.components.pullQueueDown
 import com.melody.player.ui.components.shouldDismissQueueOnRelease
 import org.junit.Assert.assertEquals
@@ -86,5 +87,41 @@ class QueueGestureTest {
         val negative = pullQueueDown(0.5f, 0f, -100f, inset, exitTarget)
         assertEquals(0.5f, negative.progress, 0f)
         assertEquals(0f, negative.exitDragPx, 0f)
+    }
+
+    // ---------------------------------------------------------------- 拖拽自动滚动
+
+    @Test
+    fun `手指在列表中部时不自动滚动`() {
+        assertEquals(0f, autoScrollDelta(400f, 800f, 72f, 1200f, 0.016f), 0.0001f)
+        assertEquals(0f, autoScrollDelta(200f, 800f, 72f, 1200f, 0.016f), 0.0001f)
+    }
+
+    @Test
+    fun `靠近上边缘向上滚，靠近下边缘向下滚`() {
+        val top = autoScrollDelta(10f, 800f, 72f, 1200f, 0.016f)
+        assertTrue(top < 0f)
+        val bottom = autoScrollDelta(790f, 800f, 72f, 1200f, 0.016f)
+        assertTrue(bottom > 0f)
+        // 越靠近边缘越快
+        val nearTop = autoScrollDelta(36f, 800f, 72f, 1200f, 0.016f)
+        assertTrue(kotlin.math.abs(top) > kotlin.math.abs(nearTop))
+    }
+
+    @Test
+    fun `速度不超过上限，边界外也夹到上限`() {
+        val maxStep = 1200f * 0.016f
+        assertEquals(-maxStep, autoScrollDelta(-100f, 800f, 72f, 1200f, 0.016f), 0.0001f)
+        assertEquals(maxStep, autoScrollDelta(900f, 800f, 72f, 1200f, 0.016f), 0.0001f)
+    }
+
+    @Test
+    fun `非法参数或过大的边缘区域不会异常`() {
+        assertEquals(0f, autoScrollDelta(10f, 0f, 72f, 1200f, 0.016f), 0f)
+        assertEquals(0f, autoScrollDelta(10f, 800f, 72f, 1200f, 0f), 0f)
+        assertEquals(0f, autoScrollDelta(10f, 800f, 0f, 1200f, 0.016f), 0f)
+        // 边缘区域超过半屏时按半屏处理，中心点不滚动
+        assertEquals(0f, autoScrollDelta(400f, 800f, 5000f, 1200f, 0.016f), 0f)
+        assertTrue(autoScrollDelta(399f, 800f, 5000f, 1200f, 0.016f) < 0f)
     }
 }

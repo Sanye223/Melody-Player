@@ -4,25 +4,16 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-
-    <!-- 横梁 -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M43,31 L74,25 L74,35.5 L43,41.5 Z" />
-    <!-- 符干 1 -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M43,31 L48,31 L48,70 L43,70 Z" />
-    <!-- 符干 2 -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M69,25.2 L74,25 L74,64 L69,64 Z" />
-    <!-- 符头 1 -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M43,70 m-9,0 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0" />
-    <!-- 符头 2 -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M69,64 m-9,0 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0" />
+        android:fillColor="#A8DCFF"
+        android:pathData="M54,54 m-26,0 a26,26 0 1,0 52,0 a26,26 0 1,0 -52,0" />
+    <group
+        android:scaleX="2.6"
+        android:scaleY="2.6"
+        android:translateX="25.4"
+        android:translateY="21.7">
+        <path
+            android:fillColor="#0E5A87"
+            android:pathData="M12 3q-.425 0-.712.287Q11 3.575 11 4v9.55q-.575-.35-1.2-.525Q9.15 12.85 8.5 12.85q-1.875 0-3.187 1.312Q4 15.475 4 17.35t1.313 3.187Q6.625 21.85 8.5 21.85t3.187-1.313Q13 19.225 13 17.35V8h3q.825 0 1.413-.588Q18 6.825 18 6V5q0-.825-.587-1.412Q16.825 3 16 3Z" />
+    </group>
 </vector>

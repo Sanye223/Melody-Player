@@ -24,7 +24,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
-import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.rounded.Bedtime as FilledBedtime
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Pause
@@ -33,6 +34,7 @@ import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
@@ -683,10 +685,13 @@ fun PlaybackActionRow(
     horizontalPadding: Dp = 24.dp,
     verticalPadding: Dp = 2.dp,
     iconSpacing: Dp = 24.dp,
+    onOpenSpeedDialog: () -> Unit = {},
 ) {
     val favIds = LocalFavoriteIds.current
     val toggle = LocalToggleFavorite.current
     val fav = current.id in favIds
+    val speedActive = kotlin.math.abs(state.playbackSpeed - 1.0f) > 0.001f ||
+        state.playbackPitchSemitones != 0
     Row(
         modifier = modifier
             .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
@@ -696,7 +701,11 @@ fun PlaybackActionRow(
     ) {
         IconButton(onClick = onOpenSleepTimer) {
             Icon(
-                imageVector = Icons.Rounded.Bedtime,
+                imageVector = if (state.sleepTimer.isActive) {
+                    Icons.Rounded.FilledBedtime
+                } else {
+                    Icons.Outlined.Bedtime
+                },
                 contentDescription = if (state.sleepTimer.isActive) {
                     "睡眠定时：${sleepTimerSummary(state.sleepTimer)}"
                 } else {
@@ -709,7 +718,23 @@ fun PlaybackActionRow(
                 },
             )
         }
-        // 两颗按钮之间留出间距，避免 48dp 触控区贴在一起误触
+        // 按钮之间留出间距，避免 48dp 触控区贴在一起误触
+        Spacer(Modifier.width(iconSpacing))
+        IconButton(onClick = onOpenSpeedDialog) {
+            Icon(
+                imageVector = Icons.Rounded.Speed,
+                contentDescription = if (speedActive) {
+                    "播放速度 ${com.melody.player.ui.screens.formatPlaybackSpeed(state.playbackSpeed)}"
+                } else {
+                    "播放速度与音调"
+                },
+                tint = if (speedActive) {
+                    palette.activeActionTint
+                } else {
+                    palette.ink
+                },
+            )
+        }
         Spacer(Modifier.width(iconSpacing))
         // 收藏当前歌（Retro 播放页同样位置有一颗心）
         IconButton(onClick = { toggle(current.id) }) {

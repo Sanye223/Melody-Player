@@ -71,6 +71,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.melody.player.BuildConfig
+import com.melody.player.data.AppIconManager
 import com.melody.player.data.AppSettings
 import com.melody.player.data.Playlist
 import com.melody.player.data.PlaylistRepository
@@ -87,11 +88,13 @@ import com.melody.player.ui.screens.AlbumsScreen
 import com.melody.player.ui.screens.AppearanceSettingsScreen
 import com.melody.player.ui.screens.ArtistDetailScreen
 import com.melody.player.ui.screens.ArtistsScreen
+import com.melody.player.ui.screens.BackupSettingsScreen
 import com.melody.player.ui.screens.LicenseScreen
 import com.melody.player.ui.screens.LibrarySettingsScreen
 import com.melody.player.ui.screens.LyricsSettingsScreen
 import com.melody.player.ui.screens.NowPlayingScreen
 import com.melody.player.ui.screens.PlaybackAppearanceSettingsScreen
+import com.melody.player.ui.screens.PlaybackSettingsScreen
 import com.melody.player.ui.screens.PlaylistDetailScreen
 import com.melody.player.ui.screens.PlaylistsScreen
 import com.melody.player.ui.screens.SettingsScreen
@@ -138,8 +141,10 @@ private object Routes {
     const val SETTINGS = "settings"
     const val SETTINGS_APPEARANCE = "settings/appearance"
     const val SETTINGS_PLAYBACK = "settings/playback"
+    const val SETTINGS_PLAYBACK_SETTINGS = "settings/playback-settings"
     const val SETTINGS_LYRICS = "settings/lyrics"
     const val SETTINGS_LIBRARY = "settings/library"
+    const val SETTINGS_BACKUP = "settings/backup"
     const val SETTINGS_ABOUT = "settings/about"
     const val SETTINGS_LICENSE = "settings/license"
     const val ALBUM_ARG = "albumId"
@@ -186,6 +191,7 @@ fun AppRoot(settings: AppSettings) {
     val scope = rememberCoroutineScope()
 
     var hasPermission by remember { mutableStateOf(AudioPermission.isGranted(context)) }
+    var settingsLoaded by remember { mutableStateOf(false) }
 
     // 一次性设置迁移（每阶段只跑一次）：歌词字号/间距的新默认值、首页专辑样式恢复默认
     LaunchedEffect(Unit) { SettingsRepository.migrateSettingsIfNeeded(context) }
@@ -193,6 +199,7 @@ fun AppRoot(settings: AppSettings) {
     // 启动时自动检查更新：读持久化设置（避免首帧默认值误触发），每天最多一次，失败静默
     LaunchedEffect(Unit) {
         val current = SettingsRepository.settings(context.applicationContext).first()
+        settingsLoaded = true
         val now = System.currentTimeMillis()
         if (!current.autoCheckUpdates || !UpdateChecker.shouldAutoCheck(current.lastUpdateCheckAt, now)) {
             return@LaunchedEffect
@@ -212,6 +219,16 @@ fun AppRoot(settings: AppSettings) {
 
     // 语言设置变化时更新运行时语言包；Text 包装会订阅 AppLanguage.currentTag 自动重组
     LaunchedEffect(settings.language) { AppLanguage.setLanguage(settings.language) }
+
+    // 播放速度 / 音调变化时下发给播放器（切歌保持）
+    LaunchedEffect(settings.playbackSpeed, settings.playbackPitchSemitones) {
+        PlayerManager.setPlaybackParameters(settings.playbackSpeed, settings.playbackPitchSemitones)
+    }
+
+    // 等持久化设置加载完成后再切换桌面图标，避免首帧默认值把已选图标覆盖回默认
+    LaunchedEffect(settingsLoaded, settings.appIcon) {
+        if (settingsLoaded) AppIconManager.apply(context, settings.appIcon)
+    }
 
     val hasNewVersion = UpdateChecker.isNewerVersion(
         BuildConfig.VERSION_NAME,
@@ -263,6 +280,12 @@ fun AppRoot(settings: AppSettings) {
             skipToTrack = PlayerManager::skipToQueueIndex,
             queueRemove = PlayerManager::queueRemove,
             queueMove = PlayerManager::queueMove,
+            setPlaybackSpeed = { speed ->
+                scope.launch { SettingsRepository.setPlaybackSpeed(context, speed) }
+            },
+            setPlaybackPitchSemitones = { semitones ->
+                scope.launch { SettingsRepository.setPlaybackPitchSemitones(context, semitones) }
+            },
         )
     }
 
@@ -636,11 +659,17 @@ fun AppRoot(settings: AppSettings) {
                                     onOpenPlayback = {
                                         navController.navigate(Routes.SETTINGS_PLAYBACK)
                                     },
+                                    onOpenPlaybackSettings = {
+                                        navController.navigate(Routes.SETTINGS_PLAYBACK_SETTINGS)
+                                    },
                                     onOpenLyrics = {
                                         navController.navigate(Routes.SETTINGS_LYRICS)
                                     },
                                     onOpenLibrary = {
                                         navController.navigate(Routes.SETTINGS_LIBRARY)
+                                    },
+                                    onOpenBackup = {
+                                        navController.navigate(Routes.SETTINGS_BACKUP)
                                     },
                                     onLanguage = { tag ->
                                         scope.launch { SettingsRepository.setLanguage(context, tag) }
@@ -685,6 +714,9 @@ fun AppRoot(settings: AppSettings) {
                                     onHomeAlbumGridStyle = { style ->
                                         scope.launch { SettingsRepository.setHomeAlbumGridStyle(context, style) }
                                     },
+                                    onAppIcon = { icon ->
+                                        scope.launch { SettingsRepository.setAppIcon(context, icon) }
+                                    },
                                     onBack = { navController.popBackStack() },
                                 )
                             }
@@ -714,6 +746,33 @@ fun AppRoot(settings: AppSettings) {
                                     },
                                     onBlurAmount = { amount ->
                                         scope.launch { SettingsRepository.setBlurAmount(context, amount) }
+                                    },
+                                    onBack = { navController.popBackStack() },
+                                )
+                            }
+
+                            composable(Routes.SETTINGS_PLAYBACK_SETTINGS) {
+                                PlaybackSettingsScreen(
+                                    settings = settings,
+                                    onPlaybackSpeed = { speed ->
+                                        scope.launch { SettingsRepository.setPlaybackSpeed(context, speed) }
+                                    },
+                                    onPlaybackPitchSemitones = { semitones ->
+                                        scope.launch {
+                                            SettingsRepository.setPlaybackPitchSemitones(context, semitones)
+                                        }
+                                    },
+                                    onEqualizerEnabled = { enabled ->
+                                        scope.launch { SettingsRepository.setEqualizerEnabled(context, enabled) }
+                                    },
+                                    onEqualizerPreset = { preset ->
+                                        scope.launch { SettingsRepository.setEqualizerPreset(context, preset) }
+                                    },
+                                    onEqualizerBands = { levels ->
+                                        scope.launch {
+                                            SettingsRepository.setEqualizerPreset(context, "custom")
+                                            SettingsRepository.setEqualizerBandLevels(context, levels)
+                                        }
                                     },
                                     onBack = { navController.popBackStack() },
                                 )
@@ -761,6 +820,20 @@ fun AppRoot(settings: AppSettings) {
                                         )
                                     },
                                     onBack = { navController.popBackStack() },
+                                )
+                            }
+
+                            composable(Routes.SETTINGS_BACKUP) {
+                                BackupSettingsScreen(
+                                    onBack = { navController.popBackStack() },
+                                    onRestored = {
+                                        libraryViewModel.refresh(
+                                            sortOrder = settings.sortOrder,
+                                            minDurationMs = settings.minDurationMs,
+                                            excludedDirs = settings.excludedDirs,
+                                            force = true,
+                                        )
+                                    },
                                 )
                             }
 

@@ -15,6 +15,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -60,6 +61,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -69,6 +71,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -87,6 +91,7 @@ import com.melody.player.playback.PlayerUiState
 import com.melody.player.playback.QueueItem
 import com.melody.player.ui.PlayerActions
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -165,6 +170,37 @@ private const val QueueExpandedThreshold = 0.995f
 /** 拖动时被拖行的圆角与投影。 */
 private val QueueRowShape = RoundedCornerShape(14.dp)
 
+/** 拖到列表上下边缘这段距离内开始自动滚动。 */
+private val QueueAutoScrollEdge = 72.dp
+
+/** 自动滚动的最大速度（px/s），越靠近边缘越快。 */
+private const val QUEUE_AUTO_SCROLL_MAX_SPEED = 1200f
+
+/** 折叠态自动滚动时每秒展开的进度（1 = 全屏），让队列边滚边展开。 */
+private const val QUEUE_AUTO_EXPAND_PER_SEC = 1.8f
+
+/**
+ * 拖拽时按手指位置计算这一帧要滚动的距离（px，正数向下滚、负数向上滚）。
+ * 手指进入上下 [edgeZonePx] 区域内开始滚动，越靠近边缘速度越快，区域外返回 0。
+ */
+internal fun autoScrollDelta(
+    pointerY: Float,
+    viewportHeight: Float,
+    edgeZonePx: Float,
+    maxSpeedPxPerSec: Float,
+    dtSeconds: Float,
+): Float {
+    if (viewportHeight <= 0f || edgeZonePx <= 0f || maxSpeedPxPerSec <= 0f || dtSeconds <= 0f) return 0f
+    val zone = edgeZonePx.coerceAtMost(viewportHeight / 2f)
+    if (zone <= 0f) return 0f
+    val factor = when {
+        pointerY < zone -> -((zone - pointerY) / zone).coerceIn(0f, 1f)
+        pointerY > viewportHeight - zone -> ((pointerY - (viewportHeight - zone)) / zone).coerceIn(0f, 1f)
+        else -> 0f
+    }
+    return factor * maxSpeedPxPerSec * dtSeconds
+}
+
 /**
  * 播放队列底部弹窗。
  *
@@ -194,12 +230,18 @@ fun PlayQueueSheet(
     val listState = rememberLazyListState()
     val dragState = remember { QueueDragState() }
     val queue = state.queue
+    val latestQueue by rememberUpdatedState(queue)
+    val latestActions by rememberUpdatedState(actions)
     val rowHeightPx = with(density) { QueueRowHeight.toPx() }
     val statusBarTopPx = WindowInsets.statusBars.getTop(density).toFloat().coerceAtLeast(0f)
     val navBarBottomPx = WindowInsets.navigationBars.getBottom(density).toFloat().coerceAtLeast(0f)
     val collapsedTopInsetPx = with(density) { QueueCollapsedTopInset.toPx() }
     val dismissDragPx = with(density) { QueueDismissDrag.toPx() }
+    val autoScrollEdgePx = with(density) { QueueAutoScrollEdge.toPx() }
     val scope = rememberCoroutineScope()
+    // 列表视口高度与拖动时手指相对列表顶部的 y（px），自动滚动循环读它们
+    var listHeightPx by remember { mutableFloatStateOf(1f) }
+    var dragPointerY by remember { mutableFloatStateOf(0f) }
     // 0 = 初始折叠高度（约 8 行），1 = 全屏（顶部停在状态栏下沿）
     var progress by remember { mutableFloatStateOf(0f) }
     var settleJob by remember { mutableStateOf<Job?>(null) }
@@ -525,6 +567,45 @@ fun PlayQueueSheet(
         if (currentIndex > 0) listState.scrollToItem(currentIndex)
     }
 
+    // 拖动时手指靠近列表上下边缘就自动滚动，并把滚动量补进被拖行的位移，
+    // 让被拖行始终跟着手指（否则列表滚走后手指会“脱离”被拖行）。
+    LaunchedEffect(dragState.fromIndex) {
+        if (dragState.fromIndex < 0) return@LaunchedEffect
+        var lastFrameNanos = 0L
+        while (isActive && dragState.fromIndex >= 0) {
+            val now = withFrameNanos { it }
+            val dt = if (lastFrameNanos == 0L) {
+                0f
+            } else {
+                ((now - lastFrameNanos) / 1_000_000_000f).coerceIn(0f, 0.05f)
+            }
+            lastFrameNanos = now
+            val delta = autoScrollDelta(
+                pointerY = dragPointerY,
+                viewportHeight = listHeightPx,
+                edgeZonePx = autoScrollEdgePx,
+                maxSpeedPxPerSec = QUEUE_AUTO_SCROLL_MAX_SPEED,
+                dtSeconds = dt,
+            )
+            if (delta != 0f) {
+                val consumed = listState.scrollBy(delta)
+                if (consumed != 0f) dragState.dragBy(consumed, latestQueue.lastIndex)
+                // 折叠态自动滚动时顺便把队列展开：面板上移会让列表顶边跟着上移，
+                // 把这段位移补到手指位置与被拖行偏移上，让被拖行仍留在手指下面。
+                if (progress < 1f) {
+                    val before = progress
+                    val next = (before + QUEUE_AUTO_EXPAND_PER_SEC * dt).coerceAtMost(1f)
+                    val expandPx = (next - before) * collapsedTopInsetPx
+                    progress = next
+                    if (expandPx > 0f) {
+                        dragPointerY += expandPx
+                        dragState.dragBy(expandPx, latestQueue.lastIndex)
+                    }
+                }
+            }
+        }
+    }
+
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
@@ -628,6 +709,7 @@ fun PlayQueueSheet(
             },
     ) {
         val fullHeightPx = constraints.maxHeight.toFloat()
+        val rootHeightPx = fullHeightPx
         // 弹层本体始终从状态栏下沿铺到屏幕底部，只是通过向下位移露出不同高度；
         // 所以无论怎么上拉，顶部都不会越过状态栏。
         val sheetHeightPx = (fullHeightPx - statusBarTopPx).coerceAtLeast(1f)
@@ -681,31 +763,117 @@ fun PlayQueueSheet(
                 if (queue.isEmpty()) {
                     EmptyQueueHint()
                 } else {
-                    LazyColumn(
-                        state = listState,
-                        // 折叠时禁用列表滚动，让上滑优先把队列拉到全屏；展开后再交给列表滚动。
-                        // 列表区下拉过程中保持可滚动，确保同一次手势能持续收到嵌套滚动事件。
-                        userScrollEnabled = progress >= QueueExpandedThreshold || pullingDown,
+                    val haptics = LocalHapticFeedback.current
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
-                        contentPadding = PaddingValues(
-                            bottom = 24.dp + with(density) { navBarBottomPx.toDp() },
-                        ),
                     ) {
-                        itemsIndexed(
-                            items = queue,
-                            // 行内没有需要跨重排保留的本地状态，用下标做 key 即可
-                            key = { index, _ -> index },
-                        ) { index, item ->
-                            QueueRow(
-                                item = item,
-                                index = index,
-                                lastIndex = queue.lastIndex,
-                                rowHeightPx = rowHeightPx,
-                                dragState = dragState,
-                                actions = actions,
-                            )
+                        LazyColumn(
+                            state = listState,
+                            // 折叠时禁用列表滚动，让上滑优先把队列拉到全屏；展开后再交给列表滚动。
+                            // 列表区下拉过程中保持可滚动，确保同一次手势能持续收到嵌套滚动事件。
+                            // 拖动排序期间也保持可滚动，否则折叠态下程序化 scrollBy 会被禁用而无法自动滚动。
+                            userScrollEnabled = progress >= QueueExpandedThreshold ||
+                                pullingDown || dragState.fromIndex >= 0,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .onGloballyPositioned { coords ->
+                                    // 折叠态下 Surface 底部会伸到屏幕外，自动滚动的「底边」
+                                    // 要按屏幕上实际可见的列表区域（扣掉导航栏）来算。
+                                    val topInRoot = coords.positionInRoot().y
+                                    val visibleBottom = minOf(
+                                        topInRoot + coords.size.height,
+                                        rootHeightPx - navBarBottomPx,
+                                    ).coerceAtLeast(topInRoot + 1f)
+                                    listHeightPx = (visibleBottom - topInRoot).coerceAtLeast(1f)
+                                },
+                            contentPadding = PaddingValues(
+                                bottom = 24.dp + with(density) { navBarBottomPx.toDp() },
+                            ),
+                        ) {
+                            itemsIndexed(
+                                items = queue,
+                                // 行内没有需要跨重排保留的本地状态，用下标做 key 即可
+                                key = { index, _ -> index },
+                            ) { index, item ->
+                                QueueRow(
+                                    item = item,
+                                    index = index,
+                                    rowHeightPx = rowHeightPx,
+                                    dragState = dragState,
+                                    actions = actions,
+                                )
+                            }
+                        }
+
+                        // 左侧 48dp 固定手势捕获层：手势节点不会因为列表滚动/行被回收而消失，
+                        // 拖拽期间可以一直收到事件，长队列也能靠边缘自动滚动拖到任意位置。
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .width(48.dp)
+                                .pointerInput(dragState, rowHeightPx) {
+                                    detectDragGestures(
+                                        onDragStart = { offset ->
+                                            val contentY = offset.y + listState.firstVisibleItemScrollOffset
+                                            val index = listState.firstVisibleItemIndex +
+                                                (contentY / rowHeightPx).toInt()
+                                            if (index in latestQueue.indices) {
+                                                haptics.performHapticFeedback(
+                                                    HapticFeedbackType.LongPress
+                                                )
+                                                dragPointerY = offset.y
+                                                dragState.start(index, rowHeightPx)
+                                            }
+                                        },
+                                        onDrag = { change, dragAmount ->
+                                            change.consume()
+                                            dragPointerY = change.position.y
+                                            dragState.dragBy(dragAmount.y, latestQueue.lastIndex)
+                                        },
+                                        onDragEnd = {
+                                            dragState.finish()?.let { (from, to) ->
+                                                latestActions.queueMove(from, to)
+                                            }
+                                        },
+                                        onDragCancel = { dragState.cancel() },
+                                    )
+                                },
+                        )
+
+                        // 被拖行浮在列表之上，不随原槽位一起被回收/裁切
+                        val fromIndex = dragState.fromIndex
+                        if (fromIndex in queue.indices) {
+                            val slotTopPx =
+                                (fromIndex - listState.firstVisibleItemIndex) * rowHeightPx -
+                                    listState.firstVisibleItemScrollOffset + dragState.offsetY
+                            val floatingItem = queue[fromIndex]
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(QueueRowHeight)
+                                    .offset { IntOffset(0, slotTopPx.roundToInt()) }
+                                    .zIndex(2f)
+                                    .graphicsLayer {
+                                        shadowElevation = 12.dp.toPx()
+                                        shape = QueueRowShape
+                                        clip = true
+                                    }
+                                    .background(
+                                        lerp(
+                                            MaterialTheme.colorScheme.surfaceContainerHigh,
+                                            MaterialTheme.colorScheme.primary,
+                                            0.24f,
+                                        )
+                                    ),
+                            ) {
+                                QueueRowContent(
+                                    item = floatingItem,
+                                    index = fromIndex,
+                                    actions = actions,
+                                )
+                            }
                         }
                     }
                 }
@@ -812,15 +980,10 @@ private fun EmptyQueueHint() {
 private fun QueueRow(
     item: QueueItem,
     index: Int,
-    lastIndex: Int,
     rowHeightPx: Float,
     dragState: QueueDragState,
     actions: PlayerActions,
 ) {
-    // 读取最新的值：pointerInput 只在 key 变化时重启，闭包里不能直接捕获会过期的参数
-    val lastIndexState = rememberUpdatedState(lastIndex)
-    val actionsState = rememberUpdatedState(actions)
-    val haptics = LocalHapticFeedback.current
     val isCurrent = item.isCurrent
     val dragging = dragState.fromIndex == index
 
@@ -828,146 +991,128 @@ private fun QueueRow(
         modifier = Modifier
             .fillMaxWidth()
             .height(QueueRowHeight)
-            // 被拖的行画在最上层，盖住正在让位的行
-            .zIndex(if (dragging) 1f else 0f)
             .graphicsLayer {
-                translationY = dragState.translationFor(index, rowHeightPx)
-                shadowElevation = if (dragging) 12.dp.toPx() else 0f
-                shape = QueueRowShape
-                clip = dragging
+                translationY = if (dragging) 0f else dragState.translationFor(index, rowHeightPx)
             }
-            // 被拖的行要有不透明底色（否则投影会透过整行显示成一块灰色），
-            // 并且叠一层主题色，和正常行形成明显对比
             .background(
-                when {
-                    dragging -> lerp(
-                        MaterialTheme.colorScheme.surfaceContainerHigh,
-                        MaterialTheme.colorScheme.primary,
-                        0.24f,
-                    )
-                    isCurrent -> MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                    else -> Color.Transparent
-                },
+                if (!dragging && isCurrent) {
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                } else {
+                    Color.Transparent
+                }
             ),
     ) {
+        // 被拖的行由浮层绘制，原槽位留空；让位的行按 translationFor 平移过来
+        if (!dragging) {
+            QueueRowContent(item = item, index = index, actions = actions)
+        }
+    }
+}
+
+/** 队列行内容：左侧拖动手柄（手势由外层固定捕获层处理）、中间曲目信息、右侧移除按钮。 */
+@Composable
+private fun QueueRowContent(
+    item: QueueItem,
+    index: Int,
+    actions: PlayerActions,
+) {
+    val isCurrent = item.isCurrent
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(start = 4.dp, end = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxHeight()
+                .width(44.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.DragHandle,
+                contentDescription = "拖动排序",
+                tint = if (isCurrent) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                modifier = Modifier.size(24.dp),
+            )
+        }
+
+        // 点击区域：封面 + 曲目信息，点一下跳到该曲并开始播放
         Row(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(start = 4.dp, end = 2.dp),
+                .weight(1f)
+                .fillMaxHeight()
+                .clickable { actions.queueSeek(index) }
+                .padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // 拖动手柄：按住即可拖动（不需要长按等待）。拖动期间不改列表顺序，只做跟手/
-            // 让位的视觉位移，松手时才真正 queueMove —— 手势节点不会因为重排被换位而中断。
-            Box(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .width(44.dp)
-                    .pointerInput(dragState, index, rowHeightPx) {
-                        detectDragGestures(
-                            onDragStart = {
-                                // 开始拖动时给一下震动反馈，让用户知道已经进入拖动状态
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                dragState.start(index, rowHeightPx)
-                            },
-                            onDrag = { change, dragAmount ->
-                                change.consume()
-                                dragState.dragBy(dragAmount.y, lastIndexState.value)
-                            },
-                            onDragEnd = {
-                                dragState.finish()?.let { (from, to) ->
-                                    actionsState.value.queueMove(from, to)
-                                }
-                            },
-                            onDragCancel = { dragState.cancel() },
+            AlbumArt(
+                albumId = item.albumId,
+                modifier = Modifier.size(42.dp),
+                shape = RoundedCornerShape(8.dp),
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (isCurrent) {
+                        Icon(
+                            imageVector = Icons.Rounded.GraphicEq,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(15.dp),
                         )
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.DragHandle,
-                    contentDescription = "拖动排序",
-                    tint = if (isCurrent) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                    modifier = Modifier.size(24.dp),
-                )
-            }
-
-            // 点击区域：封面 + 曲目信息，点一下跳到该曲并开始播放
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .clickable { actions.queueSeek(index) }
-                    .padding(vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                AlbumArt(
-                    albumId = item.albumId,
-                    modifier = Modifier.size(42.dp),
-                    shape = RoundedCornerShape(8.dp),
-                )
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (isCurrent) {
-                            Icon(
-                                imageVector = Icons.Rounded.GraphicEq,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(15.dp),
-                            )
-                            Spacer(Modifier.width(5.dp))
-                        }
-                        Text(
-                            text = item.title.ifBlank { "未知歌曲" },
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
-                            color = if (isCurrent) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        Spacer(Modifier.width(5.dp))
                     }
-                    Spacer(Modifier.height(2.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (isCurrent) {
+                    Text(
+                        text = item.title.ifBlank { "未知歌曲" },
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (isCurrent) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Spacer(Modifier.height(2.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (isCurrent) {
+                        Text(
+                            text = "正在播放",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        if (item.artist.isNotBlank()) {
                             Text(
-                                text = "正在播放",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.primary,
+                                text = " · ",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            if (item.artist.isNotBlank()) {
-                                Text(
-                                    text = " · ",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
                         }
-                        Text(
-                            text = item.artist.ifBlank { "未知艺术家" },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
                     }
+                    Text(
+                        text = item.artist.ifBlank { "未知艺术家" },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
+        }
 
-            // 删除：从队列移除该项
-            IconButton(
-                onClick = { actions.queueRemove(index) },
-                modifier = Modifier.size(36.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.DeleteOutline,
-                    contentDescription = "从队列移除",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
+        // 删除：从队列移除该项
+        IconButton(
+            onClick = { actions.queueRemove(index) },
+            modifier = Modifier.size(36.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.DeleteOutline,
+                contentDescription = "从队列移除",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
         }
     }
 }

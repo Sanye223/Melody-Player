@@ -2,6 +2,7 @@ package com.melody.player.playback
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.media.AudioManager
 import android.os.Bundle
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -16,6 +17,13 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.melody.player.MainActivity
 import com.melody.player.appwidgets.WidgetUpdater
+import com.melody.player.data.SettingsRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
 /**
  * Media3 播放服务：持有 ExoPlayer 与 MediaSession，
@@ -25,9 +33,15 @@ import com.melody.player.appwidgets.WidgetUpdater
 class PlaybackService : MediaSessionService() {
 
     private var mediaSession: MediaSession? = null
+    private var equalizerController: EqualizerController? = null
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     override fun onCreate() {
         super.onCreate()
+
+        val audioManager = getSystemService(AudioManager::class.java)
+        val audioSessionId = audioManager?.generateAudioSessionId()
+            ?: C.AUDIO_SESSION_ID_UNSET
 
         val player = ExoPlayer.Builder(this)
             .setAudioAttributes(
@@ -41,12 +55,30 @@ class PlaybackService : MediaSessionService() {
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
 
+        if (audioSessionId != C.AUDIO_SESSION_ID_UNSET) {
+            runCatching { player.setAudioSessionId(audioSessionId) }
+        }
+
         player.repeatMode = Player.REPEAT_MODE_OFF
 
         mediaSession = MediaSession.Builder(this, player)
             .setSessionActivity(contentIntent())
             .setCallback(PlaybackSessionCallback())
             .build()
+
+        if (audioSessionId != C.AUDIO_SESSION_ID_UNSET) {
+            val controller = EqualizerController(audioSessionId)
+            equalizerController = controller
+            scope.launch {
+                SettingsRepository.settings(applicationContext).collectLatest { settings ->
+                    controller.apply(
+                        enabled = settings.equalizerEnabled,
+                        presetId = settings.equalizerPreset,
+                        customLevels = settings.equalizerBandLevels,
+                    )
+                }
+            }
+        }
 
         // 小组件刷新钩子：播放服务侧的曲目/播放态变化也刷新桌面小组件（不改动播放逻辑）
         player.addListener(object : Player.Listener {
@@ -113,6 +145,9 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        scope.cancel()
+        equalizerController?.release()
+        equalizerController = null
         mediaSession?.run {
             player.release()
             release()

@@ -1,6 +1,7 @@
 package com.melody.player.ui.screens
 
 import android.os.Build
+import androidx.compose.foundation.Image as ComposeImage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -25,7 +27,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AcUnit
 import androidx.compose.material.icons.rounded.Animation
-import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.rounded.Bedtime as FilledBedtime
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.ColorLens
 import androidx.compose.material.icons.rounded.Contrast
@@ -44,6 +48,7 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Slideshow
 import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.AlertDialog
@@ -75,12 +80,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.util.Locale
 import kotlin.math.roundToInt
 import com.melody.player.BuildConfig
+import com.melody.player.data.AppIconManager
 import com.melody.player.data.AppSettings
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.melody.player.data.SettingsRepository
@@ -103,8 +110,10 @@ fun SettingsScreen(
     hasNewVersion: Boolean,
     onOpenAppearance: () -> Unit,
     onOpenPlayback: () -> Unit,
+    onOpenPlaybackSettings: () -> Unit,
     onOpenLyrics: () -> Unit,
     onOpenLibrary: () -> Unit,
+    onOpenBackup: () -> Unit,
     onLanguage: (String) -> Unit,
     onOpenAbout: () -> Unit,
     onBack: () -> Unit,
@@ -160,6 +169,18 @@ fun SettingsScreen(
             item {
                 SettingsGroup {
                     EntryRow(
+                        icon = Icons.Rounded.Tune,
+                        title = "播放",
+                        summary = "速度 ${formatPlaybackSpeed(settings.playbackSpeed)} · " +
+                            "音调 ${signedSemitones(settings.playbackPitchSemitones)} 半音",
+                        onClick = onOpenPlaybackSettings,
+                    )
+                }
+            }
+
+            item {
+                SettingsGroup {
+                    EntryRow(
                         icon = Icons.Rounded.Notes,
                         title = "歌词设置",
                         summary = "歌词字号 ${(settings.lyricFontScale * 100).roundToInt()}%",
@@ -175,6 +196,17 @@ fun SettingsScreen(
                         title = "媒体库",
                         summary = "已扫描到 $songCount 首本地歌曲",
                         onClick = onOpenLibrary,
+                    )
+                }
+            }
+
+            item {
+                SettingsGroup {
+                    EntryRow(
+                        icon = Icons.Rounded.Backup,
+                        title = "备份与恢复",
+                        summary = "导出或恢复设置、歌单与播放历史",
+                        onClick = onOpenBackup,
                     )
                 }
             }
@@ -220,7 +252,7 @@ fun SettingsScreen(
 /** 分类子页的通用骨架：返回箭头 + 标题 + 可滚动内容。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SettingsSubScreen(
+internal fun SettingsSubScreen(
     title: String,
     onBack: () -> Unit,
     content: @Composable (Modifier) -> Unit,
@@ -261,6 +293,7 @@ fun AppearanceSettingsScreen(
     onAccentColor: (Int) -> Unit,
     onHomeArtistGridStyle: (Int) -> Unit,
     onHomeAlbumGridStyle: (Int) -> Unit,
+    onAppIcon: (String) -> Unit,
     onBack: () -> Unit,
 ) {
     var optionPicker by remember { mutableStateOf<OptionPickerState?>(null) }
@@ -413,6 +446,83 @@ fun AppearanceSettingsScreen(
                         },
                         onClick = { showAccentColors = true },
                     )
+                }
+            }
+
+            item { SectionTitle("应用图标") }
+
+            item {
+                SettingsGroup {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                        Text(
+                            text = "选择桌面图标样式",
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                        Text(
+                            text = "切换后桌面图标会刷新，应用可能重启",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            AppIconManager.variants.forEach { variant ->
+                                val selected = settings.appIcon == variant.id
+                                val label = appIconLabel(variant.id)
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .clickable { onAppIcon(variant.id) }
+                                        .padding(vertical = 6.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(18.dp))
+                                            .then(
+                                                if (selected) {
+                                                    Modifier.border(
+                                                        2.dp,
+                                                        MaterialTheme.colorScheme.primary,
+                                                        RoundedCornerShape(18.dp),
+                                                    )
+                                                } else {
+                                                    Modifier
+                                                }
+                                            )
+                                            .padding(3.dp),
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(52.dp)
+                                                .clip(RoundedCornerShape(14.dp))
+                                                .background(Color(variant.backgroundArgb)),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            ComposeImage(
+                                                painter = painterResource(variant.foregroundRes),
+                                                contentDescription = label,
+                                                modifier = Modifier.requiredSize(78.dp),
+                                            )
+                                        }
+                                    }
+                                    Spacer(Modifier.height(6.dp))
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (selected) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
@@ -658,7 +768,11 @@ fun PlaybackAppearanceSettingsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Bedtime,
+                            imageVector = if (sleepTimer.isActive) {
+                                Icons.Rounded.FilledBedtime
+                            } else {
+                                Icons.Outlined.Bedtime
+                            },
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                         )
@@ -1065,6 +1179,27 @@ fun LibrarySettingsScreen(
 }
 
 private fun supportsDynamicColor(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+/** 播放速度的显示文案：整 0.1 档显示 1 位小数，其余显示 2 位。 */
+internal fun formatPlaybackSpeed(speed: Float): String {
+    val scaled = (speed * 100f).roundToInt()
+    return if (scaled % 10 == 0) {
+        String.format(Locale.US, "%.1f×", speed)
+    } else {
+        String.format(Locale.US, "%.2f×", speed)
+    }
+}
+
+/** 半音的带符号显示：+2 / 0 / -3。 */
+internal fun signedSemitones(semitones: Int): String =
+    if (semitones > 0) "+$semitones" else semitones.toString()
+
+private fun appIconLabel(id: String): String = when (id) {
+    "purple" -> "紫色"
+    "dark" -> "深色"
+    "mono" -> "单色"
+    else -> "浅蓝"
+}
 
 /** 主题模式的显示文案。 */
 private fun themeModeLabel(mode: Int): String = when (mode) {
@@ -1594,7 +1729,7 @@ private fun backfillSummary(state: ArtworkBackfill.State): String = when {
 
 /** 设置页里的滑块行：左侧标题，右侧当前值。 */
 @Composable
-private fun SettingSlider(
+internal fun SettingSlider(
     title: String,
     valueLabel: String,
     value: Float,

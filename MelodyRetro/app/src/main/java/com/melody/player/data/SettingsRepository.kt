@@ -108,6 +108,22 @@ data class AppSettings(
     val latestKnownVersion: String = "",
     /** 最近一次检查到的最新版本 Release 页面地址。 */
     val latestReleaseUrl: String = "",
+
+    // ------------------------------------------------------------ 播放增强
+    /** 播放速度倍率（0.5~2.0，1.0 为原速）。 */
+    val playbackSpeed: Float = 1.0f,
+    /** 音调偏移（-6~+6 半音，0 为原调）。 */
+    val playbackPitchSemitones: Int = 0,
+    /** 均衡器总开关（默认关闭）。 */
+    val equalizerEnabled: Boolean = false,
+    /** 均衡器预设 id（flat / pop / rock / jazz / classical / vocal / custom）。 */
+    val equalizerPreset: String = "flat",
+    /** 均衡器 5 段增益，单位 millibel（-1500~1500）。 */
+    val equalizerBandLevels: List<Int> = listOf(0, 0, 0, 0, 0),
+
+    // ------------------------------------------------------------ 应用图标与界面
+    /** 应用图标款式：blue（默认）/ purple / dark / mono。 */
+    val appIcon: String = "blue",
 )
 
 private val Context.settingsDataStore by preferencesDataStore(name = "melody_settings")
@@ -222,6 +238,19 @@ object SettingsRepository {
     /** 设置项版本。改动默认值时必须 +1，老用户才会跟着升级。 */
     private const val SETTINGS_SCHEMA = 3
 
+    const val MIN_PLAYBACK_SPEED = 0.5f
+    const val MAX_PLAYBACK_SPEED = 2.0f
+    const val MIN_PITCH_SEMITONES = -6
+    const val MAX_PITCH_SEMITONES = 6
+    const val EQUALIZER_BAND_COUNT = 5
+    const val MIN_EQ_BAND_LEVEL = -1500
+    const val MAX_EQ_BAND_LEVEL = 1500
+    const val DEFAULT_EQUALIZER_PRESET = "flat"
+    const val DEFAULT_APP_ICON = "blue"
+    val SUPPORTED_APP_ICONS = setOf("blue", "purple", "dark", "mono")
+    val SUPPORTED_EQUALIZER_PRESETS =
+        setOf("flat", "pop", "rock", "jazz", "classical", "vocal", "custom")
+
     const val THEME_SYSTEM = 0
     const val THEME_LIGHT = 1
     const val THEME_DARK = 2
@@ -270,6 +299,12 @@ object SettingsRepository {
         val LAST_UPDATE_CHECK_AT = longPreferencesKey("last_update_check_at")
         val LATEST_KNOWN_VERSION = stringPreferencesKey("latest_known_version")
         val LATEST_RELEASE_URL = stringPreferencesKey("latest_release_url")
+        val PLAYBACK_SPEED = floatPreferencesKey("playback_speed")
+        val PLAYBACK_PITCH_SEMITONES = intPreferencesKey("playback_pitch_semitones")
+        val EQUALIZER_ENABLED = booleanPreferencesKey("equalizer_enabled")
+        val EQUALIZER_PRESET = stringPreferencesKey("equalizer_preset")
+        val EQUALIZER_BAND_LEVELS = stringPreferencesKey("equalizer_band_levels")
+        val APP_ICON = stringPreferencesKey("app_icon")
         val SCHEMA = intPreferencesKey("settings_schema")
     }
 
@@ -363,6 +398,34 @@ object SettingsRepository {
 
     internal fun clampLanguage(tag: String): String =
         if (tag in SUPPORTED_LANGUAGES) tag else LANGUAGE_AUTO
+
+    internal fun clampPlaybackSpeed(value: Float): Float =
+        value.coerceIn(MIN_PLAYBACK_SPEED, MAX_PLAYBACK_SPEED)
+
+    internal fun clampPitchSemitones(value: Int): Int =
+        value.coerceIn(MIN_PITCH_SEMITONES, MAX_PITCH_SEMITONES)
+
+    internal fun clampEqualizerPreset(preset: String): String =
+        if (preset in SUPPORTED_EQUALIZER_PRESETS) preset else DEFAULT_EQUALIZER_PRESET
+
+    internal fun clampEqualizerBands(levels: List<Int>): List<Int> {
+        val normalized = List(EQUALIZER_BAND_COUNT) { index ->
+            (levels.getOrElse(index) { 0 }).coerceIn(MIN_EQ_BAND_LEVEL, MAX_EQ_BAND_LEVEL)
+        }
+        return normalized
+    }
+
+    internal fun encodeEqualizerBands(levels: List<Int>): String =
+        clampEqualizerBands(levels).joinToString(",")
+
+    internal fun parseEqualizerBands(raw: String): List<Int> {
+        if (raw.isBlank()) return clampEqualizerBands(emptyList())
+        val parsed = raw.split(',').mapNotNull { it.trim().toIntOrNull() }
+        return clampEqualizerBands(parsed)
+    }
+
+    internal fun clampAppIcon(icon: String): String =
+        if (icon in SUPPORTED_APP_ICONS) icon else DEFAULT_APP_ICON
 
     /** 按 [steps] 档（每档 500ms）调整歌词偏移，结果始终落在 ±5 秒内。 */
     internal fun stepLyricOffsetMs(current: Int, steps: Int): Int =
@@ -461,6 +524,18 @@ object SettingsRepository {
                 lastUpdateCheckAt = (prefs[Keys.LAST_UPDATE_CHECK_AT] ?: 0L).coerceAtLeast(0L),
                 latestKnownVersion = prefs[Keys.LATEST_KNOWN_VERSION] ?: "",
                 latestReleaseUrl = prefs[Keys.LATEST_RELEASE_URL] ?: "",
+                playbackSpeed = clampPlaybackSpeed(prefs[Keys.PLAYBACK_SPEED] ?: 1.0f),
+                playbackPitchSemitones = clampPitchSemitones(
+                    prefs[Keys.PLAYBACK_PITCH_SEMITONES] ?: 0
+                ),
+                equalizerEnabled = prefs[Keys.EQUALIZER_ENABLED] ?: false,
+                equalizerPreset = clampEqualizerPreset(
+                    prefs[Keys.EQUALIZER_PRESET] ?: DEFAULT_EQUALIZER_PRESET
+                ),
+                equalizerBandLevels = parseEqualizerBands(
+                    prefs[Keys.EQUALIZER_BAND_LEVELS] ?: ""
+                ),
+                appIcon = clampAppIcon(prefs[Keys.APP_ICON] ?: DEFAULT_APP_ICON),
             )
         }
 
@@ -649,6 +724,96 @@ object SettingsRepository {
             prefs[Keys.LAST_UPDATE_CHECK_AT] = checkedAtMs.coerceAtLeast(0L)
             if (latestVersion != null) prefs[Keys.LATEST_KNOWN_VERSION] = latestVersion
             if (releaseUrl != null) prefs[Keys.LATEST_RELEASE_URL] = releaseUrl
+        }
+    }
+
+    suspend fun setPlaybackSpeed(context: Context, speed: Float) {
+        context.settingsDataStore.edit { it[Keys.PLAYBACK_SPEED] = clampPlaybackSpeed(speed) }
+    }
+
+    suspend fun setPlaybackPitchSemitones(context: Context, semitones: Int) {
+        context.settingsDataStore.edit {
+            it[Keys.PLAYBACK_PITCH_SEMITONES] = clampPitchSemitones(semitones)
+        }
+    }
+
+    suspend fun setEqualizerEnabled(context: Context, enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.EQUALIZER_ENABLED] = enabled }
+    }
+
+    suspend fun setEqualizerPreset(context: Context, preset: String) {
+        context.settingsDataStore.edit {
+            it[Keys.EQUALIZER_PRESET] = clampEqualizerPreset(preset)
+        }
+    }
+
+    suspend fun setEqualizerBandLevels(context: Context, levels: List<Int>) {
+        context.settingsDataStore.edit {
+            it[Keys.EQUALIZER_BAND_LEVELS] = encodeEqualizerBands(levels)
+        }
+    }
+
+    suspend fun setAppIcon(context: Context, icon: String) {
+        context.settingsDataStore.edit { it[Keys.APP_ICON] = clampAppIcon(icon) }
+    }
+
+    /** 备份恢复用：把 [AppSettings] 整体写回 DataStore（每个值都先夹到合法范围）。 */
+    suspend fun restoreSettings(context: Context, settings: AppSettings) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.THEME_MODE] = settings.themeMode
+            prefs[Keys.DYNAMIC_COLOR] = settings.dynamicColor
+            prefs[Keys.SORT_ORDER] = settings.sortOrder
+            prefs[Keys.ONLINE_LYRICS] = settings.onlineLyrics
+            prefs[Keys.ONLINE_ARTWORK] = settings.onlineArtwork
+            prefs[Keys.SHOW_TRACK_INFO] = settings.showTrackInfo
+            prefs[Keys.LYRIC_FONT_SCALE] = settings.lyricFontScale.coerceIn(
+                MIN_LYRIC_FONT_SCALE, MAX_LYRIC_FONT_SCALE
+            )
+            prefs[Keys.LYRIC_SPACING] = settings.lyricSpacing.coerceIn(
+                MIN_LYRIC_SPACING, MAX_LYRIC_SPACING
+            )
+            prefs[Keys.HISTORY_SORT] = settings.historySort
+            prefs[Keys.LYRIC_OFFSET_MS] = clampLyricOffsetMs(settings.lyricOffsetMs)
+            prefs[Keys.MIN_DURATION_MS] = clampMinDurationMs(settings.minDurationMs)
+            prefs[Keys.EXCLUDED_DIRS] = sanitizeExcludedDirs(settings.excludedDirs)
+            prefs[Keys.HOME_ARTIST_GRID_STYLE] = clampHomeGridStyle(settings.homeArtistGridStyle)
+            prefs[Keys.HOME_ALBUM_GRID_STYLE] = clampHomeGridStyle(settings.homeAlbumGridStyle)
+            prefs[Keys.ARTIST_GRID_STYLE] = clampListGridStyle(settings.artistGridStyle)
+            prefs[Keys.ALBUM_GRID_STYLE] = clampListGridStyle(settings.albumGridStyle)
+            prefs[Keys.PLAYLIST_STYLE] = clampPlaylistStyle(settings.playlistStyle)
+            prefs[Keys.SONG_GRID_SIZE] = clampGridSize(settings.songGridSize)
+            prefs[Keys.ALBUM_GRID_SIZE] = clampGridSize(settings.albumGridSize)
+            prefs[Keys.ARTIST_GRID_SIZE] = clampGridSize(settings.artistGridSize)
+            prefs[Keys.PLAYLIST_GRID_SIZE] = clampGridSize(settings.playlistGridSize)
+            prefs[Keys.SONG_GRID_STYLE] = clampListGridStyle(settings.songGridStyle)
+            prefs[Keys.ALBUM_SORT_ORDER] = clampAlbumSortOrder(settings.albumSortOrder)
+            prefs[Keys.ARTIST_SORT_ORDER] = clampArtistSortOrder(settings.artistSortOrder)
+            prefs[Keys.PLAYLIST_SORT_ORDER] = clampPlaylistSortOrder(settings.playlistSortOrder)
+            prefs[Keys.SHOW_ALBUM_ARTISTS] = settings.showAlbumArtists
+            prefs[Keys.PLAYBACK_THEME] = clampPlaybackTheme(settings.playbackTheme)
+            prefs[Keys.ALBUM_COVER_STYLE] = clampCoverStyle(settings.albumCoverStyle)
+            prefs[Keys.ALBUM_COVER_TRANSFORM] = clampCoverTransform(settings.albumCoverTransform)
+            prefs[Keys.CAROUSEL_EFFECT] = settings.carouselEffect
+            prefs[Keys.SNOWFALL] = settings.snowfall
+            prefs[Keys.BLUR_AMOUNT] = clampBlurAmount(settings.blurAmount)
+            prefs[Keys.AMOLED_BLACK] = settings.amoledBlack
+            prefs[Keys.USE_MANROPE_FONT] = settings.useManropeFont
+            prefs[Keys.ACCENT_COLOR] = settings.accentColor
+            prefs[Keys.WALLPAPER_ACCENT] = settings.wallpaperAccent
+            prefs[Keys.DESATURATED_COLOR] = settings.desaturatedColor
+            prefs[Keys.ADAPTIVE_COLOR_APP] = settings.adaptiveColorApp
+            prefs[Keys.LANGUAGE] = clampLanguage(settings.language)
+            prefs[Keys.AUTO_CHECK_UPDATES] = settings.autoCheckUpdates
+            prefs[Keys.LAST_UPDATE_CHECK_AT] = settings.lastUpdateCheckAt.coerceAtLeast(0L)
+            prefs[Keys.LATEST_KNOWN_VERSION] = settings.latestKnownVersion
+            prefs[Keys.LATEST_RELEASE_URL] = settings.latestReleaseUrl
+            prefs[Keys.PLAYBACK_SPEED] = clampPlaybackSpeed(settings.playbackSpeed)
+            prefs[Keys.PLAYBACK_PITCH_SEMITONES] =
+                clampPitchSemitones(settings.playbackPitchSemitones)
+            prefs[Keys.EQUALIZER_ENABLED] = settings.equalizerEnabled
+            prefs[Keys.EQUALIZER_PRESET] = clampEqualizerPreset(settings.equalizerPreset)
+            prefs[Keys.EQUALIZER_BAND_LEVELS] = encodeEqualizerBands(settings.equalizerBandLevels)
+            prefs[Keys.APP_ICON] = clampAppIcon(settings.appIcon)
         }
     }
 }
