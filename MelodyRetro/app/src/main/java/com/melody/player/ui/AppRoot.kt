@@ -79,9 +79,11 @@ import com.melody.player.data.SettingsRepository
 import com.melody.player.data.UpdateChecker
 import com.melody.player.playback.PlayerManager
 import com.melody.player.ui.components.MiniPlayer
+import com.melody.player.ui.components.ChangelogBottomSheet
 import com.melody.player.ui.components.PlayQueueSheet
 import com.melody.player.ui.components.PlayerSheetOverlay
 import com.melody.player.ui.components.rememberPlayerSheetState
+import com.melody.player.ui.components.shouldShowChangelogOnLaunch
 import com.melody.player.ui.screens.AboutScreen
 import com.melody.player.ui.screens.AlbumDetailScreen
 import com.melody.player.ui.screens.AlbumsScreen
@@ -321,6 +323,23 @@ fun AppRoot(settings: AppSettings) {
     // 播放队列是盖在播放页之上的独立弹层：放在 AppRoot 最外层，和播放页抽屉的手势互不干扰。
     // 放在播放页内部时，队列里的下拉会被抽屉的 draggable / nestedScroll 当成「收起播放页」。
     var showQueue by remember { mutableStateOf(false) }
+    var showChangelog by remember { mutableStateOf(false) }
+    var changelogLaunchChecked by remember { mutableStateOf(false) }
+
+    // 更新或首次安装后第一次打开：弹出更新日志并记住已读版本；设置与权限就绪后再弹，避免盖住权限页
+    LaunchedEffect(settingsLoaded, hasPermission) {
+        if (!settingsLoaded || !hasPermission || changelogLaunchChecked) return@LaunchedEffect
+        changelogLaunchChecked = true
+        if (BuildConfig.DEBUG) return@LaunchedEffect
+        val lastSeen = SettingsRepository.lastSeenVersionCode(context.applicationContext)
+        if (shouldShowChangelogOnLaunch(BuildConfig.VERSION_CODE, lastSeen)) {
+            SettingsRepository.setLastSeenVersionCode(
+                context.applicationContext,
+                BuildConfig.VERSION_CODE,
+            )
+            showChangelog = true
+        }
+    }
 
     // 播放页展开时，系统返回键先收起它；队列打开时由队列自己的 BackHandler 先关队列
     BackHandler(enabled = sheetState.isOpen && !showQueue) { sheetState.collapse(scope) }
@@ -848,6 +867,7 @@ fun AppRoot(settings: AppSettings) {
                                     onOpenLicense = {
                                         navController.navigate(Routes.SETTINGS_LICENSE)
                                     },
+                                    onOpenChangelog = { showChangelog = true },
                                     onBack = { navController.popBackStack() },
                                 )
                             }
@@ -895,6 +915,10 @@ fun AppRoot(settings: AppSettings) {
                     actions = actions,
                     onDismiss = { showQueue = false },
                 )
+            }
+
+            if (showChangelog) {
+                ChangelogBottomSheet(onDismiss = { showChangelog = false })
             }
         }
     }

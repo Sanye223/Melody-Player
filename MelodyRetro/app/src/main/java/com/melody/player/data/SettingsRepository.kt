@@ -298,6 +298,7 @@ object SettingsRepository {
         val AUTO_CHECK_UPDATES = booleanPreferencesKey("auto_check_updates")
         val LAST_UPDATE_CHECK_AT = longPreferencesKey("last_update_check_at")
         val LATEST_KNOWN_VERSION = stringPreferencesKey("latest_known_version")
+        val LAST_SEEN_VERSION_CODE = intPreferencesKey("last_seen_version_code")
         val LATEST_RELEASE_URL = stringPreferencesKey("latest_release_url")
         val PLAYBACK_SPEED = floatPreferencesKey("playback_speed")
         val PLAYBACK_PITCH_SEMITONES = intPreferencesKey("playback_pitch_semitones")
@@ -724,6 +725,21 @@ object SettingsRepository {
             prefs[Keys.LAST_UPDATE_CHECK_AT] = checkedAtMs.coerceAtLeast(0L)
             if (latestVersion != null) prefs[Keys.LATEST_KNOWN_VERSION] = latestVersion
             if (releaseUrl != null) prefs[Keys.LATEST_RELEASE_URL] = releaseUrl
+        }
+    }
+
+    /** 上次已经展示过更新日志的版本号；0 表示从未记录（首次安装或首次升级到带此功能的版本）。 */
+    suspend fun lastSeenVersionCode(context: Context): Int =
+        context.settingsDataStore.data
+            .catch { throwable ->
+                if (throwable is IOException) emit(emptyPreferences()) else throw throwable
+            }
+            .map { prefs -> prefs[Keys.LAST_SEEN_VERSION_CODE] ?: 0 }
+            .first()
+
+    suspend fun setLastSeenVersionCode(context: Context, versionCode: Int) {
+        context.settingsDataStore.edit {
+            it[Keys.LAST_SEEN_VERSION_CODE] = versionCode.coerceAtLeast(0)
         }
     }
 

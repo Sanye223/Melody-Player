@@ -1,11 +1,16 @@
 package com.melody.player.ui.components
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -18,10 +23,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.melody.player.ui.i18n.AppLanguage
 import com.melody.player.ui.i18n.Text
@@ -34,6 +50,18 @@ internal data class ChangelogEntry(
 )
 
 internal val changelogEntries: List<ChangelogEntry> = listOf(
+    ChangelogEntry(
+        version = "2.15.2",
+        date = "2026-12-30",
+        itemsZh = listOf(
+            "更新或首次安装后第一次打开自动弹出更新日志，记录已读版本后不再重复弹出",
+            "更新日志弹窗默认约 60% 屏高，在顶部继续上滑可展开到全屏，内容在弹窗内滚动查看",
+        ),
+        itemsEn = listOf(
+            "The changelog now pops up automatically on first launch after an update or fresh install, and won't repeat once the version is marked as read",
+            "The changelog bottom sheet now opens at about 60% screen height, can expand to full screen by swiping up, and scrolls its content",
+        ),
+    ),
     ChangelogEntry(
         version = "2.15.1",
         date = "2026-12-30",
@@ -150,13 +178,60 @@ internal val changelogEntries: List<ChangelogEntry> = listOf(
     ),
 )
 
-/** 关于页的更新日志底部弹窗：默认半展开，可上滑查看完整历史；内容仅支持中文和英文。 */
+/** 当前版本号大于上次已读版本号时，首次打开需要弹出更新日志（首次安装或更新后都触发）。 */
+fun shouldShowChangelogOnLaunch(currentVersionCode: Int, lastSeenVersionCode: Int): Boolean =
+    currentVersionCode > lastSeenVersionCode
+
+/** 关于页的更新日志底部弹窗：默认弹出约 60% 屏高，在顶部继续上滑可展开到全屏，内容可滚动；仅中文和英文。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChangelogBottomSheet(onDismiss: () -> Unit) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val languageTag = AppLanguage.currentTag.value
     val useChinese = languageTag.startsWith("zh")
+    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+    val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val collapsedHeight = screenHeight * 0.56f
+    val expandedHeight = (screenHeight - statusBarHeight).coerceAtLeast(collapsedHeight)
+    var expanded by remember { mutableStateOf(false) }
+    val sheetHeight by animateDpAsState(
+        targetValue = if (expanded) expandedHeight else collapsedHeight,
+        label = "changelogHeight",
+    )
+    val scrollState = rememberScrollState()
+    val density = LocalDensity.current
+    val expandThreshold = with(density) { 48.dp.toPx() }
+    val nestedScrollConnection = remember(expanded, scrollState, expandThreshold) {
+        var dragAccum = 0f
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source != NestedScrollSource.UserInput) return Offset.Zero
+                val atTop = scrollState.value == 0
+                if (!expanded && atTop && available.y < 0f) {
+                    dragAccum += available.y
+                    if (dragAccum < -expandThreshold) {
+                        expanded = true
+                        dragAccum = 0f
+                    }
+                    return Offset(0f, available.y)
+                }
+                if (expanded && atTop && available.y > 0f) {
+                    dragAccum += available.y
+                    if (dragAccum > expandThreshold) {
+                        expanded = false
+                        dragAccum = 0f
+                    }
+                    return Offset(0f, available.y)
+                }
+                return Offset.Zero
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                dragAccum = 0f
+                return Velocity.Zero
+            }
+        }
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -165,9 +240,9 @@ fun ChangelogBottomSheet(onDismiss: () -> Unit) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .height(sheetHeight)
+                .nestedScroll(nestedScrollConnection)
                 .padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -183,8 +258,17 @@ fun ChangelogBottomSheet(onDismiss: () -> Unit) {
                     Icon(Icons.Rounded.Close, contentDescription = "关闭")
                 }
             }
-            changelogEntries.forEach { entry ->
-                ChangelogCard(entry, useChinese)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .verticalScroll(scrollState)
+                    .padding(top = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                changelogEntries.forEach { entry ->
+                    ChangelogCard(entry, useChinese)
+                }
             }
         }
     }

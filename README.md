@@ -12,9 +12,9 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202024.10-4285F4?logo=jetpackcompose&logoColor=white)
 ![Media3](https://img.shields.io/badge/Media3-1.4.1-FF6F00)
-![Version](https://img.shields.io/badge/version-2.15.1-1f6feb)
+![Version](https://img.shields.io/badge/version-2.15.2-1f6feb)
 [![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
-![Tests](https://img.shields.io/badge/tests-409-2ea043)
+![Tests](https://img.shields.io/badge/tests-411-2ea043)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 
 
@@ -82,7 +82,7 @@
 | 多语言 | **简体中文、繁體中文、English、日本語、한국어、Español、Français、Deutsch**，加跟随系统；设置里切换即时生效，不用重开 App |
 | 设置 | 按类型归类的二级菜单：**外观**（主题模式、动态取色、AMOLED、Manrope、壁纸取色、降饱和、封面取色、自定义主色、首页网格样式、应用图标）、**播放页外观**（播放页主题、封面样式 / 动效、轮播、雪花、模糊、歌曲信息、睡眠定时）、**播放**（播放速度与音调、均衡器）、**歌词设置**（在线歌词、字号 0.8~1.5×、行距 2~24dp、时间偏移、实时预览）、**媒体库**（在线封面、补全封面、重新扫描、最短时长、排除文件夹）、**备份与恢复**（导出 / 恢复 JSON 备份）、**语言**（首页入口，点击直接弹出语言选择）、**关于**；入口行带图标、当前值摘要与右箭头，全部 DataStore 持久化 |
 | 备份与恢复 | 将设置、歌单、收藏、播放历史与手动导入歌词导出为 JSON 文件（不包含音乐文件与封面缓存）；选择备份文件后可**合并恢复**（歌单、收藏、播放历史合并去重）或**覆盖恢复**（替换当前全部数据），恢复后主题、语言与媒体库自动刷新；只在本机通过系统文件选择器读写，不上传 |
-| 关于与更新 | 独立关于页：应用图标与版本号（含 versionCode）、作者版权、GPL-3.0 开源许可、第三方致谢、**查看许可证**（应用内展示 GPL-3.0 全文）、GitHub 仓库 / 问题反馈链接、隐私说明；**更新日志**点击打开应用内底部弹窗（默认半展开可上滑，直接查看历史更新内容，支持中文 / 英文，不跳转 GitHub）；**检查更新**（手动 + 启动时自动、24 小时最多一次、可关闭；有新版本时在关于页与设置入口提示并可前往下载页） |
+| 关于与更新 | 独立关于页：应用图标与版本号（含 versionCode）、作者版权、GPL-3.0 开源许可、第三方致谢、**查看许可证**（应用内展示 GPL-3.0 全文）、GitHub 仓库 / 问题反馈链接、隐私说明；**更新日志**点击打开应用内底部弹窗（默认约 60% 屏高，顶部继续上滑可展开到全屏且不覆盖状态栏，标题固定、内容可滚动，支持中文 / 英文，不跳转 GitHub）；更新或首次安装后第一次打开会自动弹出更新日志，记录已读版本后不再重复弹；**检查更新**（手动 + 启动时自动、24 小时最多一次、可关闭；有新版本时在关于页与设置入口提示并可前往下载页） |
 
 > **2.14.0 新增**：页面网格样式独立设置、歌曲菜单补全、歌曲详情弹窗、18 套播放页主题 / 6 种封面样式 / 8 种切换动效 / 轮播 / 雪花 / 模糊、AMOLED / Manrope / 自定义配色、7 款桌面小组件、8 种语言。
 > **2.14.1 / 2.14.2**：歌词页隐藏睡眠/收藏按钮与分页圆点；网格样式与歌曲列表排序从设置页移到各页右上角三点菜单，歌单页新增「卡片列表 / 双列网格」样式。
@@ -93,6 +93,7 @@
 > **2.14.7**：设置页改为按类型归类的二级菜单（外观 / 播放页外观 / 歌词设置 / 媒体库 / 关于；语言入口留在首页，点击直接弹出语言选择），入口行带图标、当前值摘要与右箭头，各分类子页保留原有全部设置与弹窗；新增独立「关于」页（应用图标与版本号、作者版权、GPL-3.0 开源许可与第三方致谢、应用内许可证页展示 GPL-3.0 全文、GitHub 仓库 / 更新日志 / 问题反馈链接、隐私说明）；新增检查更新（手动检查 + 启动时自动检查，24 小时最多一次，可在关于页关闭自动检查；发现新版本时在设置入口与关于页提示并打开 Release 页，失败提示检查网络；GitHub API 被匿名限流时自动改走 Releases 跳转页取版本号）；新增文案同步 8 种语言。
 > **2.15.0**：播放队列拖动排序支持拖到上下边缘自动滚动，被拖行浮层跟手，折叠态拖动时随自动滚动展开到全屏；新增 4 款 MD3 风格应用图标（浅蓝 / 紫色 / 深色 / 单色），设置 → 外观 → 应用图标可预览切换，切换后直接以新图标重开主界面、不闪退回桌面；播放页睡眠按钮改为未开启空心、开启实心且颜色与相邻按钮一致；新增播放速度（0.5–2.0×）与音调（-6~+6 半音），播放页 Speed 按钮与设置 → 播放均可调节；新增 5 段均衡器与平直 / 流行 / 摇滚 / 爵士 / 古典 / 人声 / 自定义预设；新增备份与恢复（JSON 导出 / 导入，支持合并恢复与覆盖恢复）；新增文案同步 8 种语言。
 > **2.15.1**：通知栏新增「随机播放」与「收藏当前歌曲」两个自定义按钮，图标状态与 App 内实时同步，通知栏小图标换成应用自己的音符；关于页「更新日志」改为应用内底部弹窗，默认半展开可上滑查看历史更新内容（中文 / 英文），不再跳转 GitHub。
+> **2.15.2**：更新或首次安装后第一次打开自动弹出更新日志，记录已读版本后不再重复弹出；更新日志弹窗默认约 60% 屏高，顶部继续上滑可展开到全屏（不覆盖状态栏），内容在弹窗内滚动查看。
 > 本版**没有**加入“封面区任意位置左右滑切歌”和“全屏沉浸模式”。
 
 ## 两个核心链路
@@ -170,13 +171,13 @@ cd MelodyRetro
 [Releases](https://github.com/Sanye223/Melody-Player/releases/latest) 下载 APK：
 
 ```bash
-adb install -r MelodyRetro/dist/Melody-Player-2.15.1-release.apk
+adb install -r MelodyRetro/dist/Melody-Player-2.15.2-release.apk
 ```
 
 > Release 包用的是 **debug 签名**，目的是能直接装上体验。要正式分发请换成你自己的 keystore。
 > 从 2.12 起包名为 `com.melody.player`，和旧版 `com.melody.retro` 是两个独立应用，旧版数据不会自动迁移。
 
-跑测试（409 项，含真实联网冒烟测试，断网时自动跳过）：
+跑测试（411 项，含真实联网冒烟测试，断网时自动跳过）：
 
 ```bash
 ./gradlew.bat testDebugUnitTest
@@ -191,7 +192,7 @@ adb install -r MelodyRetro/dist/Melody-Player-2.15.1-release.apk
 │   │   ├── data/          # MediaStore 扫描、封面、歌词、歌曲信息、DataStore
 │   │   ├── playback/      # MediaSessionService + PlayerManager
 │   │   └── ui/            # Compose 界面，theme/RetroColors.kt 是封面取色
-│   ├── app/src/test/      # 409 项单元测试（含真实联网冒烟）
+│   ├── app/src/test/      # 411 项单元测试（含真实联网冒烟）
 │   ├── tools/             # 真机验证脚本 + 测试音频
 │   └── dist/              # 打好的 APK
 ├── tools/                 # 环境自举 + 分享包打包脚本
@@ -301,6 +302,6 @@ the Free Software Foundation, either version 3 of the License, or
 
 <div align="center">
 
-<sub><code>com.melody.player</code> · versionCode 49 · 2.15.1</sub>
+<sub><code>com.melody.player</code> · versionCode 50 · 2.15.2</sub>
 
 </div>

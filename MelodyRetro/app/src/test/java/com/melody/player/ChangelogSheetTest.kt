@@ -1,7 +1,9 @@
 package com.melody.player
 
 import com.melody.player.ui.components.changelogEntries
+import com.melody.player.ui.components.shouldShowChangelogOnLaunch
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -9,7 +11,7 @@ class ChangelogSheetTest {
 
     @Test
     fun entriesAreOrderedNewestFirst() {
-        assertEquals("2.15.1", changelogEntries.first().version)
+        assertEquals("2.15.2", changelogEntries.first().version)
         val versions = changelogEntries.map { entry ->
             entry.version.substringBefore(" / ").split(".").map { it.toInt() }
         }
@@ -34,10 +36,22 @@ class ChangelogSheetTest {
     }
 
     @Test
-    fun latestEntryMentionsNotificationControls() {
-        val latest = changelogEntries.first()
-        assertTrue(latest.itemsZh.any { "通知栏" in it })
-        assertTrue(latest.itemsEn.any { "notification" in it.lowercase() })
+    fun entryFor2151MentionsNotificationControls() {
+        val entry = changelogEntries.first { it.version == "2.15.1" }
+        assertTrue(entry.itemsZh.any { "通知栏" in it })
+        assertTrue(entry.itemsEn.any { "notification" in it.lowercase() })
+    }
+
+    @Test
+    fun launchChangelogShowsOnFreshInstallAndUpdate() {
+        assertTrue(shouldShowChangelogOnLaunch(50, 0))
+        assertTrue(shouldShowChangelogOnLaunch(50, 49))
+    }
+
+    @Test
+    fun launchChangelogHiddenWhenAlreadySeenOrDowngraded() {
+        assertFalse(shouldShowChangelogOnLaunch(50, 50))
+        assertFalse(shouldShowChangelogOnLaunch(49, 50))
     }
 
     private fun compareVersions(a: List<Int>, b: List<Int>): Int {
