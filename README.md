@@ -7,7 +7,7 @@
 只想把本地音乐放好的 Android 播放器。
 
 ![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)
-![Version](https://img.shields.io/badge/version-2.18.1-1f6feb)
+![Version](https://img.shields.io/badge/version-2.18.2-1f6feb)
 ![Size](https://img.shields.io/badge/APK-~5.2%20MB-2ea043)
 [![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
@@ -79,11 +79,11 @@
 
 - **8 种语言**：简体中文、繁體中文、English、日本語、한국어、Español、Français、Deutsch，可跟随系统或手动切换，即时生效。
 - **备份与恢复**：设置、歌单、收藏、播放历史、收听统计与手动导入的歌词可导出为 JSON；恢复时可选择合并或覆盖。
-- **更新日志与检查更新**：关于页内可查看历史版本，更新或首次安装后自动弹出一次更新日志；可手动检查更新或开启自动检查（启动时每天最多一次，可关闭），只访问 GitHub 发布信息。
+- **更新日志与检查更新**：关于页内可查看历史版本，更新或首次安装后自动弹出一次更新日志；可手动检查更新或开启自动检查（启动时每天最多一次，可关闭），只访问 GitHub 发布信息；手动检查发现新版本时弹出更新内容，底部「前往下载」按钮直达对应 Release 页面。
 
 ## 下载与安装
 
-前往 [Releases](https://github.com/Sanye223/Melody-Player/releases/latest) 下载最新版 APK（当前版本 2.18.1，约 5.2 MB），在手机上安装即可。
+前往 [Releases](https://github.com/Sanye223/Melody-Player/releases/latest) 下载最新版 APK（当前版本 2.18.2，约 5.2 MB），在手机上安装即可。
 
 - 需要 **Android 7.0 或更高版本**。
 - 首次启动请允许访问「音乐和音频」（旧版系统为存储权限）；Android 13+ 还会请求通知权限，用于媒体播放通知。
@@ -152,6 +152,6 @@ APK 输出在 `MelodyPlayer/app/build/outputs/apk/debug/app-debug.apk`。已有 
 
 <div align="center">
 
-<sub><code>com.melody.player</code> · v2.18.1</sub>
+<sub><code>com.melody.player</code> · v2.18.2</sub>
 
 </div>

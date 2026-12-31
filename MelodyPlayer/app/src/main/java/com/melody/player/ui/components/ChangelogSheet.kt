@@ -33,6 +33,20 @@ internal data class ChangelogEntry(
 
 internal val changelogEntries: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "2.18.2",
+        date = "2027-01-01",
+        itemsZh = listOf(
+            "关于页检查更新发现新版本时，弹出更新内容弹层（与更新日志同款底部弹层）：默认露出约 50% 屏高，上滑可展开至状态栏下沿，点遮罩、按返回键或下拉关闭",
+            "弹层读取 GitHub Release 正文并只展示其中的「更新」内容：自动清理粗体、行内代码、链接与图片等 Markdown 标记；底部固定「前往下载」按钮（关于页行内不再单独显示下载按钮），点击直接打开对应版本的 Release 页面",
+            "只能拿到版本号、拿不到发布正文时（例如接口被限流走了跳转页兜底），弹层显示说明文字，仍可前往 GitHub 查看完整内容并下载",
+        ),
+        itemsEn = listOf(
+            "Checking for updates on the About page now opens an update-details sheet when a new version is found (the same bottom sheet as the changelog): it opens at about 50% of the screen height, expands up to the bottom edge of the status bar, and closes via the scrim, back or dragging down",
+            "The sheet reads the GitHub release body and shows only its update section, cleaning up Markdown such as bold, inline code, links and images; a pinned Download now button at the bottom (the About page no longer shows a separate inline download button) opens that release page directly",
+            "When only the version number is available without release notes (for example the API is rate-limited and the redirect page fallback is used), the sheet shows an explanatory note and still offers GitHub for the full notes and download",
+        ),
+    ),
+    ChangelogEntry(
         version = "2.18.1",
         date = "2027-01-01",
         itemsZh = listOf(

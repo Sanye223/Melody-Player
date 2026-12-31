@@ -1,5 +1,7 @@
 package com.melody.player.ui
 
+import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -80,10 +82,12 @@ import com.melody.player.data.Playlist
 import com.melody.player.data.PlaylistRepository
 import com.melody.player.data.SettingsRepository
 import com.melody.player.data.UpdateChecker
+import com.melody.player.data.UpdateInfo
 import com.melody.player.playback.PlayerManager
 import com.melody.player.playback.shuffleStartIndex
 import com.melody.player.ui.components.MiniPlayer
 import com.melody.player.ui.components.ChangelogBottomSheet
+import com.melody.player.ui.components.UpdateAvailableBottomSheet
 import com.melody.player.ui.components.PlayQueueSheet
 import com.melody.player.ui.components.PlayerSheetOverlay
 import com.melody.player.ui.components.rememberPlayerSheetState
@@ -376,6 +380,8 @@ fun AppRoot(settings: AppSettings) {
     // 放在播放页内部时，队列里的下拉会被抽屉的 draggable / nestedScroll 当成「收起播放页」。
     var showQueue by remember { mutableStateOf(false) }
     var showChangelog by remember { mutableStateOf(false) }
+    // 关于页手动检查更新发现新版本时，由这里在最外层弹出更新内容弹层（与更新日志同款）
+    var availableUpdate by remember { mutableStateOf<UpdateInfo?>(null) }
     var changelogLaunchChecked by remember { mutableStateOf(false) }
 
     // 更新或首次安装后第一次打开：弹出更新日志并记住已读版本；设置与权限就绪后再弹，避免盖住权限页
@@ -986,6 +992,7 @@ fun AppRoot(settings: AppSettings) {
                                         navController.navigate(Routes.SETTINGS_LICENSE)
                                     },
                                     onOpenChangelog = { showChangelog = true },
+                                    onUpdateAvailable = { info -> availableUpdate = info },
                                     onBack = { navController.popBackStack() },
                                 )
                             }
@@ -1037,6 +1044,23 @@ fun AppRoot(settings: AppSettings) {
 
             if (showChangelog) {
                 ChangelogBottomSheet(onDismiss = { showChangelog = false })
+            }
+
+            availableUpdate?.let { update ->
+                UpdateAvailableBottomSheet(
+                    version = update.latestVersion,
+                    releaseNotes = update.releaseNotes,
+                    onDismiss = { availableUpdate = null },
+                    onDownload = {
+                        val url = update.releaseUrl.ifBlank {
+                            UpdateChecker.LATEST_RELEASE_PAGE_URL
+                        }
+                        val opened = runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                        }.isSuccess
+                        if (opened) availableUpdate = null
+                    },
+                )
             }
         }
     }

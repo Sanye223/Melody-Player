@@ -235,3 +235,33 @@
 - [x] 发布记录：commit `fe25025`（tag `v2.18.1`，tag 对象 `844be6c2cf674075b6205ff89df8c997ae897d70`，Release id `505775135`），https://github.com/Sanye223/Melody-Player/releases/tag/v2.18.1 ；线上 APK 重新下载 SHA-256 与本地一致；`releases/latest` 指向 v2.18.1
 - [x] 模拟器（MuMu Android 15，`127.0.0.1:16384`）：从 2.18.0 正式包 `adb install -r` 覆盖安装 2.18.1 成功，`dumpsys package` 显示 `versionCode=62` / `versionName=2.18.1` / `lastUpdateTime=2027-01-01 03:51:06`；首次启动自动弹出更新日志，UI 层级含「2.18.1」「修复翻译」「逐字歌词」（截图 `D:\Melody\exports\release-2.18.1-changelog.png`）
 - [ ] 真机 / 逐语言 UI 逐项验证（本次翻译修复由 `verify.py` 静态校验 + 单元测试覆盖；设备验证完成了 2.18.0 → 2.18.1 覆盖安装与更新日志）
+
+## 17. 2.18.2 新功能：检查更新时弹出更新内容
+
+> 本节对应 2.18.2（versionCode 63）。模拟器验证记录见 17.2（MuMu Android 15 / 1080×2400）；当前 2.18.2 正在准备发布。
+
+### 17.1 检查清单
+
+- [ ] 关于页「检查更新」：手动检查发现新版本时弹出更新内容弹层（与更新日志同款底部弹层，默认约 50% 屏高，可上滑展开到状态栏下沿；点遮罩 / 返回键 / 下拉可关闭）
+- [ ] 弹层标题「发现新版本 vX.Y.Z」与底部「前往下载」按钮固定；中间只显示 GitHub Release 正文的「更新」小节（不显示安装 / 文档 / 致谢），粗体 / 行内代码 / 链接等 Markdown 标记已清理为纯文本；长内容可滚动
+- [ ] 关于页检查更新行仍显示「发现新版本 vX.Y.Z」，但行内不再显示单独的「前往下载」按钮
+- [ ] 点击弹层「前往下载」打开对应版本的 GitHub Release 页面（`releaseUrl` 为空时回退 `releases/latest`），返回应用后弹层已关闭
+- [ ] 只能拿到版本号、拿不到发布正文（API 被限流走跳转页兜底）时，弹层显示「更新内容暂时无法获取，可前往 GitHub 查看完整说明并下载。」，仍可点击「前往下载」
+- [ ] 已是最新版本时仍只显示「已是最新版本」，不弹层；检查失败仍显示失败提示
+- [ ] 弹层标题 / 下载按钮 / 兜底说明在其他 7 种语言下显示对应译文（兜底说明已入 7 套 i18n JSON）
+- [ ] 自动检查更新仍为启动时每天最多一次、可在关于页关闭；关闭后启动不联网检查，手动检查仍可用
+- [ ] 深色 / 浅色、不同屏高与横屏下弹层标题、内容、按钮布局正常（按钮不被导航栏遮挡）
+
+### 17.2 验证记录
+
+- [x] `python tools/i18n/verify.py`：7 套语言各 613 键；`extracted.json` 682 条；每语言 missing 100（87 条 ChangelogSheet 设计内硬编码 + 7 条 AmllTtmlClient 匹配正则 + 6 条 ReleaseNotes 小节关键字，均非运行时用户可见文案）；新增兜底文案已补齐 7 套译文；模板 / 换行 / 片段 / 占位符错误 0
+- [x] `tools/release.ps1`（未发布）：全量单测 **636 项 / 58 个测试类 / 0 失败 / 0 错误 / 0 跳过**；`assembleRelease` BUILD SUCCESSFUL
+- [x] `aapt2 dump badging`：`com.melody.player` versionCode 63 / versionName 2.18.2；`apksigner` 证书 `CN=Melody Player, O=Melody, C=CN`，SHA-256 `05d518316ed912b19d588565f6df6571f0f7410055c34bb6f686cd312d05d908`，与 2.17.0 / 2.18.0 / 2.18.1 一致
+- [x] 产物：`Melody-Player-2.18.2-release.apk`，5,187,688 字节，SHA-256 `1aadc85b88a3e539b890671816a6f0b50c04e685a2d51f3d4b27209e54ade5e8`；mapping `Melody-Player-2.18.2-mapping.txt.gz`，4,840,777 字节，SHA-256 `4505ecc0fbf9a37bee61e03db5ebd7211ff52b45f67c93eed951d56b30530753`
+- [x] 模拟器（MuMu Android 15，`127.0.0.1:16384`）：`adb install -r` 覆盖安装 2.18.2 正式签名包成功，`dumpsys package` 显示 `versionCode=63` / `versionName=2.18.2` / `lastUpdateTime=2027-01-01 04:22:49`；首次启动自动弹出更新日志含「v2.18.2」及三条改动（截图 `exports\update-popup-2.18.2\01-launch-changelog.png`）
+- [x] 模拟器验证包（versionName 2.18.0 / versionCode 62，临时把 Release 接口指向本机模拟服务并用 `adb reverse` 转发；仅验证用，已全部还原）：手动检查更新 → 弹层出现，标题「发现新版本 v2.18.1」，正文只显示 2.18.1 的「更新」小节，粗体 / 反引号 / 链接均已清理，折叠态与展开态底部「前往下载」按钮均固定可见；展开后长正文（用 2.18.0 正文模拟）可在弹层内滚动（截图 `exports\update-popup-2.18.2\08-update-rich.png`、`09-update-expanded.png`、`14-long-scrolled.png`）
+- [x] 模拟器验证包点击「前往下载」：Chrome 打开 `github.com/Sanye223/Melody-Player/releases/tag/v2.18.1`，返回应用后弹层已关闭（UI 层级 `exports\update-popup-2.18.2\11-download-browser.xml`）
+- [x] 模拟器真实网络（GitHub API 返回 403 限流，走跳转页兜底）：弹层显示兜底说明「更新内容暂时无法获取，可前往 GitHub 查看完整说明并下载。」（截图 `exports\update-popup-2.18.2\04-update-sheet.png`）
+- [x] 最终 2.18.2 包在模拟器手动检查更新：因线上最新仍为 v2.18.1，显示「已是最新版本」，不弹层；关于页无行内「前往下载」按钮（`exports\update-popup-2.18.2\04-about-after-check.xml`）
+- [ ] 正式发布与线上覆盖升级验证（待发布后补）
+- [ ] 真机 / 逐语言 UI 逐项验证（弹层文案与兜底说明由静态校验 + 单测覆盖，模拟器仅验证中文界面）

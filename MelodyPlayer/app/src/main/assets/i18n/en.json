@@ -610,5 +610,6 @@
   "QQ音乐 QRC 请求失败：${exception.javaClass.simpleName}": "QQ Music QRC request failed: ${exception.javaClass.simpleName}",
   "无法识别文件编码，请使用 UTF-8 或 GB18030 编码的歌词文件": "Couldn't detect the file encoding. Use a lyrics file in UTF-8 or GB18030.",
   "文件看起来不是文本歌词，请选择有效的 .lrc/.ttml/.yrc/.qrc/.krc 歌词文件": "The file doesn't look like text lyrics. Choose a valid .lrc/.ttml/.yrc/.qrc/.krc lyrics file.",
-  "没有解析出歌词内容，请确认是有效的 .lrc/.ttml/.yrc/.qrc/.krc 歌词文件": "No lyrics could be parsed. Make sure it's a valid .lrc/.ttml/.yrc/.qrc/.krc lyrics file."
+  "没有解析出歌词内容，请确认是有效的 .lrc/.ttml/.yrc/.qrc/.krc 歌词文件": "No lyrics could be parsed. Make sure it's a valid .lrc/.ttml/.yrc/.qrc/.krc lyrics file.",
+  "更新内容暂时无法获取，可前往 GitHub 查看完整说明并下载。": "Update details aren\u0027t available right now. Open GitHub to see the full release notes and download the update."
 }

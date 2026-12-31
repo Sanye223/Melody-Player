@@ -13,9 +13,9 @@
 | `fr` | Français | `assets/i18n/fr.json` |
 | `de` | Deutsch | `assets/i18n/de.json` |
 
-> 当前（2027-01-01，2.18.1）各语言均为 **612 个键**（2.15.8 新增 10 条：For you 首页 8 条 + 收听统计柱状图按住提示 2 条；2.15.9 未新增键；2.17.0 续播与睡眠定时增强新增 34 条，535 → 569 条；2.18.0 新增 17 条：逐字歌词 4 条 + 播放模式 3 条 + 关于页开源致谢 10 条，569 → 586 条；2.18.1 补齐 26 条逐字歌词来源 / 错误 / 导入提示译文，586 → 612 条），`zh-CN.json` 为 `{}`（`extracted.json` 已同步为 671 条）。
+> 当前（2027-01-01，2.18.2）各语言均为 **613 个键**（2.15.8 新增 10 条：For you 首页 8 条 + 收听统计柱状图按住提示 2 条；2.15.9 未新增键；2.17.0 续播与睡眠定时增强新增 34 条，535 → 569 条；2.18.0 新增 17 条：逐字歌词 4 条 + 播放模式 3 条 + 关于页开源致谢 10 条，569 → 586 条；2.18.1 补齐 26 条逐字歌词来源 / 错误 / 导入提示译文，586 → 612 条；2.18.2 新增 1 条更新弹层兜底文案，612 → 613 条），`zh-CN.json` 为 `{}`（`extracted.json` 已同步为 682 条）。
 > 实际条数以 `python tools/i18n/verify.py` 输出为准；源码新增文案后必须补齐（见下文“刷新流程”）。
-> `verify.py` 当前会报 7 个“缺少源码词条”错误（每个语言各 1 条，共缺 **90 条**）：其中 **83 条**来自 `ui/components/ChangelogSheet.kt`，应用内更新日志按设计只有中 / 英两套硬编码文案，**不参与运行时翻译、也不应补进 `assets/i18n/*.json`**；另外 **7 条**是 `AmllTtmlClient.kt` 的匹配正则（非界面文案，也不应写入 JSON；2.18.1 已补齐 2.18.0 的 26 条用户可见文案译文）。
+> `verify.py` 当前会报 7 个“缺少源码词条”错误（每个语言各 1 条，共缺 **100 条**）：其中 **87 条**来自 `ui/components/ChangelogSheet.kt`，应用内更新日志按设计只有中 / 英两套硬编码文案，**不参与运行时翻译、也不应补进 `assets/i18n/*.json`**；另外 **7 条**是 `AmllTtmlClient.kt` 的匹配正则（非界面文案，也不应写入 JSON；2.18.1 已补齐 2.18.0 的 26 条用户可见文案译文）；还有 **6 条**来自 `data/ReleaseNotes.kt` 的小节关键字（更新 / 安装 / 文档 / 致谢等非界面文案，同样不入 JSON）。
 
 ---
 
@@ -33,7 +33,7 @@ app/src/main/res/values-en|ja|ko|zh-rTW/
 tools/i18n/
   extract.py                           # 从 Kotlin 源码抽取含中文的字符串字面量
   verify.py                            # 校验键覆盖 / JSON / 占位符 / 片段边界 / values-xx
-  extracted.json                       # extract.py 的产物（基准快照，671 条 + 出现位置）
+  extracted.json                       # extract.py 的产物（基准快照，682 条 + 出现位置）
 ```
 
 `AndroidManifest.xml` 的 `@string/app_name` 以及桌面小组件（`RemoteViews`）只能跟随**系统语言**，
@@ -132,7 +132,7 @@ object AppLanguage {
 * 扁平 JSON 对象：`{"源中文字符串": "译文"}`，UTF-8 **无 BOM**、LF、2 空格缩进、`ensure_ascii=false`。
 * **键 = 运行时字符串值**（源码转义已解码：`"…\n…"` 的键包含真实换行字符；引号等按实际字符）。
 * 键由 `extract.py` 从 `app/src/main/java/**/*.kt` 的字符串字面量自动抽取（只收含汉字 `\u4e00-\u9fff` 的字面量；
-注释、字符字面量、普通标识符不算）。翻译文件当前 **612** 条（2.15.8 新增 10 条；2.15.9 未新增键；2.17.0 新增 34 条，535 → 569 条；2.18.0 新增 17 条，569 → 586 条；2.18.1 新增 26 条翻译，586 → 612 条；`extracted.json` 已同步为 671 条，其中 83 条 ChangelogSheet 中文文案按设计不入 JSON，7 条匹配正则非界面文案也不入 JSON，其余用户可见词条均已补齐 7 套译文）。
+注释、字符字面量、普通标识符不算）。翻译文件当前 **613** 条（2.15.8 新增 10 条；2.15.9 未新增键；2.17.0 新增 34 条，535 → 569 条；2.18.0 新增 17 条，569 → 586 条；2.18.1 新增 26 条翻译，586 → 612 条；2.18.2 新增 1 条兜底文案，612 → 613 条；`extracted.json` 已同步为 682 条，其中 87 条 ChangelogSheet 中文文案按设计不入 JSON，7 条匹配正则与 6 条 ReleaseNotes 小节关键字非界面文案也不入 JSON，其余用户可见词条均已补齐 7 套译文）。
 * 专有名词：`QQ音乐` → `QQ Music` / `QQミュージック` / `QQ뮤직` / `QQ音樂`；`LRCLIB`、`Melody Player`、`Manrope`、`Android` 保留。
 * 中文变形/标点按目标语言习惯本地化；**换行数量必须一致**（校验脚本强制）。
 * 语言名本身也随界面语言本地化（如 English 界面里“简体中文”显示为 `Simplified Chinese`）。
@@ -224,7 +224,7 @@ python tools/i18n/verify.py --todo
 
 3) 把缺失的词条按 `{"源中文": "译文"}` 补进 `en.json` / `ja.json` / `ko.json` / `zh-TW.json` / `es.json` / `fr.json` / `de.json`。**只追加/修改对应键**，不要重排或整文件重写；
    注意保留占位符、` · ` 边界、`，` 结尾、换行数量（见第 3 节）。
-4) 再跑 `python tools/i18n/verify.py`：当前每个语言仍会报 1 个“缺少 90 条源码词条”错误（83 条 ChangelogSheet 设计内缺失 + 7 条匹配正则非界面文案，退出码 1）；另有每个语言 1 条“多出 31 条过期键”警告，以及 ja 9 条 / zh-TW 81 条“与源文相同”警告，均为已知状态。除上述已知缺失外应为 `0 个错误`。
+4) 再跑 `python tools/i18n/verify.py`：当前每个语言仍会报 1 个“缺少 100 条源码词条”错误（87 条 ChangelogSheet 设计内缺失 + 7 条匹配正则 + 6 条 ReleaseNotes 小节关键字非界面文案，退出码 1）；另有每个语言 1 条“多出 31 条过期键”警告，以及 ja 9 条 / zh-TW 81 条“与源文相同”警告，均为已知状态。除上述已知缺失外应为 `0 个错误`。
    如默认资源 `res/values/*.xml`（`strings.xml`、`widget_strings.xml`）也新增了 `string`，
    需在 `values-en/`、`values-ja/`、`values-ko/`、`values-zh-rTW/` 同名文件补齐（否则第 4 项校验报错误）。
 5) 提交前确认 `extracted.json` 与 `assets/i18n/*.json` 一起更新（`--strict` 会检查）。
@@ -235,14 +235,15 @@ python tools/i18n/verify.py --todo
 
 ### 当前基准
 
-* `extract.py` 本次运行结果：**671 条唯一词条**，`extracted.json` 与之同步（其中 83 条为 `ChangelogSheet.kt` 的更新日志文案，按设计不进入运行时 JSON；7 条为 `AmllTtmlClient.kt` 匹配正则，非界面文案也不入 JSON）。
+* `extract.py` 本次运行结果：**682 条唯一词条**，`extracted.json` 与之同步（其中 87 条为 `ChangelogSheet.kt` 的更新日志文案，按设计不进入运行时 JSON；7 条为 `AmllTtmlClient.kt` 匹配正则、6 条为 `ReleaseNotes.kt` 小节关键字，非界面文案也不入 JSON）。
 * 覆盖范围：`app/src/main/java/com/melody/player/**` 下所有含中文的 Kotlin 字符串字面量 —— `ui/`（全部界面）、
   `playback/SleepTimer.kt`（睡眠定时文案）、`data/` 与 `data/lyrics`、`data/artwork`、`data/model`
   中会展示的错误提示/来源名、`util/Format.kt`、`appwidgets`（若其源码含中文字面量）等。
   抽取器不区分“是否经过 Text”，因此 Toast、无障碍描述、通知等也会覆盖到。
 * 已知未纳入运行时 JSON 的文案：
-  * `ui/components/ChangelogSheet.kt` 的 **83 条**更新日志文案 —— 应用内更新日志只有中文 / 英文两套硬编码，不参与运行时翻译；`verify.py` 目前仍把这 83 条按“缺少源码词条”计入 errors，属设计内已知项，不算翻译遗漏，也**不要**补进 `assets/i18n/*.json`；
+  * `ui/components/ChangelogSheet.kt` 的 **87 条**更新日志文案 —— 应用内更新日志只有中文 / 英文两套硬编码，不参与运行时翻译；`verify.py` 目前仍把这 83 条按“缺少源码词条”计入 errors，属设计内已知项，不算翻译遗漏，也**不要**补进 `assets/i18n/*.json`；
   * `AmllTtmlClient.kt` 的 **7 条匹配正则**（如 `(?i)(live|现场|演唱会|unplugged|不插电)` 等）—— 不是界面文案，按设计不进入运行时 JSON；`verify.py` 也会把这些中文正则算作缺失，按已知误差处理；
+* `data/ReleaseNotes.kt` 的 **6 条小节关键字**（更新 / 安装 / 下载 / 文档 / 致谢 / 许可等）—— 用于识别发布说明小节，不是界面文案，同样不进入 JSON；
   * 2.18.0 新增的 **26 条逐字歌词来源标签 / 请求错误 / 手动导入校验提示**已在 **2.18.1** 补齐 7 套语言译文（586 → 612 键），不再缺失；
   * `values/strings.xml`（21 条）与 `values/widget_strings.xml`（24 条）—— 已提供 `values-en/ja/ko/zh-rTW` 翻译，走系统语言资源；
   * 测试源码（`app/src/test`）与文档/注释中的中文；
@@ -283,10 +284,10 @@ python tools/i18n/verify.py --todo
 | 级别 | 错误 | 警告（`--strict` 错误） | 错误 | 错误 | 错误 | 警告（`--strict` 错误） | 缺失/空/占位符=错误，多余=警告 |
 
 * `--langs en,ja`：只查部分语言；`--no-res`：跳过 Android 资源；`--todo`：输出 `todo.json`；
-  `--strict`：严格模式（当前会因每个语言 31 条多余旧键、ja 9 条 / zh-TW 81 条同形译文以及 90 条缺失而失败，属预期，不建议在 CI 用 `--strict`）。
+  `--strict`：严格模式（当前会因每个语言 31 条多余旧键、ja 9 条 / zh-TW 81 条同形译文以及 100 条缺失而失败，属预期，不建议在 CI 用 `--strict`）。
 * 资源校验：`values-en/ja/ko/zh-rTW` 必须包含 `values/` 下每个 `*.xml` 里的全部 `string name`（当前 `strings.xml` 21 + `widget_strings.xml` 24），
   且 `%s/%d` 等 printf 占位符一致。`values-es/fr/de` 不要求。
-* 当前结果（612 键）：JSON 均有效；`verify.py` 报 7 个错误（每个语言缺少 90 条：83 条 ChangelogSheet 设计内缺失 + 7 条匹配正则非界面文案）和 9 条预期警告（7 个语言各 1 条“多出 31 条过期键”，加 ja 9 条 / zh-TW 81 条同形译文）；模板 / 换行 / 片段边界与占位符错误均为 0，用户可见词条缺失为 0。
+* 当前结果（613 键）：JSON 均有效；`verify.py` 报 7 个错误（每个语言缺少 100 条：87 条 ChangelogSheet 设计内缺失 + 7 条匹配正则 + 6 条 ReleaseNotes 小节关键字非界面文案）和 9 条预期警告（7 个语言各 1 条“多出 31 条过期键”，加 ja 9 条 / zh-TW 81 条同形译文）；模板 / 换行 / 片段边界与占位符错误均为 0，用户可见词条缺失为 0。
 * 这 22 条“过期键”是历史遗留，建议保留、不要为清零而删除：`备份文件包含 … 份手动歌词。` 在源码里由 4 个表达式拼接，其中只有以 `、` 结尾的两条会被运行时当作片段；整句目前靠旧的 `备份文件包含 $playlists 个歌单、$favorites 首收藏、$stats 首播放历史与 $lyrics 份手动歌词。` 模板兜底命中（见 3.3）。其余旧模板（如 `速度 $speed · 音调 $pitch 半音`、`恢复失败：$message`）与新增键重叠，可作兼容保留。
 * `tools/i18n/__pycache__/` 是 Python 运行时生成，已加 `.gitignore`，不要提交。
 

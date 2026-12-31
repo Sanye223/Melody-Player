@@ -610,5 +610,6 @@
   "QQ音乐 QRC 请求失败：${exception.javaClass.simpleName}": "QQ-Music-QRC-Anfrage fehlgeschlagen: ${exception.javaClass.simpleName}",
   "无法识别文件编码，请使用 UTF-8 或 GB18030 编码的歌词文件": "Dateikodierung nicht erkannt. Verwende eine Liedtextdatei in UTF-8 oder GB18030",
   "文件看起来不是文本歌词，请选择有效的 .lrc/.ttml/.yrc/.qrc/.krc 歌词文件": "Die Datei scheint kein Text-Liedtext zu sein. Wähle eine gültige .lrc/.ttml/.yrc/.qrc/.krc-Liedtextdatei",
-  "没有解析出歌词内容，请确认是有效的 .lrc/.ttml/.yrc/.qrc/.krc 歌词文件": "Es wurde kein Liedtext extrahiert. Prüfe, ob es sich um eine gültige .lrc/.ttml/.yrc/.qrc/.krc-Liedtextdatei handelt"
+  "没有解析出歌词内容，请确认是有效的 .lrc/.ttml/.yrc/.qrc/.krc 歌词文件": "Es wurde kein Liedtext extrahiert. Prüfe, ob es sich um eine gültige .lrc/.ttml/.yrc/.qrc/.krc-Liedtextdatei handelt",
+  "更新内容暂时无法获取，可前往 GitHub 查看完整说明并下载。": "Die Update-Details sind derzeit nicht verfügbar. Öffne GitHub, um die vollständigen Versionshinweise zu lesen und das Update herunterzuladen."
 }

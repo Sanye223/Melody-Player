@@ -7,7 +7,7 @@
 ローカル音楽を、気持ちよく聴くためだけの Android プレイヤー。
 
 ![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)
-![Version](https://img.shields.io/badge/version-2.18.1-1f6feb)
+![Version](https://img.shields.io/badge/version-2.18.2-1f6feb)
 ![Size](https://img.shields.io/badge/APK-~5.2%20MB-2ea043)
 [![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
@@ -79,11 +79,11 @@
 
 - **8 言語**：簡体字中国語、繁体字中国語、English、日本語、한국어、Español、Français、Deutsch。システムに合わせるか手動で切り替えられ、すぐに反映されます。
 - **バックアップと復元**：設定、プレイリスト、お気に入り、再生履歴、再生統計、手動でインポートした歌詞を JSON に書き出し、統合または上書きで復元できます。
-- **更新履歴とアップデート確認**：アプリの「このアプリについて」ページで過去のバージョンを確認でき、更新後や初回インストール後には更新履歴が一度だけ表示されます。手動で確認するか、自動チェックも有効にできます（起動時に 1 日最大 1 回、オフも可能）。GitHub のリリース情報にのみアクセスします。
+- **更新履歴とアップデート確認**：アプリの「このアプリについて」ページで過去のバージョンを確認でき、更新後や初回インストール後には更新履歴が一度だけ表示されます。手動で確認するか、自動チェックも有効にできます（起動時に 1 日最大 1 回、オフも可能）。GitHub のリリース情報にのみアクセスします。手動確認で新しいバージョンが見つかると更新内容が表示され、下部の「ダウンロードへ」ボタンから該当リリースページを直接開けます。
 
 ## ダウンロードとインストール
 
-[Releases](https://github.com/Sanye223/Melody-Player/releases/latest) から最新の APK（現在のバージョン 2.18.1、約 5.2 MB）をダウンロードし、スマートフォンにインストールしてください。
+[Releases](https://github.com/Sanye223/Melody-Player/releases/latest) から最新の APK（現在のバージョン 2.18.2、約 5.2 MB）をダウンロードし、スマートフォンにインストールしてください。
 
 - **Android 7.0 以上**が必要です。
 - 初回起動時に「音楽とオーディオ」へのアクセスを許可してください（古い Android ではストレージ権限）。Android 13 以降では、メディア再生通知のための通知権限も求められます。
@@ -152,6 +152,6 @@ APK は `MelodyPlayer/app/build/outputs/apk/debug/app-debug.apk` に出力され
 
 <div align="center">
 
-<sub><code>com.melody.player</code> · v2.18.1</sub>
+<sub><code>com.melody.player</code> · v2.18.2</sub>
 
 </div>

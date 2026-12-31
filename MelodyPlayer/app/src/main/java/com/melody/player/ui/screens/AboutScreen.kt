@@ -27,7 +27,6 @@ import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -57,14 +56,13 @@ import com.melody.player.R
 import com.melody.player.data.AppSettings
 import com.melody.player.data.SettingsRepository
 import com.melody.player.data.UpdateChecker
+import com.melody.player.data.UpdateInfo
 import com.melody.player.ui.NoInsets
 import com.melody.player.ui.i18n.Text
 import kotlinx.coroutines.launch
 
 private const val REPO_URL = "https://github.com/Sanye223/Melody-Player"
-private const val RELEASES_URL = "$REPO_URL/releases"
 private const val ISSUES_URL = "$REPO_URL/issues"
-private const val FALLBACK_RELEASE_URL = "$RELEASES_URL/latest"
 
 /** 开源致谢条目：标题、说明与对应的 GitHub 仓库。 */
 private data class AboutCredit(
@@ -141,6 +139,7 @@ fun AboutScreen(
     onAutoCheckUpdates: (Boolean) -> Unit,
     onOpenLicense: () -> Unit,
     onOpenChangelog: () -> Unit,
+    onUpdateAvailable: (UpdateInfo) -> Unit,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -175,6 +174,7 @@ fun AboutScreen(
                 checkState = if (
                     UpdateChecker.isNewerVersion(BuildConfig.VERSION_NAME, info.latestVersion)
                 ) {
+                    onUpdateAvailable(info)
                     UpdateCheckUiState.IDLE
                 } else {
                     UpdateCheckUiState.UP_TO_DATE
@@ -339,27 +339,6 @@ fun AboutScreen(
                             contentDescription = "检查更新",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                    }
-                }
-
-                if (hasNewVersion) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant,
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.End,
-                    ) {
-                        Button(
-                            onClick = {
-                                openUrl(
-                                    settings.latestReleaseUrl.ifBlank { FALLBACK_RELEASE_URL }
-                                )
-                            },
-                        ) { Text("前往下载") }
                     }
                 }
 

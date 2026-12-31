@@ -4,7 +4,7 @@
 **视觉层完全按 [RetroMusicPlayer](https://github.com/RetroMusicPlayer/RetroMusicPlayer) 的设计语言重做**：
 配色由当前歌曲封面决定、整屏竖向渐变、通栏迷你播放器、紧凑网格。
 
-- 包名 `com.melody.player`，应用名「Melody Player」，版本 **2.18.1**，目录 `MelodyPlayer/`
+- 包名 `com.melody.player`，应用名「Melody Player」，版本 **2.18.2**，目录 `MelodyPlayer/`
 - 最低支持 **Android 7.0（API 24）**，目标 **Android 15（API 35）**
 - 这是项目当前**唯一**的版本。早期基于 Material Design 3 动态取色的「旋律」曾使用
   `com.melody.player`，1.6.2 版已移除；2.12 起 **Melody Player** 重新使用这个 applicationId。
@@ -115,7 +115,8 @@ Kotlin + Jetpack Compose 重新实现（原项目是 `compileSdk 36` + KSP/Realm
 | 桌面小组件 | **7 款**：全图封面 / 卡片 / 圆形封面 / 经典 / MD3 卡片 / 小尺寸 / 极简文字；支持播放 / 上一曲 / 下一曲与快照持久化 |
 | 后台播放 | `MediaSessionService` + ExoPlayer，通知栏 / 锁屏媒体控制、音频焦点、拔耳机自动暂停 |
 | 通知栏 | 系统媒体控件显示封面、歌名 / 歌手、进度条、上一曲 / 播放暂停 / 下一曲，以及**随机播放**与**收藏当前歌曲**两个自定义按钮，图标状态与 App 内实时同步；通知栏小图标为应用自己的音符（Android 13+ 展开媒体卡片可见自定义按钮，折叠态 / 厂商系统由系统决定） |
-| 更新日志 | 关于页点击「更新日志」打开 MD3 标准底部弹层（默认 50% 屏高，上滑可展开至状态栏下沿且不覆盖状态栏；无右上角关闭按钮，点空白遮罩 / 返回键 / 按住手柄或列表下拉关闭；标题固定、内容可滚动），内容内置 2.18.1～2.6.1，支持中文 / 英文，不跳转 GitHub；更新或首次安装后第一次打开自动弹出更新日志，记录已读版本后不再重复弹 |
+| 更新日志 | 关于页点击「更新日志」打开 MD3 标准底部弹层（默认 50% 屏高，上滑可展开至状态栏下沿且不覆盖状态栏；无右上角关闭按钮，点空白遮罩 / 返回键 / 按住手柄或列表下拉关闭；标题固定、内容可滚动），内容内置 2.18.2～2.6.1，支持中文 / 英文，不跳转 GitHub；更新或首次安装后第一次打开自动弹出更新日志，记录已读版本后不再重复弹 |
+| 检查更新 | 关于页手动检查或启动时自动检查（24 小时节流，可在关于页关闭）；手动检查发现新版本时弹出更新内容弹层（与更新日志同款 `Md3BottomSheet`，默认 50% 屏高、可上滑展开，只展示 GitHub Release 正文的「更新」小节，底部固定「前往下载」按钮打开 Release 页面；拿不到正文时显示兜底说明）；检查更新行仍显示「发现新版本 vX」，行内不再单独放下载按钮 |
 | 睡眠定时 | 设置页或播放页选择 15 / 30 / 60 分钟后暂停、自定义 1~720 分钟后暂停、播完当前歌曲或播完当前队列后停止；停止前最后 10 秒渐弱淡出；播放页按钮未开启为空心、开启为实心，颜色与相邻按钮一致 |
 
 ## 2. 技术栈
@@ -587,7 +588,7 @@ FLAC、部分 WAV 的容器头里没有 `KEY_BIT_RATE`（无损是恒定质量 V
 | 备份与恢复 | `BackupRepository` 输出 JSON（`format=melody-backup`、`version=1`），包含全部 `AppSettings`、歌单、收藏、播放统计与手动歌词；`BackupSettingsScreen` 用系统文件选择器导出 / 读取，恢复确认弹窗展示数量并提供合并恢复（去重）或覆盖恢复；恢复后刷新主题、语言与媒体库；不包含音乐文件与封面缓存，也不上传 |
 | 通知栏按钮 | `PlaybackService` 通过 `MediaSession.setCustomLayout` 下发随机与收藏两个 `CommandButton`；`onCustomCommand` 收到 `TOGGLE_SHUFFLE` 时调用 `PlayerManager.toggleShuffle()`（真实重排队列，不直接改 ExoPlayer shuffle），收到 `TOGGLE_FAVORITE` 时调用 `FavoriteRepository.toggle`；`observeNotificationControls` 监听播放器状态、收藏集合与语言设置，刷新图标（`ICON_SHUFFLE_OFF/ON`、`ICON_HEART_UNFILLED/FILLED`）与文案；`DefaultMediaNotificationProvider.setSmallIcon(R.drawable.ic_notification)` 替换小图标；纯状态逻辑在 `NotificationControls.kt`。Android 13+ 媒体控件最多 5 个动作位，播放/暂停、上一曲、下一曲占 3 个，两个自定义按钮在展开卡片显示；队列不放进通知栏 |
 | MD3 弹层 | 新增共享 `ui/components/Md3BottomSheet.kt`：外观使用 `BottomSheetDefaults`（28dp 顶部圆角、官方 `DragHandle()`、`ContainerColor`、`ScrimColor`、`Elevation`）；手势使用 `AnchoredDraggableState` 三锚点（Hidden / PartiallyExpanded / Expanded），MD3 的 56dp 位置阈值、125dp/s 速度阈值、300ms FastOutSlowIn 回弹；`NestedScrollConnection` 让内容滚动与弹层拖动协作（折叠时上滑先拉起弹层，展开后内容滚动，到顶继续下滑收回 / 关闭）；支持自定义折叠高度与 `expandable = false` 固定高度；全屏顶部停在状态栏下沿；关闭动画完成 / 拖出到 Hidden 时回调 `onDismissRequest` |
-| 更新日志弹层 | `ui/components/ChangelogSheet.kt` 基于 `Md3BottomSheet`：`CHANGELOG_COLLAPSED_HEIGHT_FRACTION = 0.50f`（默认 50% 屏高），上滑可展开到状态栏下沿且不覆盖状态栏；去掉右上角关闭按钮，点空白遮罩 / 返回键 / 按住手柄或列表下拉关闭；标题固定、内容滚动；`changelogEntries` 直接内置 2.18.1～2.6.1 更新内容与中英文条目，按 `AppLanguage.currentTag` 的 `zh*` 选中文、其它语言显示英文；`AboutScreen` 的「更新日志」通过 `onOpenChangelog` 打开同一个 `ChangelogBottomSheet`，不再打开 `RELEASES_URL`；`AppRoot` 在设置与权限就绪后读取 `SettingsRepository.lastSeenVersionCode()`，用 `shouldShowChangelogOnLaunch(BuildConfig.VERSION_CODE, lastSeen)` 判断（当前版本号大于上次已读，首次安装 0 也触发，debug 构建不弹），先写入当前版本号再弹出，同版本后续启动不再弹 |
+| 更新日志弹层 | `ui/components/ChangelogSheet.kt` 基于 `Md3BottomSheet`：`CHANGELOG_COLLAPSED_HEIGHT_FRACTION = 0.50f`（默认 50% 屏高），上滑可展开到状态栏下沿且不覆盖状态栏；去掉右上角关闭按钮，点空白遮罩 / 返回键 / 按住手柄或列表下拉关闭；标题固定、内容滚动；`changelogEntries` 直接内置 2.18.2～2.6.1 更新内容与中英文条目，按 `AppLanguage.currentTag` 的 `zh*` 选中文、其它语言显示英文；`AboutScreen` 的「更新日志」通过 `onOpenChangelog` 打开同一个 `ChangelogBottomSheet`，不再打开 `RELEASES_URL`；`AppRoot` 在设置与权限就绪后读取 `SettingsRepository.lastSeenVersionCode()`，用 `shouldShowChangelogOnLaunch(BuildConfig.VERSION_CODE, lastSeen)` 判断（当前版本号大于上次已读，首次安装 0 也触发，debug 构建不弹），先写入当前版本号再弹出，同版本后续启动不再弹 |
 | 播放队列弹层 | `ui/components/QueueSheet.kt` 基于 `Md3BottomSheet(expandable = false)`，`QueueCollapsedTopInset = 42.dp` 固定露出约 9 行；保留左侧 48dp 手柄拖动排序、边缘自动滚动、随机 / 删除 / 点选跳播；列表到顶继续下拉 / 按住手柄下拉关闭 |
 | 首屏记忆 | `SettingsRepository` 新增 `last_tab_route` 与 `lastTabRoute()` / `setLastTabRoute()`；`AppRoot` 启动时读取并校验为合法底部标签（For you / 歌曲 / 专辑 / 艺术家 / 歌单）后作为 `NavHost` 的 `startDestination`，`navigateTab` 时写入 |
 
@@ -635,6 +636,16 @@ FLAC、部分 WAV 的容器头里没有 `KEY_BIT_RATE`（无损是恒定质量 V
 
 补齐 2.18.0 新增的 26 条用户可见文案在 7 套 `assets/i18n/*.json` 中的译文（586 → 612 键）：逐字歌词来源标签（AMLL 逐字歌词 / 网易云 YRC / QQ QRC / 酷狗 KRC / 网易云 / 酷狗）、请求超时 / 失败提示、歌词搜索失败提示与手动导入文件校验提示；模板占位符（`$code`、`$name`、`${throwable.javaClass.simpleName}`、`${exception.javaClass.simpleName}`）保持原样。`ChangelogSheet` 顶部新增 2.18.1 中英条目，`ChangelogSheetTest` 最新版本断言更新为 `2.18.1`；`build.gradle.kts` versionCode 62 / versionName 2.18.1。`verify.py` 每语言缺失从 116 降到 90（余下 83 条为 ChangelogSheet 设计内硬编码、7 条为 `AmllTtmlClient` 匹配正则，均非用户可见词条）；用户可见词条缺失为 0，模板 / 换行 / 片段 / 占位符错误为 0。无其他功能变更。
 
+### 6.10 2.18.2 改动：检查更新时弹出更新内容
+
+| 模块 | 实现要点 |
+| --- | --- |
+| Release 正文 | `data/UpdateChecker.kt` 的 `UpdateInfo` 新增 `releaseNotes`：`parseLatestRelease` 读取 GitHub API 的 `body` 并 `trim`，缺失 / 为空 / 非字符串时为空字符串；`parseReleasePageUrl`（API 被限流时的跳转页兜底）不带正文。 |
+| 发布说明解析 | 新增 `data/ReleaseNotes.kt`：`ReleaseNotesParser.parse(body)` 输出 `ReleaseNoteBlock`（`Heading` / `Bullet` / `Paragraph`）列表。优先只取 `## ...更新`（或 update / what's new）小节；没有该小节但有其它小标题时，排除安装 / 下载 / 文档 / 致谢 / 许可等附加小节；整段纯文本无小标题时按段落解析。清理行内 Markdown（粗体、斜体、行内代码、链接、图片），`-`/`*`/`+` 与有序列表统一成条目，`###` 作为小标题，引用前缀与分隔线忽略；空正文或只有附加小节时返回空列表（弹层显示兜底说明）。 |
+| 更新弹层 | 新增 `ui/components/UpdateAvailableSheet.kt`：复用更新日志的 `Md3BottomSheet`（`zIndex(21f)`，默认露出 50% 屏高，上滑至状态栏下沿，遮罩 / 返回键 / 下拉关闭）；标题「发现新版本 vX」与底部「前往下载」按钮固定，中间 `verticalScroll` 展示解析后的发布说明。内容层按弹层当前可见高度（`scope.fullHeightPx - scope.offset - 48dp 拖动手柄`）动态定高，所以折叠态按钮也贴在屏幕底部；下载按钮含导航栏内边距，空正文时显示兜底文案。 |
+| 关于页与导航 | `AboutScreen` 增加 `onUpdateAvailable: (UpdateInfo) -> Unit`，手动检查发现新版本时先记录检查结果再回调；移除行内单独的「前往下载」按钮，检查更新行仍显示「发现新版本 vX」。`AppRoot` 持有 `availableUpdate` 状态并在最外层 Box 渲染 `UpdateAvailableBottomSheet`；点击「前往下载」用 `ACTION_VIEW` 打开 `releaseUrl`（为空回退 `UpdateChecker.LATEST_RELEASE_PAGE_URL`），打开成功后关闭弹层。 |
+| 测试与文案 | 新增 `ReleaseNotesTest`（9 项），`UpdateCheckTest` 24 → 27 项（正文解析、缺失 / 空 / 非字符串、跳转页兜底无正文）；7 套 `assets/i18n/*.json` 新增 1 条兜底文案（612 → 613 键，覆盖 zh-TW / en / ja / ko / es / fr / de）。`build.gradle.kts` versionCode 63 / versionName 2.18.2；`ChangelogSheet` 新增 2.18.2 中英条目，`ChangelogSheetTest` 最新版本断言改为 `2.18.2`。 |
+
 ## 7. 工程结构
 
 ```
@@ -654,6 +665,7 @@ app/src/main/java/com/melody/player/          # applicationId 与 namespace 都�
 │   ├── QueryText.kt             # 搜索词清洗：去括号说明、拆合唱歌手、生成精简候选
 │   ├── SettingsRepository.kt    # DataStore：主题 / 排序 / 歌曲信息 / 歌词字号间距偏移 / 扫描设置 / 检查更新 / 速度音调 / 均衡器 / 应用图标 / 上次底部标签 / 备份编解码；2.17.0：resume_playback（记住上次播放，默认开启）
 │   ├── UpdateChecker.kt         # GitHub Releases 最新版本查询、版本比较、24h 节流、JSON 解析
+│   ├── ReleaseNotes.kt          # 【2.18.2】GitHub Release 正文（Markdown）解析为更新弹层块列表
 │   ├── AppIconManager.kt        # 4 款应用图标 alias 切换（先建目标任务再禁用旧 alias，防闪退/重复任务）
 │   ├── BackupRepository.kt      # JSON 备份导出 / 读取 / 合并恢复 / 覆盖恢复
 │   ├── lyrics/
@@ -688,14 +700,14 @@ app/src/main/java/com/melody/player/          # applicationId 与 namespace 都�
 │   ├── LibraryViewModel.kt      # 媒体库状态
 │   ├── LyricsViewModel.kt       # 歌词加载状态（加载中 / 结果 / 来源 / 重试）
 │   ├── LyricsLocals.kt          # LocalLyricOffsetMs 歌词时间偏移
-│   ├── components/              # AlbumArt、MiniPlayer、Md3BottomSheet、QueueSheet、SongRow、PlaybackSpeedDialog、ChangelogSheet、LyricsSearchSheet、KaraokeLyricText、LyricLayout、LyricFocusMotion、睡眠定时对话框（2.17.0：自定义分钟输入）、空态/错误态
+│   ├── components/              # AlbumArt、MiniPlayer、Md3BottomSheet、QueueSheet、SongRow、PlaybackSpeedDialog、ChangelogSheet、UpdateAvailableSheet（2.18.2）、LyricsSearchSheet、KaraokeLyricText、LyricLayout、LyricFocusMotion、睡眠定时对话框（2.17.0：自定义分钟输入）、空态/错误态
 │   ├── screens/                 # 歌曲、专辑、艺术家、歌单、详情、正在播放、设置（首页 + 分类子页）、播放设置、备份恢复、关于、许可证
 │   └── theme/
 │       ├── Theme.kt             # MD3 配色（取色失败时的兜底）+ 系统栏图标
 │       └── RetroColors.kt       # ★ 封面取色：accent / 渐变 / 迷你播放器底色
 └── util/                        # AudioPermission、Format（时长格式化）
 
-app/src/test/java/com/melody/player/          # 共 624 项 / 57 个测试类，见第 9 节
+app/src/test/java/com/melody/player/          # 共 636 项 / 58 个测试类，见第 9 节
 ├── LyricsLogicTest.kt           # LRC 解析 / 定位 / 在线候选排序（12 项）
 ├── QqMusicLogicTest.kt          # QQ 联想搜索 / 单曲详情 JSON / 实体还原 / 选歌（14 项）
 ├── QueryTextTest.kt             # 搜索词清洗与精简候选（7 项）
@@ -739,7 +751,8 @@ app/src/test/java/com/melody/player/          # 共 624 项 / 57 个测试类，
 ├── PlaybackModeTest.kt          # 播放模式推导与循环顺序（3 项）
 ├── KaraokeLyricLogicTest.kt     # 逐字渲染首帧与升级状态逻辑（2 项）
 ├── LyricLayoutSpecTest.kt       # 歌词字号 / 行高 / 间距规格（4 项）
-└── UpdateCheckTest.kt           # 版本比较 / 24h 自动检查节流 / GitHub Release JSON 与跳转页解析（24 项）
+├── UpdateCheckTest.kt           # 版本比较 / 24h 自动检查节流 / GitHub Release JSON 与跳转页解析（27 项）
+└── ReleaseNotesTest.kt          # 【2.18.2】Release 正文抽取更新小节、行内 Markdown 清理与边界容错（9 项）
 
 tools/
 ├── verify_online_lyrics.sh      # 一键在真机上验证在线歌词（装机 + 授权 + 推音频）
@@ -766,7 +779,7 @@ tools/
 
 ### 9.1 已完成的自动化验证
 
-全部用例：**624 项通过 / 0 失败 / 0 错误 / 0 跳过**（57 个测试类，含真实联网冒烟；断网或接口不可达时联网用例会自动跳过）。2.18.0 新增 14 个逐字歌词 / 播放模式 / 布局相关测试类并扩充若干现有测试；2.17.0 发布时为 510 项 / 43 类；2.16.1 发布时为 472 项 / 42 类。
+全部用例：**636 项通过 / 0 失败 / 0 错误 / 0 跳过**（58 个测试类，含真实联网冒烟；断网或接口不可达时联网用例会自动跳过）。2.18.2 新增 `ReleaseNotesTest`（9 项）并把 `UpdateCheckTest` 扩到 27 项；2.18.0 新增 14 个逐字歌词 / 播放模式 / 布局相关测试类并扩充若干现有测试；2.17.0 发布时为 510 项 / 43 类；2.16.1 发布时为 472 项 / 42 类。
 
 | 项目 | 命令 | 结果 |
 | --- | --- | --- |
@@ -798,7 +811,8 @@ tools/
 | 12 主题映射 / 封面动效 / 轮播 / 雪花 / 模糊 / 圆形进度环角度换算 / 激活态跟随封面主色 | 同上（`PlaybackAppearanceLogicTest`） | 24 项通过 |
 | 桌面小组件快照与状态逻辑 | 同上（`WidgetLogicTest`） | 17 项通过 |
 | For you 首页聚合排序 | 同上（`ForYouSectionsTest`） | 3 项通过 |
-| 版本比较 / 24h 自动检查节流 / GitHub Release JSON 与跳转页解析 | 同上（`UpdateCheckTest`） | 24 项通过 |
+| 版本比较 / 24h 自动检查节流 / GitHub Release JSON 与跳转页解析（含 2.18.2 正文解析） | 同上（`UpdateCheckTest`） | 27 项通过 |
+| Release 正文只取更新小节、行内 Markdown 清理、CRLF / 空正文 / 附加小节容错 | 同上（`ReleaseNotesTest`） | 9 项通过 |
 | 队列拖拽手势 / 边缘自动滚动 / 折叠态随滚动展开 | 同上（`QueueGestureTest`） | 12 项通过 |
 | 歌单详情拖动排序：手柄命中曲目下标（跳过头部 / 缺失提示 / 底部提示）、越界不命中、自动滚动后被拖浮层位置换算、浮层夹在视口内（贴住上 / 下边缘、滚到顶 / 底回到槽位） | 同上（`PlaylistReorderTest`） | 10 项通过 |
 | 4 款应用图标 alias 与预览资源 | 同上（`AppIconTest`） | 3 项通过 |

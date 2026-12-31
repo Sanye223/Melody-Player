@@ -223,6 +223,45 @@ class UpdateCheckTest {
         assertEquals("2.15.0", plain.tagName)
     }
 
+    @Test
+    fun `解析 Release 正文作为更新内容`() {
+        val json = """
+            {
+              "tag_name": "v2.19.0",
+              "html_url": "https://github.com/Sanye223/Melody-Player/releases/tag/v2.19.0",
+              "body": "\n## 2.19.0 更新\n\n- 检查更新时弹出更新内容\n\n## 安装\n\n1. 下载\n"
+            }
+        """.trimIndent()
+
+        val info = UpdateChecker.parseLatestRelease(json)
+
+        assertNotNull(info)
+        assertEquals("2.19.0", info!!.latestVersion)
+        assertEquals("## 2.19.0 更新\n\n- 检查更新时弹出更新内容\n\n## 安装\n\n1. 下载", info.releaseNotes)
+    }
+
+    @Test
+    fun `缺少或为空的 Release 正文时更新内容为空字符串`() {
+        val missing = UpdateChecker.parseLatestRelease("""{"tag_name":"v2.19.0"}""")
+        val empty = UpdateChecker.parseLatestRelease("""{"tag_name":"v2.19.0","body":""}""")
+        val blank = UpdateChecker.parseLatestRelease("""{"tag_name":"v2.19.0","body":"  \n "}""")
+        val nonString = UpdateChecker.parseLatestRelease("""{"tag_name":"v2.19.0","body":123}""")
+
+        assertEquals("", missing!!.releaseNotes)
+        assertEquals("", empty!!.releaseNotes)
+        assertEquals("", blank!!.releaseNotes)
+        assertEquals("", nonString!!.releaseNotes)
+    }
+
+    @Test
+    fun `跳转页兜底解析的更新内容为空字符串`() {
+        val info = UpdateChecker.parseReleasePageUrl(
+            "https://github.com/Sanye223/Melody-Player/releases/tag/v2.19.0"
+        )
+
+        assertEquals("", info!!.releaseNotes)
+    }
+
     // region parseReleasePageUrl
 
     @Test

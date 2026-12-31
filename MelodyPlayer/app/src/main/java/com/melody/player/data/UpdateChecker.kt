@@ -13,6 +13,8 @@ data class UpdateInfo(
     val latestVersion: String,
     val tagName: String,
     val releaseUrl: String,
+    /** Release 正文（Markdown）；通过 API 解析时取 `body`，跳转页兜底与缺失时为空字符串。 */
+    val releaseNotes: String = "",
 )
 
 /** 基于 GitHub Releases 的版本检查：版本比较、自动检查节流与接口请求。 */
@@ -86,10 +88,12 @@ object UpdateChecker {
                 ?.trim()
                 .takeUnless { it.isNullOrEmpty() }
                 ?: FALLBACK_RELEASE_URL
+            val releaseNotes = (root.opt("body") as? String)?.trim().orEmpty()
             UpdateInfo(
                 latestVersion = version,
                 tagName = tagName,
                 releaseUrl = releaseUrl,
+                releaseNotes = releaseNotes,
             )
         } catch (exception: Exception) {
             null

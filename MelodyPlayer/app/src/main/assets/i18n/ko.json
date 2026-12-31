@@ -610,5 +610,6 @@
   "QQ音乐 QRC 请求失败：${exception.javaClass.simpleName}": "QQ뮤직 QRC 요청 실패: ${exception.javaClass.simpleName}",
   "无法识别文件编码，请使用 UTF-8 或 GB18030 编码的歌词文件": "파일 인코딩을 인식할 수 없습니다. UTF-8 또는 GB18030 인코딩의 가사 파일을 사용해 주세요.",
   "文件看起来不是文本歌词，请选择有效的 .lrc/.ttml/.yrc/.qrc/.krc 歌词文件": "텍스트 가사 파일이 아닌 것 같습니다. 올바른 .lrc/.ttml/.yrc/.qrc/.krc 가사 파일을 선택해 주세요.",
-  "没有解析出歌词内容，请确认是有效的 .lrc/.ttml/.yrc/.qrc/.krc 歌词文件": "가사를 분석하지 못했습니다. 올바른 .lrc/.ttml/.yrc/.qrc/.krc 가사 파일인지 확인해 주세요."
+  "没有解析出歌词内容，请确认是有效的 .lrc/.ttml/.yrc/.qrc/.krc 歌词文件": "가사를 분석하지 못했습니다. 올바른 .lrc/.ttml/.yrc/.qrc/.krc 가사 파일인지 확인해 주세요.",
+  "更新内容暂时无法获取，可前往 GitHub 查看完整说明并下载。": "업데이트 내용을 지금 가져올 수 없습니다. GitHub에서 전체 릴리스 노트를 확인하고 다운로드하세요."
 }

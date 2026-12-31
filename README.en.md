@@ -7,7 +7,7 @@
 An Android player that just wants your local music to sound good.
 
 ![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)
-![Version](https://img.shields.io/badge/version-2.18.1-1f6feb)
+![Version](https://img.shields.io/badge/version-2.18.2-1f6feb)
 ![Size](https://img.shields.io/badge/APK-~5.2%20MB-2ea043)
 [![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
@@ -79,11 +79,11 @@ No accounts, no ads, no analytics SDKs. Songs, playlists, favorites, settings an
 
 - **8 languages**: Simplified Chinese, Traditional Chinese, English, Japanese, Korean, Spanish, French and German, or follow the system language. Changes take effect immediately.
 - **Backup & restore**: export settings, playlists, favorites, play history, listening stats and manually imported lyrics as JSON; restore by merging or overwriting.
-- **Changelog and update check**: browse past releases in the About page; it also pops up once after an update or first install. Check for updates manually, or leave automatic checks on (at most once a day on launch, and can be turned off); it only contacts GitHub release information.
+- **Changelog and update check**: browse past releases in the About page; it also pops up once after an update or first install. Check for updates manually, or leave automatic checks on (at most once a day on launch, and can be turned off); it only contacts GitHub release information. When a manual check finds a new version, a sheet shows what's new with a Download now button at the bottom that opens that release page.
 
 ## Download and install
 
-Get the latest APK (currently version 2.18.1, about 5.2 MB) from [Releases](https://github.com/Sanye223/Melody-Player/releases/latest) and install it on your phone.
+Get the latest APK (currently version 2.18.2, about 5.2 MB) from [Releases](https://github.com/Sanye223/Melody-Player/releases/latest) and install it on your phone.
 
 - Requires **Android 7.0 or later**.
 - On first launch, allow access to "Music and audio" (storage permission on older Android versions); Android 13+ also asks for notification permission for the media playback notification.
@@ -152,6 +152,6 @@ The APK is written to `MelodyPlayer/app/build/outputs/apk/debug/app-debug.apk`. 
 
 <div align="center">
 
-<sub><code>com.melody.player</code> · v2.18.1</sub>
+<sub><code>com.melody.player</code> · v2.18.2</sub>
 
 </div>
