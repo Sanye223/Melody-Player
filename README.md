@@ -21,10 +21,9 @@
   <img src="docs/screenshots/home.jpg" width="18%" alt="For you 首页" />
   <img src="docs/screenshots/now-playing.jpg" width="18%" alt="播放页：封面取色" />
   <img src="docs/screenshots/lyrics.jpg" width="18%" alt="逐字歌词" />
-  <img src="docs/screenshots/lyrics-qq.jpg" width="18%" alt="逐字歌词：QQ QRC 来源" />
   <img src="docs/screenshots/queue.jpg" width="18%" alt="播放队列" />
   <br />
-  <sub>For you 首页 · 播放页 · 逐字歌词 · QQ QRC 逐字歌词 · 播放队列</sub>
+  <sub>For you 首页 · 播放页 · 逐字歌词 · 播放队列</sub>
 </p>
 
 ## 它是什么

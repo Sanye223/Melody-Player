@@ -21,10 +21,9 @@
   <img src="docs/screenshots/home.jpg" width="18%" alt="For you ホーム" />
   <img src="docs/screenshots/now-playing.jpg" width="18%" alt="再生画面：ジャケット連動カラー" />
   <img src="docs/screenshots/lyrics.jpg" width="18%" alt="一文字単位の歌詞" />
-  <img src="docs/screenshots/lyrics-qq.jpg" width="18%" alt="一文字単位の歌詞（QQ QRC）" />
   <img src="docs/screenshots/queue.jpg" width="18%" alt="再生キュー" />
   <br />
-  <sub>For you ホーム · 再生画面 · 一文字単位の歌詞 · 一文字単位の歌詞（QQ QRC） · 再生キュー</sub>
+  <sub>For you ホーム · 再生画面 · 一文字単位の歌詞 · 再生キュー</sub>
 </p>
 
 ## これは何か

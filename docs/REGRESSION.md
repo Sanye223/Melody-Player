@@ -200,7 +200,7 @@
 - [x] 说爱你：先显示内嵌行级歌词，后台最终落盘 `0a71a5241c0fcf9597ebc5fd.qrc` + `.source` = `QQ QRC|说爱你 - 蔡依林`
 - [x] 枫：旧行级缓存 `88f51a10c869027c0de1ef0c.lrc` 升级为 `.yrc` + `.source` = `网易云 YRC|枫 - 周杰伦`，旧 `.lrc` 已删除；歌词页显示「网易云 YRC · 枫 - 周杰伦」（`exports\amll-fullscreen\qa-20270101-lyrics-3.png`）
 - [x] 倒带：模拟器上最终落盘 `6234af8f29c74637dac14697.qrc` + `.source` = `QQ QRC|倒带 - 蔡依林`，无 `amll2-miss`；模拟器到网易云接口网络不通 / 超时，AMLL 返回 Failed 而非 NotFound，属当前模拟器网络环境问题（同一链路 JVM 探针 20/20 含 AMLL Hub 兜底）
-- [x] 交换余生：歌词页显示「QQ QRC · 交换余生 - 林俊杰」，逐字高亮正常（README 截图 `docs/screenshots/lyrics-qq.jpg` 来源）
+- [x] 交换余生：歌词页显示「QQ QRC · 交换余生 - 林俊杰」，逐字高亮正常
 - [x] 手动搜索探针（JVM）：刀马旦 20 候选 / 1.7s、倒带 13 候选 / 1.0s、晴天 19 候选 / 0.6s，结果带「逐字 / 行级 + 来源」标签、无错误
 - [x] 播放模式按钮：连续点击依次变为「顺序播放」→「列表循环」→「单曲循环」→「随机播放」，图标随状态变化，Toast 截图 `D:\Melody\exports\_mode_toast.png`；`PlaybackModeTest` 3 项通过
 - [x] 默认歌词字号：安装新版后设置页显示「歌词字号 120%」（旧安装 1.75× 迁移到 1.2 成功），歌词页字号明显变小（`exports\_lyrics_font_12.png`）；`LyricDefaultsMigrationTest` 7 项、`LyricLayoutSpecTest` 4 项通过

@@ -21,10 +21,9 @@ A local-first music player for Android. Keep your music on your phone — Melody
   <img src="docs/screenshots/home.jpg" width="18%" alt="For you home" />
   <img src="docs/screenshots/now-playing.jpg" width="18%" alt="Now playing: colors from the album art" />
   <img src="docs/screenshots/lyrics.jpg" width="18%" alt="Word-by-word lyrics" />
-  <img src="docs/screenshots/lyrics-qq.jpg" width="18%" alt="Word-by-word lyrics from QQ QRC" />
   <img src="docs/screenshots/queue.jpg" width="18%" alt="Play queue" />
   <br />
-  <sub>For you home · Now playing · Word-by-word lyrics · Word-by-word lyrics (QQ QRC) · Play queue</sub>
+  <sub>For you home · Now playing · Word-by-word lyrics · Play queue</sub>
 </p>
 
 ## What it is
