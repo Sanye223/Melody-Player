@@ -235,10 +235,10 @@ fun NowPlayingScreen(
     val lyricsViewModel: LyricsViewModel = viewModel()
     val lyricsSearchState by lyricsViewModel.searchState.collectAsStateWithLifecycle()
 
-    // 播放页外观全部由设置里的「显示偏好」驱动（主题 / 封面样式 / 换歌动效 / 轮播 / 雪花 / 模糊）。
+    // 播放页外观全部由设置里的「显示偏好」驱动（主题 / 换歌动效 / 轮播 / 雪花 / 模糊）。
     val prefs = LocalDisplayPreferences.current
     val theme = remember(prefs.playbackTheme) { PlaybackThemes.forId(prefs.playbackTheme) }
-    val cover = remember(theme, prefs.albumCoverStyle) { resolveCover(theme, prefs.albumCoverStyle) }
+    val cover = remember(theme) { resolveCover(theme) }
     val transition = remember(prefs.albumCoverTransform) {
         CoverTransitions.forId(prefs.albumCoverTransform)
     }

@@ -1,19 +1,29 @@
 package com.melody.player.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.melody.player.data.SettingsRepository
 import com.melody.player.ui.i18n.Text
@@ -62,23 +72,24 @@ fun PlaybackSpeedDialog(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     speedPresets.take(3).forEach { preset ->
-                        FilterChip(
+                        PresetChip(
+                            text = formatPlaybackSpeed(preset),
                             selected = kotlin.math.abs(speed - preset) < 0.001f,
                             onClick = { onSpeedChange(preset) },
-                            label = { Text(formatPlaybackSpeed(preset)) },
                             modifier = Modifier.weight(1f),
                         )
                     }
                 }
+                Spacer(Modifier.height(6.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     speedPresets.drop(3).forEach { preset ->
-                        FilterChip(
+                        PresetChip(
+                            text = formatPlaybackSpeed(preset),
                             selected = kotlin.math.abs(speed - preset) < 0.001f,
                             onClick = { onSpeedChange(preset) },
-                            label = { Text(formatPlaybackSpeed(preset)) },
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -110,10 +121,10 @@ fun PlaybackSpeedDialog(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     pitchPresets.forEach { preset ->
-                        FilterChip(
+                        PresetChip(
+                            text = signedSemitones(preset),
                             selected = pitchSemitones == preset,
                             onClick = { onPitchChange(preset) },
-                            label = { Text(signedSemitones(preset)) },
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -130,4 +141,40 @@ fun PlaybackSpeedDialog(
             }) { Text("重置") }
         },
     )
+}
+
+/**
+ * 预设档位胶囊：单行不折行，水平内边距收紧，避免 5 档等宽平分时在系统字体偏宽的机型（如 vivo）上把「+6」拆成两行。
+ */
+@Composable
+private fun PresetChip(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = FilterChipDefaults.shape
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier = modifier
+            .heightIn(min = FilterChipDefaults.Height)
+            .clip(shape)
+            .background(if (selected) colors.secondaryContainer else Color.Transparent)
+            .border(
+                border = FilterChipDefaults.filterChipBorder(enabled = true, selected = selected),
+                shape = shape,
+            )
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            color = if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            softWrap = false,
+            textAlign = TextAlign.Center,
+        )
+    }
 }

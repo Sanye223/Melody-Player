@@ -6,12 +6,12 @@ import kotlin.math.sin
 /**
  * 播放页外观的「参数表 + 纯逻辑」。
  *
- * 18 套播放页主题共用一套骨架，差异全部收敛成 [PlaybackThemeSpec] 的参数；
- * 封面样式（6 种）、切换动效（8 种）、轮播邻居、雪花、模糊强度也都在这里做纯计算，
+ * 12 套播放页主题共用一套骨架，差异全部收敛成 [PlaybackThemeSpec] 的参数；
+ * 切换动效（8 种）、轮播邻居、雪花、模糊强度也都在这里做纯计算，
  * 方便 JVM 单测直接验证（不依赖 Compose / Android 运行时）。
  */
 
-/** 播放页布局家族：18 个主题按骨架分组，具体参数由 [PlaybackThemeSpec] 给出。 */
+/** 播放页布局家族：13 个主题按骨架分组，具体参数由 [PlaybackThemeSpec] 给出。 */
 enum class PlaybackFamily {
     /** 默认 10 Adaptive：完整保留 2.13.3 的布局与按钮位置。 */
     Adaptive,
@@ -19,15 +19,11 @@ enum class PlaybackFamily {
     Stacked,
     /** 扁平：无圆角封面、左对齐标签、方形播放键。 */
     Flat,
-    /** 迷你：小封面 + 大字号标题 + 时间摘要。 */
-    Tiny,
-    /** 半露：小封面与歌名并排，上方信息、下方大留白。 */
-    Peek,
     /** 圆形：圆形封面 + 进度环，标题在封面之上。 */
     Circle,
     /** 简约：纯 surface 背景，大标题在顶部，全宽方形封面。 */
     Plain,
-    /** 全出血：封面铺满背景，信息/控制叠在封面上（Full / Classic / Gradient / Card / Fit）。 */
+    /** 全出血：封面铺满背景，信息/控制叠在封面上（Fit / Gradient）。 */
     FullBleed,
 }
 
@@ -43,7 +39,7 @@ enum class PlaybackBackdropKind {
     SolidAccent,
     /** 纯 surface 底色（Plain）。 */
     Plain,
-    /** 封面铺满全屏（Full / Classic / Gradient / Card / Fit）。 */
+    /** 封面铺满全屏（Fit / Gradient）。 */
     ArtFull,
 }
 
@@ -78,14 +74,12 @@ enum class TransportStyle {
     WhiteFab,
     /** 小一号的圆形播放键（Classic）。 */
     SmallFab,
-    /** 无底色的图标播放键，播放键用强调色（Gradient / Peek）。 */
+    /** 无底色的图标播放键，播放键用强调色（Gradient）。 */
     IconOnly,
     /** 无底色的图标播放键，播放键用主文字色（Material / Plain）。 */
     Material,
     /** 扁平方形播放键 + 图标按钮一排（Flat）。 */
     FlatSquare,
-    /** 紧凑小图标一排（Tiny）。 */
-    TinyCompact,
 }
 
 /** 进度条配色倾向。 */
@@ -105,14 +99,8 @@ enum class BottomPanelKind {
     /** MD3：圆角底板包住进度条与控制区。 */
     TonalSheet,
 
-    /** Card：独立圆角卡片包住信息 + 操作 + 进度条 + 控制区。 */
-    Card,
-
     /** Fit：surface 面板（顶部圆角）包住信息与全部控制。 */
     SurfaceSheet,
-
-    /** BlurCard：顶栏下面整块磨砂卡片包住 Pager 与全部控制。 */
-    FrostedCard,
 }
 
 /** 主题的封面槽位。 */
@@ -120,7 +108,6 @@ enum class CoverSlotKind {
     Stacked,
     FullBleed,
     Circle,
-    Tiny,
 }
 
 /** 封面外形。 */
@@ -132,8 +119,6 @@ enum class CoverPlacement {
     Centered,
     /** 圆形唱片位（Circle 主题，带进度环）。 */
     Circle,
-    /** 迷你缩略图。 */
-    Tiny,
     /** 不画封面部件，背景就是封面。 */
     FullBleed,
 }
@@ -142,10 +127,10 @@ enum class CoverPlacement {
 enum class ArtBackdropMode {
     None,
 
-    /** 模糊封面铺底（封面样式为圆形/卡片时，中央再叠一个封面部件）。 */
+    /** 模糊封面铺底（模糊主题）。 */
     Blurred,
 
-    /** 清晰封面铺满全屏（封面样式为标准/扁平/全屏时）。 */
+    /** 清晰封面铺满全屏（全出血家族）。 */
     FullBleed,
 }
 
@@ -153,13 +138,7 @@ enum class ArtBackdropMode {
 enum class ArtScrim {
     None,
 
-    /** Full。 */
-    Dark,
-
-    /** Classic。 */
-    Heavy,
-
-    /** Card / Fit：上部浅、下部稍深，底部有面板/卡片托底。 */
+    /** Fit：上部浅、下部稍深，底部有面板托底。 */
     Soft,
 
     /** Gradient：从透明渐变到封面取色的深色。 */
@@ -175,7 +154,7 @@ data class CoverSlotSpec(
     val maxWidthDp: Float = 400f,
 )
 
-/** 解析后的封面外观（样式覆盖后的最终参数）。 */
+/** 解析后的封面外观参数。 */
 data class CoverVisualSpec(
     val shape: CoverShape = CoverShape.Rounded,
     val cornerDp: Float = 24f,
@@ -188,11 +167,9 @@ data class CoverVisualSpec(
     /** >= 1000 表示「铺满可用宽度」（Full / FullCard）。 */
     val maxWidthDp: Float = 400f,
     val iconFraction: Float = 0.26f,
-    /** 迷你主题的固定边长（dp）；0 表示由布局决定。 */
-    val tinySizeDp: Float = 0f,
 )
 
-/** 主题 + 封面样式解析后的最终封面方案。 */
+/** 主题解析后的最终封面方案。 */
 data class ResolvedCover(
     val placement: CoverPlacement,
     val visual: CoverVisualSpec,
@@ -228,7 +205,7 @@ data class PlaybackThemeSpec(
     val showAlbumInPageInfo: Boolean = false,
 )
 
-/** 18 套主题的参数表。id 与上游 RetroMusicPlayer 的枚举编号一致（缺 13）。 */
+/** 12 套主题的参数表。id 与上游 RetroMusicPlayer 的枚举编号一致（已移除 2 / 6 / 7 / 9 / 14 / 16，另缺上游空号 13）。 */
 object PlaybackThemes {
 
     const val DEFAULT_ID = 10
@@ -259,21 +236,6 @@ object PlaybackThemes {
             coverSlot = CoverSlotSpec(CoverSlotKind.Stacked, cornerDp = 0f, shadowDp = 0f, horizontalPaddingDp = 20f, maxWidthDp = 400f),
             seekTone = SeekTone.Ink,
             coverSpacingDp = 14f,
-        ),
-        // 2 全屏：封面铺满全屏，底部居中叠歌名/歌手/信息，FAB 控制区。
-        PlaybackThemeSpec(
-            id = 2,
-            name = "全屏",
-            family = PlaybackFamily.FullBleed,
-            backdrop = PlaybackBackdropKind.ArtFull,
-            header = PlaybackHeaderKind.OverlayBack,
-            transport = TransportStyle.Fab,
-            pageInfo = PageInfoStyle.TitleArtistTrackInfo,
-            coverSlot = CoverSlotSpec(CoverSlotKind.FullBleed),
-            seekTone = SeekTone.OnArt,
-            artScrim = ArtScrim.Dark,
-            onArtInk = true,
-            coverSpacingDp = 8f,
         ),
         // 3 简约：surface 纯底，大标题在左上，全宽方形封面，独立操作行。
         PlaybackThemeSpec(
@@ -312,35 +274,6 @@ object PlaybackThemes {
             coverSlot = CoverSlotSpec(CoverSlotKind.Stacked, cornerDp = 24f, shadowDp = 14f, horizontalPaddingDp = 32f, maxWidthDp = 400f),
             solidAccentInk = true,
         ),
-        // 6 卡片：封面铺满，顶部叠返回；下方独立卡片装信息/操作/进度/控制。
-        PlaybackThemeSpec(
-            id = 6,
-            name = "卡片",
-            family = PlaybackFamily.FullBleed,
-            backdrop = PlaybackBackdropKind.ArtFull,
-            header = PlaybackHeaderKind.OverlayBack,
-            transport = TransportStyle.Fab,
-            pageInfo = PageInfoStyle.None,
-            coverSlot = CoverSlotSpec(CoverSlotKind.FullBleed),
-            panel = BottomPanelKind.Card,
-            artScrim = ArtScrim.Soft,
-            onArtInk = true,
-            infoBelowPager = true,
-            actionOverlay = false,
-            coverSpacingDp = 8f,
-        ),
-        // 7 迷你：72dp 小封面 + 右侧大字号歌名/歌手，时间摘要大字，紧凑控制区。
-        PlaybackThemeSpec(
-            id = 7,
-            name = "迷你",
-            family = PlaybackFamily.Tiny,
-            backdrop = PlaybackBackdropKind.Gradient,
-            header = PlaybackHeaderKind.MinimalBack,
-            transport = TransportStyle.TinyCompact,
-            pageInfo = PageInfoStyle.None,
-            coverSlot = CoverSlotSpec(CoverSlotKind.Tiny, cornerDp = 16f, shadowDp = 6f, horizontalPaddingDp = 0f, maxWidthDp = 72f),
-            coverSpacingDp = 16f,
-        ),
         // 8 极简：顶栏左对齐，封面页内信息，时间摘要大字 + 白色 FAB，进度条收在最底。
         PlaybackThemeSpec(
             id = 8,
@@ -352,19 +285,6 @@ object PlaybackThemes {
             pageInfo = PageInfoStyle.TitleArtistTrackInfo,
             coverSlot = CoverSlotSpec(CoverSlotKind.Stacked, cornerDp = 24f, shadowDp = 14f, horizontalPaddingDp = 32f, maxWidthDp = 400f),
             simpleBottom = true,
-        ),
-        // 9 模糊卡片：模糊封面铺底 + 顶栏下整块磨砂卡片。
-        PlaybackThemeSpec(
-            id = 9,
-            name = "模糊卡片",
-            family = PlaybackFamily.Stacked,
-            backdrop = PlaybackBackdropKind.Blur,
-            header = PlaybackHeaderKind.LeadingTitle,
-            transport = TransportStyle.Fab,
-            pageInfo = PageInfoStyle.TitleArtistTrackInfo,
-            coverSlot = CoverSlotSpec(CoverSlotKind.Stacked, cornerDp = 20f, shadowDp = 10f, horizontalPaddingDp = 32f, maxWidthDp = 360f),
-            panel = BottomPanelKind.FrostedCard,
-            coverSpacingDp = 20f,
         ),
         // 10 自适应：默认；完整保留 2.13.3 的布局与按钮位置。
         PlaybackThemeSpec(
@@ -407,18 +327,6 @@ object PlaybackThemes {
             actionOverlay = false,
             coverSpacingDp = 8f,
         ),
-        // 14 半露：96dp 小封面与歌名并排，信息在上方，图标式控制区。
-        PlaybackThemeSpec(
-            id = 14,
-            name = "半露",
-            family = PlaybackFamily.Peek,
-            backdrop = PlaybackBackdropKind.Gradient,
-            header = PlaybackHeaderKind.MinimalBack,
-            transport = TransportStyle.IconOnly,
-            pageInfo = PageInfoStyle.None,
-            coverSlot = CoverSlotSpec(CoverSlotKind.Stacked, cornerDp = 18f, shadowDp = 10f, horizontalPaddingDp = 20f, maxWidthDp = 96f),
-            coverSpacingDp = 14f,
-        ),
         // 15 圆形：标题/歌手在圆形封面之上，封面带播放进度环。
         PlaybackThemeSpec(
             id = 15,
@@ -430,20 +338,6 @@ object PlaybackThemes {
             pageInfo = PageInfoStyle.TitleArtistTrackInfo,
             coverSlot = CoverSlotSpec(CoverSlotKind.Circle, cornerDp = 20f, shadowDp = 12f, horizontalPaddingDp = 20f, maxWidthDp = 300f),
             coverSpacingDp = 16f,
-        ),
-        // 16 经典：封面铺满 + 顶部大标题、底部歌曲信息，小号 FAB。
-        PlaybackThemeSpec(
-            id = 16,
-            name = "经典",
-            family = PlaybackFamily.FullBleed,
-            backdrop = PlaybackBackdropKind.ArtFull,
-            header = PlaybackHeaderKind.OverlayBack,
-            transport = TransportStyle.SmallFab,
-            pageInfo = PageInfoStyle.TitleArtistTrackInfo,
-            coverSlot = CoverSlotSpec(CoverSlotKind.FullBleed),
-            seekTone = SeekTone.OnArt,
-            artScrim = ArtScrim.Heavy,
-            onArtInk = true,
         ),
         // 17 渐变：封面铺满，向下渐变成封面取色的深色，左对齐信息 + 图标式控制区。
         PlaybackThemeSpec(
@@ -482,156 +376,42 @@ object PlaybackThemes {
     val ids: List<Int> get() = all.map { it.id }
 }
 
-/** 6 种封面样式的编号范围与解析。 */
-object CoverStyles {
-    const val COUNT = 6
-    fun clamp(id: Int): Int = id.coerceIn(0, COUNT - 1)
-}
-
-/**
- * 把「主题封面槽位 + 用户选择的封面样式」解析成最终封面方案。
- *
- * 样式 0 标准 / 1 扁平 / 2 圆形 / 3 卡片 / 4 全屏 / 5 全屏卡片，依次改变
- * 圆角、阴影、卡片容器、宽度与形状。全出血主题在圆形/卡片类样式下改为
- * 「模糊封面铺底 + 居中封面部件」，避免选中的样式被主题吃掉。
- */
-fun resolveCover(theme: PlaybackThemeSpec, styleId: Int): ResolvedCover {
-    val style = CoverStyles.clamp(styleId)
+/** 按主题自带的封面槽位解析最终封面方案（不再叠加封面样式覆盖）。 */
+fun resolveCover(theme: PlaybackThemeSpec): ResolvedCover {
     val slot = theme.coverSlot
     return when (slot.kind) {
-        CoverSlotKind.Stacked -> resolveStackedCover(slot, style)
-        CoverSlotKind.FullBleed -> resolveFullBleedCover(style)
-        CoverSlotKind.Circle -> resolveCircleCover(slot, style)
-        CoverSlotKind.Tiny -> resolveTinyCover(slot, style)
-    }
-}
-
-private fun resolveStackedCover(slot: CoverSlotSpec, style: Int): ResolvedCover {
-    val base = CoverVisualSpec(
-        shape = CoverShape.Rounded,
-        cornerDp = slot.cornerDp,
-        shadowDp = slot.shadowDp,
-        horizontalPaddingDp = slot.horizontalPaddingDp,
-        maxWidthDp = slot.maxWidthDp,
-    )
-    val visual = when (style) {
-        1 -> base.copy(shape = CoverShape.Square, cornerDp = 0f, shadowDp = 0f)
-        2 -> base.copy(shape = CoverShape.Circle, shadowDp = maxOf(10f, slot.shadowDp), maxWidthDp = minOf(slot.maxWidthDp, 360f))
-        3 -> base.copy(
-            cornerDp = 14f,
-            shadowDp = 10f,
-            card = true,
-            cardCornerDp = 22f,
-            cardPaddingDp = 10f,
-            horizontalPaddingDp = maxOf(16f, slot.horizontalPaddingDp - 8f),
-        )
-        4 -> base.copy(shape = CoverShape.Square, cornerDp = 0f, shadowDp = 0f, horizontalPaddingDp = 0f, maxWidthDp = 2000f)
-        5 -> base.copy(
-            cornerDp = 18f,
-            shadowDp = 12f,
-            card = true,
-            cardCornerDp = 26f,
-            cardPaddingDp = 12f,
-            horizontalPaddingDp = if (slot.horizontalPaddingDp <= 0f) 0f else maxOf(12f, slot.horizontalPaddingDp - 16f),
-            maxWidthDp = 2000f,
-        )
-        else -> base
-    }
-    return ResolvedCover(placement = CoverPlacement.Centered, visual = visual, artworkBackdrop = ArtBackdropMode.None)
-}
-
-private fun resolveFullBleedCover(style: Int): ResolvedCover {
-    fun fullBleed() = ResolvedCover(
-        placement = CoverPlacement.FullBleed,
-        visual = CoverVisualSpec(shape = CoverShape.Square, cornerDp = 0f, shadowDp = 0f, horizontalPaddingDp = 0f, maxWidthDp = 2000f),
-        artworkBackdrop = ArtBackdropMode.FullBleed,
-    )
-    return when (style) {
-        2 -> ResolvedCover(
-            placement = CoverPlacement.Centered,
-            visual = CoverVisualSpec(shape = CoverShape.Circle, shadowDp = 16f, horizontalPaddingDp = 32f, maxWidthDp = 340f),
-            artworkBackdrop = ArtBackdropMode.Blurred,
-        )
-        3 -> ResolvedCover(
+        CoverSlotKind.Stacked -> ResolvedCover(
             placement = CoverPlacement.Centered,
             visual = CoverVisualSpec(
-                shape = CoverShape.Rounded, cornerDp = 14f, shadowDp = 12f,
-                card = true, cardCornerDp = 22f, cardPaddingDp = 10f,
-                horizontalPaddingDp = 28f, maxWidthDp = 360f,
+                shape = CoverShape.Rounded,
+                cornerDp = slot.cornerDp,
+                shadowDp = slot.shadowDp,
+                horizontalPaddingDp = slot.horizontalPaddingDp,
+                maxWidthDp = slot.maxWidthDp,
             ),
-            artworkBackdrop = ArtBackdropMode.Blurred,
+            artworkBackdrop = ArtBackdropMode.None,
         )
-        5 -> ResolvedCover(
-            placement = CoverPlacement.Centered,
+        CoverSlotKind.FullBleed -> ResolvedCover(
+            placement = CoverPlacement.FullBleed,
             visual = CoverVisualSpec(
-                shape = CoverShape.Rounded, cornerDp = 18f, shadowDp = 14f,
-                card = true, cardCornerDp = 26f, cardPaddingDp = 12f,
-                horizontalPaddingDp = 16f, maxWidthDp = 2000f,
+                shape = CoverShape.Square,
+                cornerDp = 0f,
+                shadowDp = 0f,
+                horizontalPaddingDp = 0f,
+                maxWidthDp = 2000f,
             ),
-            artworkBackdrop = ArtBackdropMode.Blurred,
+            artworkBackdrop = ArtBackdropMode.FullBleed,
         )
-        else -> fullBleed()
-    }
-}
-
-private fun resolveCircleCover(slot: CoverSlotSpec, style: Int): ResolvedCover {
-    val base = CoverVisualSpec(
-        shape = CoverShape.Circle,
-        cornerDp = slot.cornerDp,
-        shadowDp = slot.shadowDp,
-        horizontalPaddingDp = slot.horizontalPaddingDp,
-        maxWidthDp = slot.maxWidthDp,
-    )
-    return when (style) {
-        1 -> ResolvedCover(CoverPlacement.Circle, base.copy(shadowDp = 0f))
-        3 -> ResolvedCover(
-            CoverPlacement.Centered,
-            CoverVisualSpec(
-                shape = CoverShape.Rounded, cornerDp = 14f, shadowDp = 12f,
-                card = true, cardCornerDp = 22f, cardPaddingDp = 10f,
-                horizontalPaddingDp = 28f, maxWidthDp = 340f,
+        CoverSlotKind.Circle -> ResolvedCover(
+            placement = CoverPlacement.Circle,
+            visual = CoverVisualSpec(
+                shape = CoverShape.Circle,
+                cornerDp = slot.cornerDp,
+                shadowDp = slot.shadowDp,
+                horizontalPaddingDp = slot.horizontalPaddingDp,
+                maxWidthDp = slot.maxWidthDp,
             ),
         )
-        4 -> ResolvedCover(CoverPlacement.Circle, base.copy(shadowDp = 16f, maxWidthDp = minOf(slot.maxWidthDp + 20f, 320f)))
-        5 -> ResolvedCover(
-            CoverPlacement.Centered,
-            CoverVisualSpec(
-                shape = CoverShape.Rounded, cornerDp = 18f, shadowDp = 14f,
-                card = true, cardCornerDp = 26f, cardPaddingDp = 12f,
-                horizontalPaddingDp = 16f, maxWidthDp = 2000f,
-            ),
-        )
-        else -> ResolvedCover(CoverPlacement.Circle, base)
-    }
-}
-
-private fun resolveTinyCover(slot: CoverSlotSpec, style: Int): ResolvedCover {
-    val size = slot.maxWidthDp.takeIf { it > 0f } ?: 72f
-    val base = CoverVisualSpec(
-        shape = CoverShape.Rounded,
-        cornerDp = slot.cornerDp,
-        shadowDp = slot.shadowDp,
-        horizontalPaddingDp = 0f,
-        maxWidthDp = size,
-        iconFraction = 0.44f,
-        tinySizeDp = size,
-    )
-    return when (style) {
-        1 -> ResolvedCover(CoverPlacement.Tiny, base.copy(shape = CoverShape.Square, cornerDp = 0f, shadowDp = 0f))
-        2 -> ResolvedCover(CoverPlacement.Tiny, base.copy(shape = CoverShape.Circle, shadowDp = 8f))
-        3 -> ResolvedCover(
-            CoverPlacement.Tiny,
-            base.copy(cornerDp = 10f, card = true, cardCornerDp = 16f, cardPaddingDp = 4f, shadowDp = 6f),
-        )
-        4 -> ResolvedCover(
-            CoverPlacement.Tiny,
-            base.copy(shape = CoverShape.Square, cornerDp = 0f, shadowDp = 0f, tinySizeDp = 84f, maxWidthDp = 84f),
-        )
-        5 -> ResolvedCover(
-            CoverPlacement.Tiny,
-            base.copy(cornerDp = 12f, card = true, cardCornerDp = 18f, cardPaddingDp = 4f, shadowDp = 8f),
-        )
-        else -> ResolvedCover(CoverPlacement.Tiny, base)
     }
 }
 

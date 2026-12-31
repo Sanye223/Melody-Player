@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.melody.player.ui.i18n.AppLanguage
 import com.melody.player.ui.i18n.Text
@@ -31,6 +32,26 @@ internal data class ChangelogEntry(
 )
 
 internal val changelogEntries: List<ChangelogEntry> = listOf(
+    ChangelogEntry(
+        version = "2.16.0",
+        date = "2026-12-31",
+        itemsZh = listOf(
+            "播放页主题精简为 12 套：移除全屏、卡片、迷你、模糊卡片、半露与经典；移除「封面样式」设置，各主题按自带封面位置显示封面，旧设置自动回退到自适应",
+            "播放页底部适配三键导航栏与手势导航：进度条、控制区与底部面板不再被系统导航栏遮挡，带底部面板的主题面板底边贴住导航栏",
+            "调整播放页留白：睡眠 / 倍速 / 收藏操作行移到歌曲信息正下方，上下留白更均匀；顶栏歌名不再与封面页信息重复",
+            "修复播放速度弹窗在部分机型上预设按钮文字换行，并加大播放速度与音调弹窗的行距",
+            "更新日志正文字号放大，并补齐 GitHub 上发布过的全部历史版本（2.12.2 / 2.11.0 / 2.6.1）",
+            "迷你播放器深色模式下收藏、上一曲、下一曲图标提亮；极简主题底部进度条底部留白加大",
+        ),
+        itemsEn = listOf(
+            "Trimmed the player themes to 12: removed Full, Card, Tiny, Blur Card, Peek and Classic; removed the cover style setting so each theme uses its own cover slot, and old settings fall back to Adaptive",
+            "The player page now respects the three-button navigation bar and gesture navigation: the progress bar, controls and bottom panels are no longer covered, and themes with a bottom panel keep it flush with the navigation bar",
+            "Rebalanced player spacing: the sleep / speed / favorite action row now sits right under the track info with even space above and below, and the top bar title no longer duplicates info on the cover page",
+            "Fixed preset labels wrapping in the playback speed dialog on some devices, and increased row spacing in the speed and pitch dialog",
+            "Enlarged the changelog text and added every previously published GitHub release (2.12.2 / 2.11.0 / 2.6.1)",
+            "Brightened the favorite, previous and next icons in the mini player in dark mode, and increased bottom spacing for the seek bar in the Minimal theme",
+        ),
+    ),
     ChangelogEntry(
         version = "2.15.9",
         date = "2026-12-31",
@@ -263,6 +284,56 @@ internal val changelogEntries: List<ChangelogEntry> = listOf(
             "Added AMOLED, Manrope font, custom accent colours and 8 languages",
         ),
     ),
+    ChangelogEntry(
+        version = "2.12.2",
+        date = "2026-12-28",
+        itemsZh = listOf(
+            "应用名改为 Melody Player，包名统一为 com.melody.player；旧版 Melody Retro（com.melody.retro）保留为独立应用，收藏、播放历史和设置不会自动迁移",
+            "新增睡眠定时：15 / 30 / 60 分钟后自动暂停，或播完当前歌曲后暂停，关闭播放页后仍然有效",
+            "修复在线歌词与封面搜索：改用联想搜索 + 单曲详情补齐专辑、时长与封面，标题带括号等说明时自动精简关键词，LRCLIB 支持精简标题重试",
+            "切歌时请求取消不再误报错误或覆盖新歌歌词；无音频权限时权限页底部不再露出多余面板",
+        ),
+        itemsEn = listOf(
+            "Renamed the app to Melody Player with the package com.melody.player; the older Melody Retro (com.melody.retro) stays as a separate app and favorites, history and settings are not migrated automatically",
+            "Added a sleep timer: pause after 15 / 30 / 60 minutes or after the current song finishes; it keeps working after closing the player page",
+            "Fixed online lyrics and cover search: switched to suggestion search plus track details for album, duration and cover, trims bracketed notes from titles automatically, and LRCLIB retries with a simplified title",
+            "Cancelled requests on track change no longer report false errors or overwrite the new song's lyrics; the permission page no longer shows an extra player panel at the bottom without audio permission",
+        ),
+    ),
+    ChangelogEntry(
+        version = "2.11.0",
+        date = "2026-10-27",
+        itemsZh = listOf(
+            "新增 For you 首页：最近播放歌手的横幅与问候语、历史播放 / 最近添加 / 我的最爱 / 随机播放入口、新音乐混音拼贴、最多播放与最近播放的专辑 / 艺术家分组，全部可点进对应列表",
+            "新增收藏（我的最爱）：播放页顶栏与迷你播放器的心形收藏，收藏列表显示每首的播放次数",
+            "播放历史与次数分离：点开播放立即进历史，播放满 30 秒才计一次数；历史页可切换「最近播放排序 / 播放次数排序」",
+            "新增个人资料：自定义 For you 横幅图与昵称",
+            "统一圆角梯度、迷你播放器顶边分界线、专辑与艺术家页补刷新入口、歌词来源标轻量化；修复二级页返回后不能立刻触控",
+        ),
+        itemsEn = listOf(
+            "Added the For you home page: banner and greeting from your recent artist, History / Recently added / Favorites / Shuffle entries, the new music mix collage, and most played / recently played albums and artists, all opening their list pages",
+            "Added favorites: heart buttons in the player top bar and mini player, with play counts shown in the favorites list",
+            "Split playback history from play counts: opening a track records history immediately while a play is counted after 30 seconds; the history page can sort by recently played or play count",
+            "Added a profile page with a custom For you banner image and nickname",
+            "Unified corner radii, added the mini player top divider, added rescan entries to Albums / Artists, toned down the lyrics source label, and fixed pages not responding to taps right after going back",
+        ),
+    ),
+    ChangelogEntry(
+        version = "2.6.1",
+        date = "2026-10-27",
+        itemsZh = listOf(
+            "首个公开发布版本（Melody Retro）：本地音乐播放器，主题色随当前歌曲封面实时提取",
+            "歌曲页顶栏常驻，搜索按钮固定在右上角，点开在标题下方展开搜索栏",
+            "播放页抽屉整块跟手平移，迷你播放器长在面板顶部，跟着手指一起上移、淡出",
+            "修复抽屉收起位置算错导致面板连同迷你播放器被推出屏幕",
+        ),
+        itemsEn = listOf(
+            "First public release (Melody Retro): a local music player whose theme colours are extracted live from the current album art",
+            "The Songs page top bar stays visible, the search button stays pinned to the top right and opens a search field below the title",
+            "The player sheet translates as one piece with your finger, and the mini player sits at its top and moves and fades with it",
+            "Fixed a wrong collapsed position that pushed the whole panel including the mini player off screen",
+        ),
+    ),
 )
 
 /** 当前版本号大于上次已读版本号时，首次打开需要弹出更新日志（首次安装或更新后都触发）。 */
@@ -346,7 +417,7 @@ private fun ChangelogCard(entry: ChangelogEntry, useChinese: Boolean) {
             )
             Text(
                 text = entry.date,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -354,13 +425,15 @@ private fun ChangelogCard(entry: ChangelogEntry, useChinese: Boolean) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = "•",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
+                    lineHeight = 18.sp,
                 )
                 Text(
                     text = item,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    lineHeight = 18.sp,
                     modifier = Modifier.weight(1f),
                 )
             }

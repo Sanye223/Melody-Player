@@ -74,8 +74,6 @@ data class AppSettings(
     // ------------------------------------------------------------ 播放页外观
     /** 播放页主题 id，取值见 `AppearanceOptions.playbackThemes`。 */
     val playbackTheme: Int = SettingsRepository.DEFAULT_PLAYBACK_THEME,
-    /** 封面样式 id（0 Normal / 1 Flat / 2 Circle / 3 Card / 4 Full / 5 FullCard）。 */
-    val albumCoverStyle: Int = SettingsRepository.DEFAULT_ALBUM_COVER_STYLE,
     /** 封面切换动效 id（0 Normal / 1 Cascading / 2 Depth / 3 VerticalFlip / 4 HorizontalFlip / 5 Hinge / 6 Stack / 7 Simple）。 */
     val albumCoverTransform: Int = SettingsRepository.DEFAULT_ALBUM_COVER_TRANSFORM,
     /** 封面轮播效果（两侧露出相邻专辑封面）。 */
@@ -204,32 +202,18 @@ object SettingsRepository {
     /** 与上游 NowPlayingScreen 枚举的 id 对齐；缺 13，保持原编号。 */
     const val PLAYBACK_THEME_NORMAL = 0
     const val PLAYBACK_THEME_FLAT = 1
-    const val PLAYBACK_THEME_FULL = 2
     const val PLAYBACK_THEME_PLAIN = 3
     const val PLAYBACK_THEME_BLUR = 4
     const val PLAYBACK_THEME_COLOR = 5
-    const val PLAYBACK_THEME_CARD = 6
-    const val PLAYBACK_THEME_TINY = 7
     const val PLAYBACK_THEME_SIMPLE = 8
-    const val PLAYBACK_THEME_BLUR_CARD = 9
     const val PLAYBACK_THEME_ADAPTIVE = 10
     const val PLAYBACK_THEME_MATERIAL = 11
     const val PLAYBACK_THEME_FIT = 12
-    const val PLAYBACK_THEME_PEEK = 14
     const val PLAYBACK_THEME_CIRCLE = 15
-    const val PLAYBACK_THEME_CLASSIC = 16
     const val PLAYBACK_THEME_GRADIENT = 17
     const val PLAYBACK_THEME_MD3 = 18
     /** 默认保持 2.13.x 的自适应渐变外观。 */
     const val DEFAULT_PLAYBACK_THEME = PLAYBACK_THEME_ADAPTIVE
-
-    const val COVER_STYLE_NORMAL = 0
-    const val COVER_STYLE_FLAT = 1
-    const val COVER_STYLE_CIRCLE = 2
-    const val COVER_STYLE_CARD = 3
-    const val COVER_STYLE_FULL = 4
-    const val COVER_STYLE_FULL_CARD = 5
-    const val DEFAULT_ALBUM_COVER_STYLE = COVER_STYLE_NORMAL
 
     const val COVER_TRANSFORM_NORMAL = 0
     const val COVER_TRANSFORM_CASCADING = 1
@@ -305,7 +289,6 @@ object SettingsRepository {
         val PLAYLIST_SORT_ORDER = intPreferencesKey("playlist_sort_order")
         val SHOW_ALBUM_ARTISTS = booleanPreferencesKey("show_album_artists")
         val PLAYBACK_THEME = intPreferencesKey("playback_theme")
-        val ALBUM_COVER_STYLE = intPreferencesKey("album_cover_style")
         val ALBUM_COVER_TRANSFORM = intPreferencesKey("album_cover_transform")
         val CAROUSEL_EFFECT = booleanPreferencesKey("carousel_effect")
         val SNOWFALL = booleanPreferencesKey("snowfall")
@@ -405,18 +388,15 @@ object SettingsRepository {
         value.coerceIn(LibraryOrdering.PLAYLIST_SORT_NAME_ASC, LibraryOrdering.PLAYLIST_SORT_OLDEST)
 
     private val validPlaybackThemes = setOf(
-        PLAYBACK_THEME_NORMAL, PLAYBACK_THEME_FLAT, PLAYBACK_THEME_FULL, PLAYBACK_THEME_PLAIN,
-        PLAYBACK_THEME_BLUR, PLAYBACK_THEME_COLOR, PLAYBACK_THEME_CARD, PLAYBACK_THEME_TINY,
-        PLAYBACK_THEME_SIMPLE, PLAYBACK_THEME_BLUR_CARD, PLAYBACK_THEME_ADAPTIVE,
-        PLAYBACK_THEME_MATERIAL, PLAYBACK_THEME_FIT, PLAYBACK_THEME_PEEK,
-        PLAYBACK_THEME_CIRCLE, PLAYBACK_THEME_CLASSIC, PLAYBACK_THEME_GRADIENT,
+        PLAYBACK_THEME_NORMAL, PLAYBACK_THEME_FLAT, PLAYBACK_THEME_PLAIN,
+        PLAYBACK_THEME_BLUR, PLAYBACK_THEME_COLOR, PLAYBACK_THEME_SIMPLE,
+        PLAYBACK_THEME_ADAPTIVE, PLAYBACK_THEME_MATERIAL, PLAYBACK_THEME_FIT,
+        PLAYBACK_THEME_CIRCLE, PLAYBACK_THEME_GRADIENT,
         PLAYBACK_THEME_MD3,
     )
 
     internal fun clampPlaybackTheme(value: Int): Int =
         if (value in validPlaybackThemes) value else DEFAULT_PLAYBACK_THEME
-
-    internal fun clampCoverStyle(value: Int): Int = value.coerceIn(0, 5)
 
     internal fun clampCoverTransform(value: Int): Int = value.coerceIn(0, 7)
 
@@ -531,9 +511,6 @@ object SettingsRepository {
                 showAlbumArtists = prefs[Keys.SHOW_ALBUM_ARTISTS] ?: false,
                 playbackTheme = clampPlaybackTheme(
                     prefs[Keys.PLAYBACK_THEME] ?: DEFAULT_PLAYBACK_THEME
-                ),
-                albumCoverStyle = clampCoverStyle(
-                    prefs[Keys.ALBUM_COVER_STYLE] ?: DEFAULT_ALBUM_COVER_STYLE
                 ),
                 albumCoverTransform = clampCoverTransform(
                     prefs[Keys.ALBUM_COVER_TRANSFORM] ?: DEFAULT_ALBUM_COVER_TRANSFORM
@@ -691,10 +668,6 @@ object SettingsRepository {
 
     suspend fun setPlaybackTheme(context: Context, theme: Int) {
         context.settingsDataStore.edit { it[Keys.PLAYBACK_THEME] = clampPlaybackTheme(theme) }
-    }
-
-    suspend fun setAlbumCoverStyle(context: Context, style: Int) {
-        context.settingsDataStore.edit { it[Keys.ALBUM_COVER_STYLE] = clampCoverStyle(style) }
     }
 
     suspend fun setAlbumCoverTransform(context: Context, transform: Int) {
@@ -874,7 +847,6 @@ object SettingsRepository {
             prefs[Keys.PLAYLIST_SORT_ORDER] = clampPlaylistSortOrder(settings.playlistSortOrder)
             prefs[Keys.SHOW_ALBUM_ARTISTS] = settings.showAlbumArtists
             prefs[Keys.PLAYBACK_THEME] = clampPlaybackTheme(settings.playbackTheme)
-            prefs[Keys.ALBUM_COVER_STYLE] = clampCoverStyle(settings.albumCoverStyle)
             prefs[Keys.ALBUM_COVER_TRANSFORM] = clampCoverTransform(settings.albumCoverTransform)
             prefs[Keys.CAROUSEL_EFFECT] = settings.carouselEffect
             prefs[Keys.SNOWFALL] = settings.snowfall

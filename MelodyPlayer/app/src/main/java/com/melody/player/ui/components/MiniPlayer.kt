@@ -491,7 +491,7 @@ private fun MiniPlayerPage(
 ) {
     val colors = rememberRetroColors(page.albumId)
     val foreground = colors.onMini
-    val secondary = foreground.copy(alpha = 0.62f)
+    val secondary = colors.onMiniSecondary
     // 收藏当前歌：与播放页顶栏的心形同一份数据（LocalFavoriteIds）。
     val favIds = LocalFavoriteIds.current
     val toggleFavorite = LocalToggleFavorite.current

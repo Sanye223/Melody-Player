@@ -827,9 +827,6 @@ fun AppRoot(settings: AppSettings) {
                                     onPlaybackTheme = { theme ->
                                         scope.launch { SettingsRepository.setPlaybackTheme(context, theme) }
                                     },
-                                    onAlbumCoverStyle = { style ->
-                                        scope.launch { SettingsRepository.setAlbumCoverStyle(context, style) }
-                                    },
                                     onAlbumCoverTransform = { transform ->
                                         scope.launch { SettingsRepository.setAlbumCoverTransform(context, transform) }
                                     },

@@ -325,7 +325,7 @@ fun CoverInfoBlock(
     }
 }
 
-/** 播放时间摘要（`02:26 / 05:05`），用于「极简」「迷你」主题的大字时间。 */
+/** 播放时间摘要（`02:26 / 05:05`），用于「极简」主题的大字时间。 */
 @Composable
 fun PlaybackTimeSummary(
     state: PlayerUiState,
@@ -630,36 +630,6 @@ fun PlaybackTransport(
             }
         }
 
-        TransportStyle.TinyCompact -> {
-            Row(
-                modifier = modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 2.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(onClick = actions.cycleRepeatMode, modifier = Modifier.size(44.dp)) {
-                    Icon(imageVector = repeatIcon, contentDescription = "循环模式", tint = repeatTint, modifier = Modifier.size(22.dp))
-                }
-                IconButton(onClick = actions.previous, modifier = Modifier.size(44.dp)) {
-                    Icon(imageVector = Icons.Rounded.SkipPrevious, contentDescription = "上一曲", modifier = Modifier.size(26.dp))
-                }
-                IconButton(onClick = actions.togglePlayPause, modifier = Modifier.size(52.dp)) {
-                    Icon(imageVector = playIcon, contentDescription = playDescription, tint = palette.accent, modifier = Modifier.size(34.dp))
-                }
-                IconButton(onClick = actions.next, modifier = Modifier.size(44.dp), enabled = state.hasNext) {
-                    Icon(imageVector = Icons.Rounded.SkipNext, contentDescription = "下一曲", modifier = Modifier.size(26.dp))
-                }
-                IconButton(onClick = onOpenQueue, modifier = Modifier.size(44.dp)) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.QueueMusic,
-                        contentDescription = queueDescription,
-                        tint = palette.mutedInk,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
-            }
-        }
     }
 }
 
@@ -776,7 +746,9 @@ fun PlaybackDots(
         modifier = modifier
             .fillMaxWidth()
             .padding(
-                horizontal = if (alignStart) 24.dp else 0.dp,
+                // 靠左对齐时首颗圆点可见左缘 = 16dp + 圆点自身 4dp 内边距 = 20dp，
+                // 与扁平主题封面 / 歌名 / 歌曲信息的左内边距一致。
+                horizontal = if (alignStart) 16.dp else 0.dp,
                 vertical = if (compact) 6.dp else 2.dp,
             ),
         horizontalArrangement = if (alignStart) Arrangement.Start else Arrangement.Center,

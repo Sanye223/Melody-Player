@@ -5,8 +5,8 @@ import com.melody.player.data.MediaLibraryRepository
 /**
  * 设置页与播放页共享的外观选项目录。
  *
- * id 与上游 RetroMusicPlayer 的枚举编号保持一致（播放页主题缺 13，仍保留原编号），
- * 这样以后对照上游设置或迁移数据时不用再换算。
+ * id 与上游 RetroMusicPlayer 的枚举编号保持一致（播放页主题已移除 2 / 6 / 7 / 9 / 14 / 16，
+ * 另缺上游空号 13，仍保留原编号），这样以后对照上游设置或迁移数据时不用再换算。
  */
 data class AppearanceOption(
     val id: Int,
@@ -87,36 +87,20 @@ object AppearanceOptions {
         AppearanceOption(com.melody.player.data.LibraryOrdering.PLAYLIST_SORT_OLDEST, "最早创建"),
     )
 
-    /** 18 套播放页主题；默认自适应（10）。 */
+    /** 12 套播放页主题；默认自适应（10）。 */
     val playbackThemes = listOf(
         AppearanceOption(0, "标准"),
         AppearanceOption(1, "扁平"),
-        AppearanceOption(2, "全屏"),
         AppearanceOption(3, "简约"),
         AppearanceOption(4, "模糊"),
         AppearanceOption(5, "纯色"),
-        AppearanceOption(6, "卡片"),
-        AppearanceOption(7, "迷你"),
         AppearanceOption(8, "极简"),
-        AppearanceOption(9, "模糊卡片"),
         AppearanceOption(10, "自适应"),
         AppearanceOption(11, "Material"),
         AppearanceOption(12, "贴合"),
-        AppearanceOption(14, "半露"),
         AppearanceOption(15, "圆形"),
-        AppearanceOption(16, "经典"),
         AppearanceOption(17, "渐变"),
         AppearanceOption(18, "MD3"),
-    )
-
-    /** 6 种封面样式。 */
-    val coverStyles = listOf(
-        AppearanceOption(0, "标准"),
-        AppearanceOption(1, "扁平"),
-        AppearanceOption(2, "圆形"),
-        AppearanceOption(3, "卡片"),
-        AppearanceOption(4, "全屏"),
-        AppearanceOption(5, "全屏卡片"),
     )
 
     /** 8 种封面切换动效。 */

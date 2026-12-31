@@ -17,7 +17,6 @@ class AppearanceSettingsTest {
         assertEquals(0, s.albumGridStyle)
         assertEquals(0, s.playlistStyle)
         assertEquals(SettingsRepository.PLAYBACK_THEME_ADAPTIVE, s.playbackTheme)
-        assertEquals(0, s.albumCoverStyle)
         assertEquals(0, s.albumCoverTransform)
         assertEquals(false, s.carouselEffect)
         assertEquals(false, s.snowfall)
@@ -42,18 +41,17 @@ class AppearanceSettingsTest {
     }
 
     @Test
-    fun `播放页主题只接受 18 个合法 id`() {
-        val valid = listOf(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17, 18)
+    fun `播放页主题只接受 12 个合法 id`() {
+        val valid = listOf(0, 1, 3, 4, 5, 8, 10, 11, 12, 15, 17, 18)
         valid.forEach { assertEquals(it, SettingsRepository.clampPlaybackTheme(it)) }
-        // 13 是上游没有使用的空号
-        assertEquals(SettingsRepository.PLAYBACK_THEME_ADAPTIVE, SettingsRepository.clampPlaybackTheme(13))
-        assertEquals(SettingsRepository.PLAYBACK_THEME_ADAPTIVE, SettingsRepository.clampPlaybackTheme(200))
+        // 已移除的 2 / 6 / 7 / 9 / 14 / 16 与上游空号 13、越界值都回退到默认自适应
+        listOf(2, 6, 7, 9, 13, 14, 16, 200).forEach {
+            assertEquals(SettingsRepository.PLAYBACK_THEME_ADAPTIVE, SettingsRepository.clampPlaybackTheme(it))
+        }
     }
 
     @Test
-    fun `封面样式动效与模糊强度越界重置`() {
-        assertEquals(0, SettingsRepository.clampCoverStyle(-1))
-        assertEquals(5, SettingsRepository.clampCoverStyle(6))
+    fun `封面动效与模糊强度越界重置`() {
         assertEquals(0, SettingsRepository.clampCoverTransform(-1))
         assertEquals(7, SettingsRepository.clampCoverTransform(8))
         assertEquals(0, SettingsRepository.clampBlurAmount(-4))

@@ -5,7 +5,6 @@ import com.melody.player.ui.components.nowplaying.ArtBackdropMode
 import com.melody.player.ui.components.nowplaying.BLUR_ANDROID_S
 import com.melody.player.ui.components.nowplaying.CarouselNeighbors
 import com.melody.player.ui.components.nowplaying.CoverShape
-import com.melody.player.ui.components.nowplaying.CoverStyles
 import com.melody.player.ui.components.nowplaying.CoverTransitionKind
 import com.melody.player.ui.components.nowplaying.CoverTransitions
 import com.melody.player.ui.components.nowplaying.CoverPlacement
@@ -20,6 +19,7 @@ import com.melody.player.ui.components.nowplaying.carouselNeighbors
 import com.melody.player.ui.components.nowplaying.clampBlurAmount
 import com.melody.player.ui.components.nowplaying.effectiveBackdropBlurDp
 import com.melody.player.ui.components.nowplaying.resolveCover
+import com.melody.player.ui.components.nowplaying.shouldShowTopBarTitle
 import com.melody.player.ui.components.nowplaying.snowflakeSeeds
 import com.melody.player.ui.components.nowplaying.snowflakeX
 import com.melody.player.ui.components.nowplaying.snowflakeY
@@ -36,20 +36,20 @@ import kotlin.math.abs
 
 /**
  * 播放页外观的纯逻辑测试（JVM，不依赖 Compose / Android）：
- * 18 套主题参数表、6 种封面样式、8 种换歌动效、轮播邻居、模糊强度与雪花。
+ * 12 套主题参数表、8 种换歌动效、轮播邻居、模糊强度与雪花。
  */
 class PlaybackAppearanceLogicTest {
 
-    // ------------------------------------------------------------------ 18 套主题
+    // ------------------------------------------------------------------ 12 套主题
 
     @Test
-    fun `主题表覆盖设置页全部 18 个 id 且标签一致`() {
-        assertEquals(18, PlaybackThemes.all.size)
+    fun `主题表覆盖设置页全部 12 个 id 且标签一致`() {
+        assertEquals(12, PlaybackThemes.all.size)
         val optionIds = AppearanceOptions.playbackThemes.map { it.id }
         assertEquals(optionIds, PlaybackThemes.ids)
-        assertEquals(18, PlaybackThemes.ids.toSet().size)
-        // 上游空号 13 不在表里
-        assertFalse(PlaybackThemes.ids.contains(13))
+        assertEquals(12, PlaybackThemes.ids.toSet().size)
+        // 已移除的 2 / 6 / 7 / 9 / 14 / 16 与上游空号 13 都不在表里
+        listOf(2, 6, 7, 9, 13, 14, 16).forEach { assertFalse(PlaybackThemes.ids.contains(it)) }
         AppearanceOptions.playbackThemes.forEach { option ->
             val theme = PlaybackThemes.forId(option.id)
             assertEquals(option.id, theme.id)
@@ -66,7 +66,7 @@ class PlaybackAppearanceLogicTest {
         assertEquals(PlaybackHeaderKind.CenteredTitle, adaptive.header)
         assertEquals(TransportStyle.Fab, adaptive.transport)
         // 封面 24dp 圆角 / 18dp 阴影 / 左右 32dp / 最大 400dp，与原 ArtworkPage 一致
-        val cover = resolveCover(adaptive, 0)
+        val cover = resolveCover(adaptive)
         assertEquals(CoverPlacement.Centered, cover.placement)
         assertEquals(CoverShape.Rounded, cover.visual.shape)
         assertEquals(24f, cover.visual.cornerDp, 0.001f)
@@ -86,7 +86,7 @@ class PlaybackAppearanceLogicTest {
     }
 
     @Test
-    fun `18 套主题两两呈现不同`() {
+    fun `12 套主题两两呈现不同`() {
         val fingerprints = PlaybackThemes.all.map { theme ->
             listOf(
                 theme.family,
@@ -110,182 +110,54 @@ class PlaybackAppearanceLogicTest {
                 theme.showAlbumInPageInfo,
             ).joinToString("|")
         }
-        assertEquals(18, fingerprints.toSet().size)
+        assertEquals(12, fingerprints.toSet().size)
     }
 
     @Test
-    fun `仅有默认主题沿用自适应骨架其它 17 套各有专门骨架或参数`() {
+    fun `仅有默认主题沿用自适应骨架其它 11 套各有专门骨架或参数`() {
         val adaptiveThemes = PlaybackThemes.all.filter { it.family == PlaybackFamily.Adaptive }
         assertEquals(listOf(10), adaptiveThemes.map { it.id })
         assertEquals(
             PlaybackFamily.values().toSet(),
             PlaybackThemes.all.map { it.family }.toSet(),
         )
-        assertEquals(8, PlaybackFamily.values().size)
+        assertEquals(6, PlaybackFamily.values().size)
     }
 
-    // ------------------------------------------------------------------ 6 种封面样式
+    // ------------------------------------------------------------------ 主题默认封面
 
     @Test
-    fun `标准主题下 6 种封面样式均可区分`() {
-        val theme = PlaybackThemes.forId(10)
-        val styles = (0 until CoverStyles.COUNT).map { resolveCover(theme, it) }
-        assertEquals(6, styles.size)
-
-        val normal = styles[0]
-        assertEquals(CoverShape.Rounded, normal.visual.shape)
-        assertFalse(normal.visual.card)
-        assertEquals(32f, normal.visual.horizontalPaddingDp, 0.001f)
-        assertTrue(normal.visual.shadowDp > 0f)
-
-        val flat = styles[1]
-        assertEquals(CoverShape.Square, flat.visual.shape)
-        assertEquals(0f, flat.visual.shadowDp, 0.001f)
-        assertFalse(flat.visual.card)
-
-        val circle = styles[2]
-        assertEquals(CoverShape.Circle, circle.visual.shape)
-        assertFalse(circle.visual.card)
-
-        val card = styles[3]
-        assertTrue(card.visual.card)
-        assertTrue(card.visual.cardPaddingDp > 0f)
-        assertTrue(card.visual.cardCornerDp > 0f)
-
-        val full = styles[4]
-        assertEquals(CoverShape.Square, full.visual.shape)
-        assertEquals(0f, full.visual.horizontalPaddingDp, 0.001f)
-        assertTrue(full.visual.maxWidthDp >= 1000f)
-        assertFalse(full.visual.card)
-
-        val fullCard = styles[5]
-        assertTrue(fullCard.visual.card)
-        assertTrue(fullCard.visual.maxWidthDp >= 1000f)
-        assertTrue(fullCard.visual.horizontalPaddingDp <= 16f)
-
-        val fingerprints = styles.map { cover ->
-            listOf(
-                cover.placement,
-                cover.visual.shape,
-                cover.visual.cornerDp,
-                cover.visual.shadowDp,
-                cover.visual.card,
-                cover.visual.cardCornerDp,
-                cover.visual.cardPaddingDp,
-                cover.visual.horizontalPaddingDp,
-                cover.visual.maxWidthDp,
-            ).joinToString("|")
-        }
-        assertEquals(6, fingerprints.toSet().size)
-    }
-
-    @Test
-    fun `封面样式越界夹取到合法范围`() {
-        assertEquals(0, CoverStyles.clamp(-1))
-        assertEquals(5, CoverStyles.clamp(6))
-        assertEquals(3, CoverStyles.clamp(3))
-        val theme = PlaybackThemes.forId(10)
-        assertEquals(resolveCover(theme, 0), resolveCover(theme, -10))
-        assertEquals(resolveCover(theme, 5), resolveCover(theme, 99))
-    }
-
-    @Test
-    fun `所有主题与样式的组合都能解析出合法封面`() {
+    fun `所有主题按自带封面槽位解析出合法封面`() {
         PlaybackThemes.all.forEach { theme ->
-            (0 until CoverStyles.COUNT).forEach { style ->
-                val cover = resolveCover(theme, style)
-                assertTrue("${theme.name}/$style corner", cover.visual.cornerDp >= 0f)
-                assertTrue("${theme.name}/$style shadow", cover.visual.shadowDp >= 0f)
-                assertTrue("${theme.name}/$style width", cover.visual.maxWidthDp > 0f)
-                assertTrue("${theme.name}/$style pad", cover.visual.horizontalPaddingDp >= 0f)
-                assertTrue("${theme.name}/$style icon", cover.visual.iconFraction in 0.1f..0.9f)
-            }
+            val cover = resolveCover(theme)
+            assertTrue("${theme.name} corner", cover.visual.cornerDp >= 0f)
+            assertTrue("${theme.name} shadow", cover.visual.shadowDp >= 0f)
+            assertTrue("${theme.name} width", cover.visual.maxWidthDp > 0f)
+            assertTrue("${theme.name} pad", cover.visual.horizontalPaddingDp >= 0f)
+            assertTrue("${theme.name} icon", cover.visual.iconFraction in 0.1f..0.9f)
         }
     }
 
     @Test
-    fun `全出血主题保留全屏样式 圆形卡片样式改为居中部件`() {
-        listOf(2, 6, 12, 16, 17).forEach { id ->
+    fun `全出血主题默认整屏铺满封面`() {
+        listOf(12, 17).forEach { id ->
             val theme = PlaybackThemes.forId(id)
             assertEquals(PlaybackFamily.FullBleed, theme.family)
-
-            // 标准 / 扁平 / 全屏：继续整屏铺满
-            listOf(0, 1, 4).forEach { style ->
-                val cover = resolveCover(theme, style)
-                assertEquals("${theme.name}/$style", CoverPlacement.FullBleed, cover.placement)
-                assertEquals(ArtBackdropMode.FullBleed, cover.artworkBackdrop)
-            }
-
-            // 圆形：模糊铺底 + 居中圆形
-            val circle = resolveCover(theme, 2)
-            assertEquals(CoverPlacement.Centered, circle.placement)
-            assertEquals(CoverShape.Circle, circle.visual.shape)
-            assertEquals(ArtBackdropMode.Blurred, circle.artworkBackdrop)
-
-            // 卡片：模糊铺底 + 居中卡片
-            val card = resolveCover(theme, 3)
-            assertEquals(CoverPlacement.Centered, card.placement)
-            assertTrue(card.visual.card)
-            assertEquals(ArtBackdropMode.Blurred, card.artworkBackdrop)
-
-            // 全屏卡片：模糊铺底 + 全宽卡片
-            val fullCard = resolveCover(theme, 5)
-            assertEquals(CoverPlacement.Centered, fullCard.placement)
-            assertTrue(fullCard.visual.card)
-            assertTrue(fullCard.visual.maxWidthDp >= 1000f)
-            assertEquals(ArtBackdropMode.Blurred, fullCard.artworkBackdrop)
+            val cover = resolveCover(theme)
+            assertEquals(theme.name, CoverPlacement.FullBleed, cover.placement)
+            assertEquals(theme.name, ArtBackdropMode.FullBleed, cover.artworkBackdrop)
+            assertEquals(theme.name, CoverShape.Square, cover.visual.shape)
         }
     }
 
     @Test
-    fun `圆形主题默认圆形封面 卡片样式改为居中卡片`() {
+    fun `圆形主题默认使用圆形封面`() {
         val theme = PlaybackThemes.forId(15)
-        val normal = resolveCover(theme, 0)
-        assertEquals(CoverPlacement.Circle, normal.placement)
-        assertEquals(CoverShape.Circle, normal.visual.shape)
-
-        val flat = resolveCover(theme, 1)
-        assertEquals(CoverPlacement.Circle, flat.placement)
-        assertEquals(0f, flat.visual.shadowDp, 0.001f)
-
-        val card = resolveCover(theme, 3)
-        assertEquals(CoverPlacement.Centered, card.placement)
-        assertTrue(card.visual.card)
-        assertNotEquals(CoverShape.Circle, card.visual.shape)
-
-        val full = resolveCover(theme, 4)
-        assertEquals(CoverPlacement.Circle, full.placement)
-        assertTrue(full.visual.maxWidthDp > normal.visual.maxWidthDp)
-
-        val fullCard = resolveCover(theme, 5)
-        assertEquals(CoverPlacement.Centered, fullCard.placement)
-        assertTrue(fullCard.visual.card)
-    }
-
-    @Test
-    fun `迷你主题 6 种样式保持小封面并改变外形`() {
-        val theme = PlaybackThemes.forId(7)
-        val styles = (0 until CoverStyles.COUNT).map { resolveCover(theme, it) }
-        styles.forEach { cover ->
-            assertEquals(CoverPlacement.Tiny, cover.placement)
-            assertTrue(cover.visual.tinySizeDp > 0f)
-        }
-        assertEquals(72f, styles[0].visual.tinySizeDp, 0.001f)
-        assertEquals(CoverShape.Square, styles[1].visual.shape)
-        assertEquals(CoverShape.Circle, styles[2].visual.shape)
-        assertTrue(styles[3].visual.card)
-        assertEquals(84f, styles[4].visual.tinySizeDp, 0.001f)
-        assertTrue(styles[5].visual.card)
-        val fingerprints = styles.map { cover ->
-            listOf(
-                cover.visual.shape,
-                cover.visual.cornerDp,
-                cover.visual.shadowDp,
-                cover.visual.card,
-                cover.visual.tinySizeDp,
-            ).joinToString("|")
-        }
-        assertEquals(6, fingerprints.toSet().size)
+        val cover = resolveCover(theme)
+        assertEquals(CoverPlacement.Circle, cover.placement)
+        assertEquals(CoverShape.Circle, cover.visual.shape)
+        assertEquals(theme.coverSlot.cornerDp, cover.visual.cornerDp, 0.001f)
+        assertEquals(theme.coverSlot.shadowDp, cover.visual.shadowDp, 0.001f)
     }
 
     // ------------------------------------------------------------------ 8 种换歌动效
@@ -436,21 +308,17 @@ class PlaybackAppearanceLogicTest {
     @Test
     fun `模糊主题按设置值生效 非模糊主题不受影响`() {
         val blur = PlaybackThemes.forId(4)
-        val blurCard = PlaybackThemes.forId(9)
         val adaptive = PlaybackThemes.forId(10)
-        val fullBleed = PlaybackThemes.forId(2)
+        val fullBleed = PlaybackThemes.forId(17)
 
-        val blurCover = resolveCover(blur, 0)
-        val blurCardCover = resolveCover(blurCard, 0)
-        val adaptiveCover = resolveCover(adaptive, 0)
+        val blurCover = resolveCover(blur)
+        val adaptiveCover = resolveCover(adaptive)
 
         assertTrue(usesBlurredBackdrop(blur, blurCover))
-        assertTrue(usesBlurredBackdrop(blurCard, blurCardCover))
         assertFalse(usesBlurredBackdrop(adaptive, adaptiveCover))
 
-        // 全出血主题只有圆形 / 卡片样式才走模糊铺底
-        assertFalse(usesBlurredBackdrop(fullBleed, resolveCover(fullBleed, 0)))
-        assertTrue(usesBlurredBackdrop(fullBleed, resolveCover(fullBleed, 2)))
+        // 全出血主题整屏铺满封面，不走模糊铺底
+        assertFalse(usesBlurredBackdrop(fullBleed, resolveCover(fullBleed)))
 
         // Android 12+ 按 blurAmount 生效
         assertEquals(12f, effectiveBackdropBlurDp(blur, blurCover, 12, BLUR_ANDROID_S), 0.001f)
@@ -459,13 +327,13 @@ class PlaybackAppearanceLogicTest {
         assertEquals(0f, effectiveBackdropBlurDp(blur, blurCover, -5, BLUR_ANDROID_S), 0.001f)
         // 非模糊主题恒为 0
         assertEquals(0f, effectiveBackdropBlurDp(adaptive, adaptiveCover, 20, BLUR_ANDROID_S), 0.001f)
-        assertEquals(0f, effectiveBackdropBlurDp(fullBleed, resolveCover(fullBleed, 0), 20, BLUR_ANDROID_S), 0.001f)
+        assertEquals(0f, effectiveBackdropBlurDp(fullBleed, resolveCover(fullBleed), 20, BLUR_ANDROID_S), 0.001f)
     }
 
     @Test
     fun `Android 12 以下不调用硬件模糊并加重遮罩降级`() {
         val blur = PlaybackThemes.forId(4)
-        val cover = resolveCover(blur, 0)
+        val cover = resolveCover(blur)
         val oldSdk = BLUR_ANDROID_S - 1
         assertEquals(0f, effectiveBackdropBlurDp(blur, cover, 24, oldSdk), 0.001f)
         assertEquals(0.18f, blurFallbackScrimExtra(blur, cover, oldSdk), 0.001f)
@@ -473,9 +341,9 @@ class PlaybackAppearanceLogicTest {
         assertEquals(0f, blurFallbackScrimExtra(blur, cover, BLUR_ANDROID_S), 0.001f)
         // 非模糊主题 / 非模糊样式不加遮罩
         val adaptive = PlaybackThemes.forId(10)
-        assertEquals(0f, blurFallbackScrimExtra(adaptive, resolveCover(adaptive, 0), oldSdk), 0.001f)
-        val fullBleed = PlaybackThemes.forId(2)
-        assertEquals(0f, blurFallbackScrimExtra(fullBleed, resolveCover(fullBleed, 0), oldSdk), 0.001f)
+        assertEquals(0f, blurFallbackScrimExtra(adaptive, resolveCover(adaptive), oldSdk), 0.001f)
+        val fullBleed = PlaybackThemes.forId(17)
+        assertEquals(0f, blurFallbackScrimExtra(fullBleed, resolveCover(fullBleed), oldSdk), 0.001f)
     }
 
     @Test
@@ -558,22 +426,42 @@ class PlaybackAppearanceLogicTest {
         assertTrue(normal.pageInfo == com.melody.player.ui.components.nowplaying.PageInfoStyle.TrackInfoOnly)
         // 4 模糊：标题/歌手/「歌手 · 专辑」都在封面页内
         assertTrue(PlaybackThemes.forId(4).showAlbumInPageInfo)
-        // 6 卡片 / 12 贴合：信息与控制放在下方卡片 / 面板
-        assertTrue(PlaybackThemes.forId(6).infoBelowPager)
+        // 12 贴合：信息与控制放在下方面板
         assertTrue(PlaybackThemes.forId(12).infoBelowPager)
         // 8 极简：时间摘要 + 进度条收底
         assertTrue(PlaybackThemes.forId(8).simpleBottom)
-        // 14 半露：图标式播放键
-        assertEquals(TransportStyle.IconOnly, PlaybackThemes.forId(14).transport)
+        // 17 渐变：图标式播放键
+        assertEquals(TransportStyle.IconOnly, PlaybackThemes.forId(17).transport)
         // 18 MD3：圆角底板
         assertEquals(
             com.melody.player.ui.components.nowplaying.BottomPanelKind.TonalSheet,
             PlaybackThemes.forId(18).panel,
         )
-        // 9 模糊卡片：磨砂卡片
-        assertEquals(
-            com.melody.player.ui.components.nowplaying.BottomPanelKind.FrostedCard,
-            PlaybackThemes.forId(9).panel,
-        )
+    }
+
+    @Test
+    fun `顶栏歌名只在歌词页或主题自身不显示歌名时出现`() {
+        // 标准 / MD3：封面下只有歌曲信息小字，歌名由顶栏承担 → 封面页与歌词页都显示
+        assertTrue(shouldShowTopBarTitle(PlaybackThemes.forId(0), 0))
+        assertTrue(shouldShowTopBarTitle(PlaybackThemes.forId(0), 1))
+        assertTrue(shouldShowTopBarTitle(PlaybackThemes.forId(18), 0))
+        // 模糊 / 纯色 / 极简 / 自适应：封面下已有歌名/歌手 → 封面页顶栏不重复显示，歌词页补回
+        listOf(4, 5, 8, 10).forEach { id ->
+            val theme = PlaybackThemes.forId(id)
+            assertFalse("${theme.name} 封面页顶栏不应重复歌名", shouldShowTopBarTitle(theme, 0))
+            assertTrue("${theme.name} 歌词页顶栏应显示歌名", shouldShowTopBarTitle(theme, 1))
+        }
+        // 极简顶栏主题（扁平 / 简约 / 圆形 / Material / 渐变）：封面页只有收起，歌词页显示
+        listOf(1, 3, 11, 15, 17).forEach { id ->
+            val theme = PlaybackThemes.forId(id)
+            assertFalse("${theme.name} 封面页顶栏不应重复歌名", shouldShowTopBarTitle(theme, 0))
+            assertTrue("${theme.name} 歌词页顶栏应显示歌名", shouldShowTopBarTitle(theme, 1))
+        }
+        // 贴合：歌名常驻在 Pager 下方的面板里，顶栏任何时候都不显示
+        listOf(12).forEach { id ->
+            val theme = PlaybackThemes.forId(id)
+            assertFalse("${theme.name} 封面页顶栏不应重复歌名", shouldShowTopBarTitle(theme, 0))
+            assertFalse("${theme.name} 歌词页顶栏不应重复歌名", shouldShowTopBarTitle(theme, 1))
+        }
     }
 }

@@ -89,7 +89,7 @@ private fun buildRetroColors(
         gradientBottom = surface,
         miniBackground = miniBackground,
         onMini = mini,
-        onMiniSecondary = mini.copy(alpha = 0.62f),
+        onMiniSecondary = mini.copy(alpha = if (dark) 0.86f else 0.62f),
     )
 }
 

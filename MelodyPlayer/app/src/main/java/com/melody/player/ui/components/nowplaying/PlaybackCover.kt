@@ -39,7 +39,7 @@ import com.melody.player.ui.components.AlbumArt
 import kotlin.math.roundToInt
 
 /**
- * 播放页封面部件：6 种封面样式（外形/卡片/宽度）、8 种换歌动效、轮播两侧邻居都在这里。
+ * 播放页封面部件：主题封面槽位（外形/圆角/宽度）、8 种换歌动效、轮播两侧邻居都在这里。
  *
  * 所有封面最终都画成「外层盒子定尺寸 → 内层 [AlbumArt] 填满」，所以换歌动效只通过
  * `graphicsLayer` 做视觉变换，不改变测量尺寸，页面高度不会跳。
@@ -421,26 +421,6 @@ fun CarouselSideStrips(
                 )
             }
         }
-    }
-}
-
-/** 小号邻居封面（迷你主题 / 半露主题的轮播两侧）。 */
-@Composable
-fun MiniCover(
-    albumId: Long,
-    modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(14.dp),
-    shadowDp: Float = 4f,
-    iconFraction: Float = 0.5f,
-) {
-    val base = if (shadowDp > 0f) modifier.shadow(shadowDp.dp, shape, clip = false) else modifier
-    Box(base) {
-        AlbumArt(
-            albumId = albumId,
-            modifier = Modifier.fillMaxSize(),
-            shape = shape,
-            iconFraction = iconFraction,
-        )
     }
 }
 

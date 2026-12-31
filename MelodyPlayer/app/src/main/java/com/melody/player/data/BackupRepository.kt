@@ -125,7 +125,6 @@ object BackupRepository {
         put("playlistSortOrder", s.playlistSortOrder)
         put("showAlbumArtists", s.showAlbumArtists)
         put("playbackTheme", s.playbackTheme)
-        put("albumCoverStyle", s.albumCoverStyle)
         put("albumCoverTransform", s.albumCoverTransform)
         put("carouselEffect", s.carouselEffect)
         put("snowfall", s.snowfall)
@@ -294,9 +293,6 @@ object BackupRepository {
             showAlbumArtists = obj.optBoolean("showAlbumArtists", defaults.showAlbumArtists),
             playbackTheme = SettingsRepository.clampPlaybackTheme(
                 obj.optInt("playbackTheme", defaults.playbackTheme)
-            ),
-            albumCoverStyle = SettingsRepository.clampCoverStyle(
-                obj.optInt("albumCoverStyle", defaults.albumCoverStyle)
             ),
             albumCoverTransform = SettingsRepository.clampCoverTransform(
                 obj.optInt("albumCoverTransform", defaults.albumCoverTransform)

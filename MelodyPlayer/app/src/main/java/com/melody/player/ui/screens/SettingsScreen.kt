@@ -615,7 +615,7 @@ fun AppearanceSettingsScreen(
     }
 }
 
-/** 播放页外观：播放页主题、封面样式与动效、雪花/模糊以及正在播放相关信息。 */
+/** 播放页外观：播放页主题、封面切换动效、雪花/模糊以及正在播放相关信息。 */
 @Composable
 fun PlaybackAppearanceSettingsScreen(
     settings: AppSettings,
@@ -623,7 +623,6 @@ fun PlaybackAppearanceSettingsScreen(
     onSetSleepTimer: (SleepTimerMode) -> Unit,
     onShowTrackInfo: (Boolean) -> Unit,
     onPlaybackTheme: (Int) -> Unit,
-    onAlbumCoverStyle: (Int) -> Unit,
     onAlbumCoverTransform: (Int) -> Unit,
     onCarouselEffect: (Boolean) -> Unit,
     onSnowfall: (Boolean) -> Unit,
@@ -654,27 +653,6 @@ fun PlaybackAppearanceSettingsScreen(
                                 options = AppearanceOptions.playbackThemes,
                                 selectedId = settings.playbackTheme,
                                 onSelect = onPlaybackTheme,
-                            )
-                        },
-                    )
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant,
-                    )
-
-                    ValueRow(
-                        icon = Icons.Rounded.Movie,
-                        title = "封面样式",
-                        value = AppearanceOptions.labelOf(
-                            AppearanceOptions.coverStyles,
-                            settings.albumCoverStyle,
-                        ),
-                        onClick = {
-                            optionPicker = OptionPickerState(
-                                title = "封面样式",
-                                options = AppearanceOptions.coverStyles,
-                                selectedId = settings.albumCoverStyle,
-                                onSelect = onAlbumCoverStyle,
                             )
                         },
                     )
@@ -1545,7 +1523,7 @@ private data class OptionPickerState(
 )
 
 /**
- * 播放页主题 / 封面样式共用的单选弹窗。
+ * 播放页主题 / 封面切换动效共用的单选弹窗。
  *
  * 列表高度上限 360dp，超出可滚动；点击任一项立即回调并关闭，不需要二次确认。
  */

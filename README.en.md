@@ -13,9 +13,9 @@ online lyric and cover-art lookups and the update checks you trigger or leave en
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202024.10-4285F4?logo=jetpackcompose&logoColor=white)
 ![Media3](https://img.shields.io/badge/Media3-1.4.1-FF6F00)
-![Version](https://img.shields.io/badge/version-2.15.9-1f6feb)
+![Version](https://img.shields.io/badge/version-2.16.0-1f6feb)
 [![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
-![Tests](https://img.shields.io/badge/tests-471-2ea043)
+![Tests](https://img.shields.io/badge/tests-469-2ea043)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 
 [简体中文](README.md) | **English** | [日本語](README.ja.md)
@@ -82,7 +82,7 @@ exist or don't scroll. Three things here are deliberately different:
 | **Cover art** | Embedded art first; otherwise queried by title / album / artist, scored, validated, cached |
 | **Track info** | One small line under the artist: `FLAC • 24-bit • 1411 kb/s • 48 kHz`. Toggleable |
 | **Looks** | Artwork-driven palette, light / dark / system, `NavigationBar` on phones and `NavigationRail` on tablets |
-| **Settings** | Two-level menu grouped by type: **Appearance** (theme mode, dynamic colour, AMOLED, Manrope, wallpaper accent, desaturation, artwork colours, custom accent, home grid styles, app icon, show home banner, show new music mix), **Now playing appearance** (player theme, cover style / transition, carousel, snowfall, blur, track info, sleep timer), **Play** (playback speed & pitch, equalizer), **Lyrics settings** (online lyrics, font scale 0.8–1.5×, spacing 2–24dp, timing offset, live preview), **Library** (online covers, backfill covers, rescan, minimum duration, excluded folders), **Backup & restore** (export / restore a JSON backup), **Language** (a home entry that opens the language picker directly) and **About**; each entry shows an icon, a current-value summary and a chevron, all persisted via DataStore |
+| **Settings** | Two-level menu grouped by type: **Appearance** (theme mode, dynamic colour, AMOLED, Manrope, wallpaper accent, desaturation, artwork colours, custom accent, home grid styles, app icon, show home banner, show new music mix), **Now playing appearance** (player theme, cover transition, carousel, snowfall, blur, track info, sleep timer), **Play** (playback speed & pitch, equalizer), **Lyrics settings** (online lyrics, font scale 0.8–1.5×, spacing 2–24dp, timing offset, live preview), **Library** (online covers, backfill covers, rescan, minimum duration, excluded folders), **Backup & restore** (export / restore a JSON backup), **Language** (a home entry that opens the language picker directly) and **About**; each entry shows an icon, a current-value summary and a chevron, all persisted via DataStore |
 | **Backup & restore** | Export settings, playlists, favourites, play history and listening stats (including actual listening time) plus manually imported lyrics to a JSON file (music files and cover cache excluded); after choosing a backup file you can **merge** (playlists, favourites and play history combined and deduplicated) or **overwrite** (replace all current data), with theme, language and library refreshing afterwards; read and written locally through the system file picker, never uploaded |
 | **About & updates** | Dedicated About screen: app icon and version (including versionCode), author and copyright, GPL-3.0 open-source licence, third-party credits, an in-app licence viewer with the full GPL-3.0 text, GitHub repository / issue links and a privacy note; **Changelog** opens a Material 3 bottom sheet (50% screen height by default, swipe up to expand to the bottom edge of the status bar without covering it; no top-right close button — tap the scrim, press back, or drag the handle / list down to dismiss; sticky title, scrollable, Chinese / English, no GitHub redirect); after an update or fresh install the changelog pops up automatically on first launch and won't repeat once that version is marked as read; **check for updates** (manual plus an automatic check at launch, at most once every 24 hours, can be turned off; a newer version is flagged on the About screen and the Settings entry with a link to the release page) |
 
@@ -103,6 +103,7 @@ exist or don't scroll. Three things here are deliberately different:
 > **2.15.7**: Added a Listening stats screen from the For you top bar (7 days / 30 days / all time; overview, top 5 songs / albums / artists, 24-hour distribution, 30-day trend, recent plays); listening time now accumulates actual playback time (paused time excluded, saved on pause / track change / about every 30 seconds, older records estimated from track length); lyrics can be searched again (QQ Music + LRCLIB, tap to apply as manual lyrics and remove it, manual search still works when automatic online lyrics is off); playlists support M3U import / export and reorder by dragging the left handle instead of up/down arrows; the project folder is renamed to `MelodyPlayer`.
 > **2.15.8**: The For you home screen is realigned with RetroMusicPlayer: the top bar keeps the two-tone title, listening stats and Settings; the banner can be collapsed into a compact row (initial avatar, greeting and nickname) via the home-banner switch in Settings → Appearance; quick actions are History / Recently added / Most played / Favorites (Most played greys out when there is no play history; Favorites greys out when empty); most / recently played artists and albums (up to 10 each, recently played still keyed by last-played time) and Favourites remain. Three new on-device features: Daily recommendations (up to 12 tracks seeded by the local date — stable within a day and refreshed the next — weighted by favourites, top artists / albums, tracks added in the last 30 days and unheard tracks, excluding anything played in the last 24 hours; the heading opens the new Daily list), Recently added (the latest 10 tracks) and a last-7-days listening summary card (listening time, play count and most-played track; hidden when there are no plays in the last 7 days). The New music mix is aligned upstream: its pool is tracks never played or last played more than 30 days ago, and the whole section is hidden when fewer than 10 candidates exist; it is now a 5-column diagonal collage of 8 covers plus one 2×2 text card — tap a cover to play it next, tap the text card to queue all 8 in order from the first, and the refresh button cycles through the shuffled pool. Settings → Appearance gains two switches for the home banner and the new music mix (on by default), 10 new strings are translated into all 8 languages, and two bugs are fixed: the Rescan button did nothing in an empty library, and with fewer than 8 tracks the New music mix showed blank cells, a wrong “these 8 tracks” label and a start index clamped to the last track. Pressing or dragging a bar on either Listening stats chart now shows that hour / date, play count and actual listening time; bars are capped at 24dp and centred in their slots, so the 7-day trend bars no longer look oversized. All recommendations are computed offline on device; nothing is uploaded.
 > **2.15.9**: Fixed dragging the left handle in playlist details not auto-scrolling when dragged to the end of the list: dragging to the bottom or top edge now scrolls the list (same feel as the play queue — 72dp edge zone, up to 1200px/s, faster closer to the edge), so long playlists can be dragged all the way to the end or the top; the dragged row is now a fixed gesture layer plus a floating overlay above the list that always stays inside the list viewport (pinned to the top / bottom edge while auto-scrolling, then settling into its slot once the list reaches the top / bottom), so scrolling its original row out of view no longer drops the gesture; the play queue's dragged row is pinned the same way; a quick tap on the handle no longer starts a drag, and normal tap-to-play / list scrolling are unchanged.
+> **2.16.0**: Player themes are trimmed to 12 (Full / Card / Tiny / Blur Card / Peek / Classic removed) and the cover style setting is gone, leaving just themes; the player page now respects the three-button navigation bar and gesture navigation so the seek bar, controls and bottom panels are no longer covered (Fit and MD3 panels sit flush against the navigation bar); the sleep / speed / favorite action row moved right under the track info for even spacing; speed dialog presets are drawn on a single line and no longer wrap; the changelog text is larger and now lists every GitHub release (2.12.2 / 2.11.0 / 2.6.1); mini player favorite / previous / next icons are brighter in dark mode.
 
 ## Under the hood: the two pipelines
 
@@ -181,7 +182,7 @@ cd MelodyPlayer
 Ship it to a device (grant the audio permission on first launch):
 
 ```bash
-adb install -r MelodyPlayer/dist/Melody-Player-2.15.9-release.apk
+adb install -r MelodyPlayer/dist/Melody-Player-2.16.0-release.apk
 ```
 
 > Starting with 2.15.6, release builds are **signed with a proper release key**. Versions 2.15.5 and
@@ -190,7 +191,7 @@ adb install -r MelodyPlayer/dist/Melody-Player-2.15.9-release.apk
 > Since 2.12 the application ID is `com.melody.player`; it is a separate app from the old
 > `com.melody.retro` build and does not migrate the old app's data.
 
-Tests — 471 cases, including live-endpoint smoke tests that `assumeTrue`-skip when offline:
+Tests — 469 cases, including live-endpoint smoke tests that `assumeTrue`-skip when offline:
 
 ```bash
 ./gradlew.bat testDebugUnitTest
@@ -205,7 +206,7 @@ Tests — 471 cases, including live-endpoint smoke tests that `assumeTrue`-skip 
 │   │   ├── data/       # MediaStore scan, artwork, lyrics, track info, DataStore
 │   │   ├── playback/   # MediaSessionService + PlayerManager
 │   │   └── ui/         # Compose. theme/RetroColors.kt is the artwork color extraction
-│   ├── app/src/test/   # 471 unit tests, incl. live smoke tests
+│   ├── app/src/test/   # 469 unit tests, incl. live smoke tests
 │   ├── tools/          # on-device verification script + sample audio
 │   └── dist/           # prebuilt APKs
 ├── tools/              # toolchain bootstrap + release scripts + share-package builder
@@ -308,6 +309,6 @@ source included. Full text in [`LICENSE`](LICENSE).
 
 <div align="center">
 
-<sub><code>com.melody.player</code> · versionCode 57 · 2.15.9</sub>
+<sub><code>com.melody.player</code> · versionCode 58 · 2.16.0</sub>
 
 </div>

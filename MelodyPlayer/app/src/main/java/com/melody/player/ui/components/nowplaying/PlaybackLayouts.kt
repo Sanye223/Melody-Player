@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -72,7 +73,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * 播放页的 18 套主题骨架。
+ * 播放页的 13 套主题骨架。
  *
  * 每个主题只负责「怎么摆」：顶栏、Pager 区域、信息块、睡眠/收藏操作行、
  * PageDots、进度条、播放控制都复用 [PlaybackControls] 里的同一套控件；
@@ -143,21 +144,31 @@ fun PlaybackThemedScreen(ui: PlaybackUi) {
         CompositionLocalProvider(
             LocalContentColor provides ui.palette.ink,
         ) {
-            when (theme.family) {
-                PlaybackFamily.Adaptive -> AdaptivePlaybackLayout(ui)
-                PlaybackFamily.Stacked -> StackedPlaybackLayout(ui)
-                PlaybackFamily.Flat -> FlatPlaybackLayout(ui)
-                PlaybackFamily.Tiny -> TinyPlaybackLayout(ui)
-                PlaybackFamily.Peek -> PeekPlaybackLayout(ui)
-                PlaybackFamily.Circle -> CirclePlaybackLayout(ui)
-                PlaybackFamily.Plain -> PlainPlaybackLayout(ui)
-                PlaybackFamily.FullBleed -> FullBleedPlaybackLayout(ui)
+            // 背景（渐变 / 封面）仍铺满到屏幕底，内容区避开系统导航栏 / 手势条。
+            // 没有底部面板的主题再额外留 10dp 余量，避免进度条 / 控制按钮贴边；
+            // 带面板的主题（贴合 / MD3）面板底边贴住导航栏，余量加在面板内容底部。
+            val hasBottomPanel =
+                theme.panel == BottomPanelKind.SurfaceSheet || theme.panel == BottomPanelKind.TonalSheet
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .navigationBarsPadding()
+                    .padding(bottom = if (hasBottomPanel) 0.dp else 10.dp),
+            ) {
+                when (theme.family) {
+                    PlaybackFamily.Adaptive -> AdaptivePlaybackLayout(ui)
+                    PlaybackFamily.Stacked -> StackedPlaybackLayout(ui)
+                    PlaybackFamily.Flat -> FlatPlaybackLayout(ui)
+                    PlaybackFamily.Circle -> CirclePlaybackLayout(ui)
+                    PlaybackFamily.Plain -> PlainPlaybackLayout(ui)
+                    PlaybackFamily.FullBleed -> FullBleedPlaybackLayout(ui)
+                }
             }
         }
     }
 }
 
-/** 叠在主题渐变之上的封面背景：模糊铺底（Blur/BlurCard/全出血+圆形或卡片样式）或全屏封面。 */
+/** 叠在主题渐变之上的封面背景：模糊铺底（Blur）或全屏封面（全出血家族）。 */
 @Composable
 private fun PlaybackArtBackdrop(ui: PlaybackUi) {
     val theme = ui.theme
@@ -213,25 +224,13 @@ private fun PlaybackArtBackdrop(ui: PlaybackUi) {
 }
 
 private fun artScrimBrush(scrim: ArtScrim, retro: RetroColors): Brush = when (scrim) {
-    ArtScrim.Dark -> Brush.verticalGradient(
-        colorStops = arrayOf(
-            0f to Color.Black.copy(alpha = 0.42f),
-            0.5f to Color.Black.copy(alpha = 0.56f),
-            1f to Color.Black.copy(alpha = 0.82f),
-        ),
-    )
-    ArtScrim.Heavy -> Brush.verticalGradient(
-        colorStops = arrayOf(
-            0f to Color.Black.copy(alpha = 0.50f),
-            0.45f to Color.Black.copy(alpha = 0.62f),
-            1f to Color.Black.copy(alpha = 0.88f),
-        ),
-    )
     ArtScrim.Soft -> Brush.verticalGradient(
         colorStops = arrayOf(
-            0f to Color.Black.copy(alpha = 0.36f),
-            0.45f to Color.Black.copy(alpha = 0.50f),
-            1f to Color.Black.copy(alpha = 0.64f),
+            0f to Color.Black.copy(alpha = 0.32f),
+            0.40f to Color.Black.copy(alpha = 0.48f),
+            0.64f to Color.Black.copy(alpha = 0.68f),
+            0.82f to Color.Black.copy(alpha = 0.80f),
+            1f to Color.Black.copy(alpha = 0.88f),
         ),
     )
     ArtScrim.GradientFade -> Brush.verticalGradient(
@@ -248,10 +247,24 @@ private fun artScrimBrush(scrim: ArtScrim, retro: RetroColors): Brush = when (sc
 
 // ------------------------------------------------------------------ 顶栏
 
+/**
+ * 顶栏是否显示歌名/歌手：
+ * - 歌词页（第 1 页）显示，方便在歌词页确认当前歌曲；
+ * - 封面页只有主题本身不显示歌名时才由顶栏承担（标准 / MD3 的 TrackInfoOnly）；
+ * - Card / Fit（infoBelowPager）的歌名常驻在 Pager 下方的卡片 / 面板里，顶栏始终不显示。
+ */
+internal fun shouldShowTopBarTitle(theme: PlaybackThemeSpec, currentPage: Int): Boolean {
+    if (theme.infoBelowPager) return false
+    return currentPage == 1 || theme.pageInfo == PageInfoStyle.TrackInfoOnly
+}
+
 @Composable
 private fun PlaybackTopBar(ui: PlaybackUi) {
     val palette = ui.palette
     val current = ui.current
+    // 封面页的歌名/歌手已经显示在封面下方（或 Pager 下方卡片里），顶栏只在歌词页补上，
+    // 避免封面页顶栏与内容区重复显示同一首歌；TopAppBar 高度固定，不会引起布局跳动。
+    val showTitle = shouldShowTopBarTitle(ui.theme, ui.pagerState.currentPage)
     when (ui.theme.header) {
         PlaybackHeaderKind.CenteredTitle -> CenterAlignedTopAppBar(
             colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
@@ -266,22 +279,24 @@ private fun PlaybackTopBar(ui: PlaybackUi) {
                 }
             },
             title = {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = current.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = current.artist.ifBlank { current.album },
-                        style = MaterialTheme.typography.labelMedium,
-                        color = palette.mutedInk,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                if (showTitle) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = current.title,
+                            style = MaterialTheme.typography.titleMedium,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = current.artist.ifBlank { current.album },
+                            style = MaterialTheme.typography.labelMedium,
+                            color = palette.mutedInk,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             },
         )
@@ -299,30 +314,30 @@ private fun PlaybackTopBar(ui: PlaybackUi) {
                 }
             },
             title = {
-                Column(verticalArrangement = Arrangement.Center) {
-                    Text(
-                        text = current.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = palette.ink,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = current.artist.ifBlank { current.album },
-                        style = MaterialTheme.typography.labelMedium,
-                        color = palette.mutedInk,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                if (showTitle) {
+                    Column(verticalArrangement = Arrangement.Center) {
+                        Text(
+                            text = current.title,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = palette.ink,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = current.artist.ifBlank { current.album },
+                            style = MaterialTheme.typography.labelMedium,
+                            color = palette.mutedInk,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             },
         )
 
         PlaybackHeaderKind.MinimalBack, PlaybackHeaderKind.OverlayBack -> {
             // 封面页按主题保持极简顶栏（只留返回）；切到歌词页时把歌名/歌手补回顶栏，
-            // 避免极简/全屏主题在歌词页丢掉歌名信息。TopAppBar 高度固定，不会引起布局跳动。
-            // Card/Fit（infoBelowPager）的歌名本来就在 Pager 下方的卡片/面板里常驻，不重复显示。
-            val onLyricsPage = ui.pagerState.currentPage == 1 && !ui.theme.infoBelowPager
+            // 避免极简顶栏主题在歌词页丢掉歌名信息。
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Color.Transparent,
@@ -336,7 +351,7 @@ private fun PlaybackTopBar(ui: PlaybackUi) {
                     }
                 },
                 title = {
-                    if (onLyricsPage) {
+                    if (showTitle) {
                         Column(verticalArrangement = Arrangement.Center) {
                             Text(
                                 text = current.title,
@@ -500,6 +515,18 @@ private fun CoverPageFrame(
     }
 }
 
+/** 封面页内容里的睡眠 / 收藏操作行：跟在歌曲信息下方，而不是压在页面底部。 */
+@Composable
+private fun PageActionRow(ui: PlaybackUi, palette: PlaybackPalette = ui.palette) {
+    PlaybackActionRow(
+        state = ui.state,
+        current = ui.current,
+        onOpenSleepTimer = ui.onOpenSleepTimer,
+        palette = palette,
+        onOpenSpeedDialog = ui.onOpenSpeedDialog,
+    )
+}
+
 /** 歌词页：歌词视口保持原高度，底部留出与封面页控件等高的空位。 */
 @Composable
 private fun LyricsPageWithSpacer(ui: PlaybackUi, bottomReserve: Dp) {
@@ -562,21 +589,12 @@ private fun AdaptivePlaybackLayout(ui: PlaybackUi) {
                 ) { page ->
                     if (page == 0) {
                         Column(modifier = Modifier.fillMaxSize()) {
-                            // 按钮叠在封面页 Pager 区域的底部空白里（红框位置），不占 Column 高度
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .weight(1f),
                             ) {
                                 AdaptiveArtworkPage(ui)
-                                PlaybackActionRow(
-                                    state = ui.state,
-                                    current = ui.current,
-                                    onOpenSleepTimer = ui.onOpenSleepTimer,
-                                    palette = palette,
-                                    modifier = Modifier.align(Alignment.BottomCenter),
-                                    onOpenSpeedDialog = ui.onOpenSpeedDialog,
-                                )
                             }
                             PlaybackDots(
                                 count = 2,
@@ -612,8 +630,8 @@ private fun AdaptivePlaybackLayout(ui: PlaybackUi) {
 }
 
 /**
- * 封面页：默认配置（标准封面样式 + 关闭轮播）下与 2.13.3 的 ArtworkPage 完全一致；
- * 换了封面样式 / 打开轮播时只调整封面的尺寸与摆放，标题与歌曲信息保持原位。
+ * 封面页：默认封面（关闭轮播）下与 2.13.3 的 ArtworkPage 完全一致；
+ * 打开轮播时只调整封面的尺寸与摆放，标题与歌曲信息保持原位。
  */
 @Composable
 private fun AdaptiveArtworkPage(ui: PlaybackUi) {
@@ -621,7 +639,7 @@ private fun AdaptiveArtworkPage(ui: PlaybackUi) {
     val palette = ui.palette
     val visual = ui.cover.visual
     if (isDefaultAdaptiveVisual(visual) && !ui.carouselActive) {
-        // 默认封面样式 + 关闭轮播：布局、尺寸、圆角、阴影与 2.13.3 的 ArtworkPage 完全一致
+        // 默认封面 + 关闭轮播：布局、尺寸、圆角、阴影与 2.13.3 的 ArtworkPage 完全一致
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -647,22 +665,23 @@ private fun AdaptiveArtworkPage(ui: PlaybackUi) {
                 titleStyle = MaterialTheme.typography.titleLarge,
                 titleWeight = FontWeight.Bold,
             )
+            Spacer(Modifier.height(18.dp))
+            PageActionRow(ui, palette)
         }
         return
     }
-    // 换了封面样式 / 打开轮播：只调整封面尺寸与摆放，标题与歌曲信息仍在封面页内、避开底部操作行
+    // 打开轮播：只调整封面尺寸与摆放，标题与歌曲信息仍在封面页内、避开底部操作行
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val hPad = if (ui.carouselActive) 12.dp else visual.horizontalPaddingDp.dp
         val availableW = (maxWidth - hPad * 2).coerceAtLeast(120.dp)
         val maxW = if (visual.maxWidthDp >= 1000f) availableW else minOf(availableW, visual.maxWidthDp.dp)
-        // 30dp 间距 + 信息块 + 底部操作行（56dp），矮屏上封面自动缩小
-        val heightLimit = (maxHeight - 214.dp).coerceAtLeast(120.dp)
+        // 30dp 间距 + 信息块 + 操作行，矮屏上封面自动缩小
+        val heightLimit = (maxHeight - 224.dp).coerceAtLeast(120.dp)
         val base = minOf(maxW, heightLimit).coerceAtLeast(96.dp)
         val central = if (ui.carouselActive) base * 0.68f else base
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = 56.dp)
                 .padding(horizontal = hPad),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
@@ -684,6 +703,8 @@ private fun AdaptiveArtworkPage(ui: PlaybackUi) {
                 titleStyle = MaterialTheme.typography.titleLarge,
                 titleWeight = FontWeight.Bold,
             )
+            Spacer(Modifier.height(18.dp))
+            PageActionRow(ui, palette)
         }
     }
 }
@@ -698,10 +719,9 @@ private fun isDefaultAdaptiveVisual(visual: CoverVisualSpec): Boolean =
         visual.cardPaddingDp == 10f &&
         visual.horizontalPaddingDp == 32f &&
         visual.maxWidthDp == 400f &&
-        visual.iconFraction == 0.26f &&
-        visual.tinySizeDp == 0f
+        visual.iconFraction == 0.26f
 
-// ------------------------------------------------------------------ 通用 Stacked（0/4/5/8/9/11/18）
+// ------------------------------------------------------------------ 通用 Stacked（0/4/5/8/11/18）
 
 @Composable
 private fun StackedPagerArea(ui: PlaybackUi, modifier: Modifier = Modifier) {
@@ -712,7 +732,7 @@ private fun StackedPagerArea(ui: PlaybackUi, modifier: Modifier = Modifier) {
             modifier = Modifier.fillMaxSize(),
         ) { page ->
             if (page == 0) {
-                CoverPageFrame(ui, actionOverlay = theme.actionOverlay) {
+                CoverPageFrame(ui, actionOverlay = false) {
                     StackedCoverPage(ui)
                 }
             } else {
@@ -728,7 +748,7 @@ private fun StackedCoverPage(ui: PlaybackUi) {
     val palette = ui.palette
     val current = ui.current
     val visual = ui.cover.visual
-    val actionReserve = if (theme.actionOverlay) 56.dp else 0.dp
+    val actionReserve = if (theme.actionOverlay) 68.dp else 0.dp
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val hPad = if (ui.carouselActive) 12.dp else visual.horizontalPaddingDp.dp
         val availableW = (maxWidth - hPad * 2).coerceAtLeast(120.dp)
@@ -741,7 +761,6 @@ private fun StackedCoverPage(ui: PlaybackUi) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = actionReserve)
                 .padding(horizontal = hPad),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
@@ -764,6 +783,10 @@ private fun StackedCoverPage(ui: PlaybackUi) {
                 titleWeight = FontWeight.Bold,
                 showAlbum = theme.showAlbumInPageInfo,
             )
+            if (theme.actionOverlay) {
+                Spacer(Modifier.height(20.dp))
+                PageActionRow(ui, palette)
+            }
         }
     }
 }
@@ -784,34 +807,6 @@ private fun StackedPlaybackLayout(ui: PlaybackUi) {
                 .fillMaxSize(),
         ) {
             when (theme.panel) {
-                BottomPanelKind.FrostedCard -> {
-                    // 9 BlurCard：顶栏下面整块磨砂卡片，卡片内容照常排在 Pager 外
-                    val cardShape = RoundedCornerShape(28.dp)
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
-                            .shadow(12.dp, cardShape, clip = false)
-                            .clip(cardShape)
-                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.66f))
-                            .border(1.dp, palette.ink.copy(alpha = 0.08f), cardShape)
-                            .padding(horizontal = 8.dp, vertical = 8.dp),
-                    ) {
-                        Column(modifier = Modifier.fillMaxSize()) {
-                            StackedPagerArea(ui, Modifier.fillMaxWidth().weight(1f))
-                            StandardSeekBar(ui)
-                            PlaybackTransport(
-                                state = state,
-                                actions = ui.actions,
-                                palette = palette,
-                                style = theme.transport,
-                                onOpenQueue = ui.onOpenQueue,
-                            )
-                        }
-                    }
-                }
-
                 BottomPanelKind.TonalSheet -> {
                     // 18 MD3：圆角底板包住进度条与控制区
                     StackedPagerArea(ui, Modifier.fillMaxWidth().weight(1f))
@@ -824,7 +819,7 @@ private fun StackedPlaybackLayout(ui: PlaybackUi) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 6.dp),
+                                .padding(top = 6.dp, bottom = 10.dp),
                         ) {
                             StandardSeekBar(ui)
                             PlaybackTransport(
@@ -854,7 +849,7 @@ private fun StackedPlaybackLayout(ui: PlaybackUi) {
                             style = theme.transport,
                             onOpenQueue = ui.onOpenQueue,
                         )
-                        Box(modifier = Modifier.padding(bottom = 2.dp)) {
+                        Box(modifier = Modifier.padding(bottom = 10.dp)) {
                             StandardSeekBar(ui, showLabels = false)
                         }
                     } else {
@@ -1012,15 +1007,11 @@ private fun PlainPlaybackLayout(ui: PlaybackUi) {
                     modifier = Modifier.fillMaxSize(),
                 ) { page ->
                     if (page == 0) {
-                        CoverPageFrame(
-                            ui,
-                            actionOverlay = false,
-                            inlineAction = true,
-                        ) {
+                        CoverPageFrame(ui, actionOverlay = false) {
                             PlainCoverPage(ui)
                         }
                     } else {
-                        LyricsPageWithSpacer(ui, CoverActionRowSlotHeight + CoverDotsSlotHeight)
+                        LyricsPageWithSpacer(ui, CoverDotsSlotHeight)
                     }
                 }
             }
@@ -1045,14 +1036,14 @@ private fun PlainCoverPage(ui: PlaybackUi) {
         val hPad = if (ui.carouselActive) 12.dp else visual.horizontalPaddingDp.dp
         val availableW = (maxWidth - hPad * 2).coerceAtLeast(120.dp)
         val maxW = if (visual.maxWidthDp >= 1000f) availableW else minOf(availableW, visual.maxWidthDp.dp)
-        val base = minOf(maxW, (maxHeight - 196.dp).coerceAtLeast(120.dp)).coerceAtLeast(96.dp)
+        val base = minOf(maxW, (maxHeight - 262.dp).coerceAtLeast(120.dp)).coerceAtLeast(96.dp)
         val central = if (ui.carouselActive) base * 0.68f else base
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = hPad, vertical = 2.dp),
             horizontalAlignment = Alignment.Start,
-            verticalArrangement = Arrangement.Top,
+            verticalArrangement = Arrangement.Center,
         ) {
             Text(
                 text = current.title,
@@ -1089,254 +1080,9 @@ private fun PlainCoverPage(ui: PlaybackUi) {
                 horizontalPadding = 0.dp,
                 verticalPadding = 8.dp,
             )
+            Spacer(Modifier.height(18.dp))
+            PageActionRow(ui, palette)
         }
-    }
-}
-
-// ------------------------------------------------------------------ 7 Tiny
-
-@Composable
-private fun TinyPlaybackLayout(ui: PlaybackUi) {
-    Scaffold(
-        containerColor = Color.Transparent,
-        contentWindowInsets = NoInsets,
-        topBar = { PlaybackTopBar(ui) },
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .padding(padding)
-                .fillMaxSize(),
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-            ) {
-                HorizontalPager(
-                    state = ui.pagerState,
-                    modifier = Modifier.fillMaxSize(),
-                ) { page ->
-                    if (page == 0) {
-                        CoverPageFrame(ui, actionOverlay = true) {
-                            TinyCoverPage(ui)
-                        }
-                    } else {
-                        LyricsPageWithSpacer(ui, CoverDotsSlotHeight)
-                    }
-                }
-            }
-            StandardSeekBar(ui, showLabels = false, trackThicknessDp = 3f)
-            PlaybackTransport(
-                state = ui.state,
-                actions = ui.actions,
-                palette = ui.palette,
-                style = TransportStyle.TinyCompact,
-                onOpenQueue = ui.onOpenQueue,
-            )
-        }
-    }
-}
-
-@Composable
-private fun TinyCoverPage(ui: PlaybackUi) {
-    val palette = ui.palette
-    val state = ui.state
-    val current = ui.current
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 56.dp),
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TinyCoverGroup(ui)
-            Spacer(Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = current.title,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = palette.ink,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "by - ${current.artist.ifBlank { current.album }}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = palette.mutedInk,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (current.album.isNotBlank() && current.album != current.artist) {
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = current.album,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = palette.mutedInk.copy(alpha = 0.8f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
-        Spacer(Modifier.height(22.dp))
-        PlaybackTrackInfo(
-            current = current,
-            color = palette.mutedInk.copy(alpha = 0.8f),
-            textAlign = TextAlign.Start,
-            horizontalPadding = 0.dp,
-            verticalPadding = 2.dp,
-        )
-        Spacer(Modifier.height(8.dp))
-        PlaybackTimeSummary(
-            state = state,
-            palette = palette,
-            textStyle = MaterialTheme.typography.titleMedium,
-        )
-    }
-}
-
-@Composable
-private fun TinyCoverGroup(ui: PlaybackUi) {
-    val visual = ui.cover.visual
-    val size = (visual.tinySizeDp.takeIf { it > 0f } ?: 72f).dp
-    if (ui.carouselActive) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            ui.neighbors.prevAlbumId?.let { id ->
-                MiniCover(albumId = id, modifier = Modifier.size(44.dp), shape = RoundedCornerShape(12.dp))
-            }
-            AnimatedCoverSurface(ui.current.albumId, ui.transition, visual, Modifier.size(size), trackKey = ui.current.id)
-            ui.neighbors.nextAlbumId?.let { id ->
-                MiniCover(albumId = id, modifier = Modifier.size(44.dp), shape = RoundedCornerShape(12.dp))
-            }
-        }
-    } else {
-        AnimatedCoverSurface(ui.current.albumId, ui.transition, visual, Modifier.size(size), trackKey = ui.current.id)
-    }
-}
-
-// ------------------------------------------------------------------ 14 Peek
-
-@Composable
-private fun PeekPlaybackLayout(ui: PlaybackUi) {
-    Scaffold(
-        containerColor = Color.Transparent,
-        contentWindowInsets = NoInsets,
-        topBar = { PlaybackTopBar(ui) },
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .padding(padding)
-                .fillMaxSize(),
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-            ) {
-                HorizontalPager(
-                    state = ui.pagerState,
-                    modifier = Modifier.fillMaxSize(),
-                ) { page ->
-                    if (page == 0) {
-                        CoverPageFrame(ui, actionOverlay = true) {
-                            PeekCoverPage(ui)
-                        }
-                    } else {
-                        LyricsPageWithSpacer(ui, CoverDotsSlotHeight)
-                    }
-                }
-            }
-            StandardSeekBar(ui)
-            PlaybackTransport(
-                state = ui.state,
-                actions = ui.actions,
-                palette = ui.palette,
-                style = TransportStyle.IconOnly,
-                onOpenQueue = ui.onOpenQueue,
-            )
-        }
-    }
-}
-
-@Composable
-private fun PeekCoverPage(ui: PlaybackUi) {
-    val palette = ui.palette
-    val current = ui.current
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 56.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            PeekCoverGroup(ui)
-            Spacer(Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "正在播放",
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
-                    color = palette.mutedInk,
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = current.title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = palette.ink,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = current.artist.ifBlank { current.album },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = palette.mutedInk,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        PlaybackTrackInfo(
-            current = current,
-            color = palette.mutedInk.copy(alpha = 0.8f),
-            textAlign = TextAlign.Start,
-            horizontalPadding = 0.dp,
-            verticalPadding = 6.dp,
-        )
-        Spacer(Modifier.weight(1f))
-    }
-}
-
-@Composable
-private fun PeekCoverGroup(ui: PlaybackUi) {
-    val visual = ui.cover.visual
-    val size = 96.dp
-    if (ui.carouselActive) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            ui.neighbors.prevAlbumId?.let { id ->
-                MiniCover(albumId = id, modifier = Modifier.size(48.dp), shape = RoundedCornerShape(14.dp))
-            }
-            AnimatedCoverSurface(ui.current.albumId, ui.transition, visual, Modifier.size(size), trackKey = ui.current.id)
-            ui.neighbors.nextAlbumId?.let { id ->
-                MiniCover(albumId = id, modifier = Modifier.size(48.dp), shape = RoundedCornerShape(14.dp))
-            }
-        }
-    } else {
-        AnimatedCoverSurface(ui.current.albumId, ui.transition, visual, Modifier.size(size), trackKey = ui.current.id)
     }
 }
 
@@ -1364,7 +1110,7 @@ private fun CirclePlaybackLayout(ui: PlaybackUi) {
                     modifier = Modifier.fillMaxSize(),
                 ) { page ->
                     if (page == 0) {
-                        CoverPageFrame(ui, actionOverlay = true) {
+                        CoverPageFrame(ui, actionOverlay = false) {
                             CircleCoverPage(ui)
                         }
                     } else {
@@ -1393,13 +1139,13 @@ private fun CircleCoverPage(ui: PlaybackUi) {
         val baseDia = minOf(
             (maxWidth - 64.dp).coerceAtLeast(120.dp),
             cover.visual.maxWidthDp.dp.coerceAtMost(320.dp),
-            (maxHeight - 228.dp).coerceAtLeast(120.dp),
+            (maxHeight - 238.dp).coerceAtLeast(120.dp),
         )
         val centralDia = if (ui.carouselActive) baseDia * 0.68f else baseDia
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = 56.dp, top = 4.dp)
+                .padding(top = 4.dp)
                 .padding(horizontal = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
@@ -1455,6 +1201,8 @@ private fun CircleCoverPage(ui: PlaybackUi) {
             }
             Spacer(Modifier.height(14.dp))
             PlaybackTrackInfo(current = current, color = palette.mutedInk.copy(alpha = 0.8f))
+            Spacer(Modifier.height(18.dp))
+            PageActionRow(ui, palette)
         }
     }
 }
@@ -1507,7 +1255,7 @@ private fun CircleVinyl(ui: PlaybackUi, diameter: Dp) {
     }
 }
 
-// ------------------------------------------------------------------ 2 / 6 / 12 / 16 / 17 全出血家族
+// ------------------------------------------------------------------ 12 / 17 全出血家族
 
 @Composable
 private fun FullBleedPlaybackLayout(ui: PlaybackUi) {
@@ -1556,13 +1304,8 @@ private fun FullBleedPlaybackLayout(ui: PlaybackUi) {
                 }
             }
             if (theme.infoBelowPager) {
-                if (theme.panel == BottomPanelKind.Card) {
-                    // 6 Card：操作行与圆点跟着封面滑走，下方卡片只留信息与控制
-                    FullBleedBottomCard(ui)
-                } else {
-                    // 12 Fit：surface 面板（顶部圆角）装信息、进度条与控制区
-                    FullBleedBottomSheet(ui)
-                }
+                // 12 Fit：surface 面板（顶部圆角）装信息、进度条与控制区
+                FullBleedBottomSheet(ui)
             } else {
                 StandardSeekBar(ui)
                 PlaybackTransport(
@@ -1589,88 +1332,12 @@ private fun FullBleedCoverPage(ui: PlaybackUi) {
                 prevAlbumId = ui.neighbors.prevAlbumId,
                 nextAlbumId = ui.neighbors.nextAlbumId,
                 modifier = Modifier.fillMaxSize(),
-                // 经典主题顶部有大标题，侧边条从标题下方开始，避免压字
-                topPaddingDp = if (theme.id == 16) 60f else 6f,
+                topPaddingDp = 6f,
             )
         }
         when (theme.id) {
-            2 -> {
-                // Full：底部居中歌名 / 歌手 / 歌曲信息
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 56.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Bottom,
-                ) {
-                    if (cover.placement != CoverPlacement.FullBleed) {
-                        Box(
-                            modifier = Modifier.weight(1f).fillMaxWidth(),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            CenteredFullBleedWidget(ui)
-                        }
-                    } else {
-                        Spacer(Modifier.weight(1f))
-                    }
-                    CoverInfoBlock(
-                        current = current,
-                        style = PageInfoStyle.TitleArtistTrackInfo,
-                        palette = palette,
-                        titleStyle = MaterialTheme.typography.titleLarge,
-                        titleWeight = FontWeight.Bold,
-                    )
-                }
-            }
-
-            16 -> {
-                // Classic：顶部大标题 + 底部歌曲信息，中间留给封面
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 56.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = current.title,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = palette.ink,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = current.artist.ifBlank { current.album },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = palette.mutedInk,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    if (cover.placement != CoverPlacement.FullBleed) {
-                        Box(
-                            modifier = Modifier.weight(1f).fillMaxWidth(),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            CenteredFullBleedWidget(ui)
-                        }
-                    } else {
-                        Spacer(Modifier.weight(1f))
-                    }
-                    PlaybackTrackInfo(
-                        current = current,
-                        color = palette.mutedInk.copy(alpha = 0.8f),
-                        horizontalPadding = 0.dp,
-                    )
-                }
-            }
-
             17 -> {
-                // Gradient：底部左对齐歌名 / "by - 歌手" / 歌曲信息
+                // Gradient：底部左对齐歌名 / 歌手 / 歌曲信息
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -1678,16 +1345,7 @@ private fun FullBleedCoverPage(ui: PlaybackUi) {
                     horizontalAlignment = Alignment.Start,
                     verticalArrangement = Arrangement.Bottom,
                 ) {
-                    if (cover.placement != CoverPlacement.FullBleed) {
-                        Box(
-                            modifier = Modifier.weight(1f).fillMaxWidth(),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            CenteredFullBleedWidget(ui)
-                        }
-                    } else {
-                        Spacer(Modifier.weight(1f))
-                    }
+                    Spacer(Modifier.weight(1f))
                     Text(
                         text = current.title,
                         style = MaterialTheme.typography.headlineSmall,
@@ -1700,7 +1358,7 @@ private fun FullBleedCoverPage(ui: PlaybackUi) {
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "by - ${current.artist.ifBlank { current.album }}",
+                        text = current.artist.ifBlank { current.album },
                         style = MaterialTheme.typography.bodyLarge,
                         color = palette.mutedInk,
                         textAlign = TextAlign.Start,
@@ -1718,101 +1376,7 @@ private fun FullBleedCoverPage(ui: PlaybackUi) {
                 }
             }
 
-            else -> {
-                // Card / Fit：信息在下方卡片 / 面板里，这里只负责封面（背景或居中部件）
-                if (cover.placement != CoverPlacement.FullBleed) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CenteredFullBleedWidget(ui)
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** 全出血主题在「圆形 / 卡片 / 全屏卡片」封面样式下的居中封面部件（可带轮播两侧）。 */
-@Composable
-private fun CenteredFullBleedWidget(ui: PlaybackUi) {
-    BoxWithConstraints(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center,
-    ) {
-        val hPad = if (ui.carouselActive) 12.dp else ui.cover.visual.horizontalPaddingDp.dp
-        val availableW = (maxWidth - hPad * 2).coerceAtLeast(120.dp)
-        val maxW = if (ui.cover.visual.maxWidthDp >= 1000f) availableW else minOf(availableW, ui.cover.visual.maxWidthDp.dp)
-        val base = minOf(maxW, (maxHeight - 40.dp).coerceAtLeast(120.dp)).coerceAtLeast(96.dp)
-        val central = if (ui.carouselActive) base * 0.68f else base
-        CarouselPeek(
-            prevAlbumId = ui.neighbors.prevAlbumId,
-            nextAlbumId = ui.neighbors.nextAlbumId,
-            enabled = ui.carouselActive,
-            centralWidth = central,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            AnimatedCoverSurface(ui.current.albumId, ui.transition, ui.cover.visual, Modifier.size(central), trackKey = ui.current.id)
-        }
-    }
-}
-
-/** 6 Card：下方圆角卡片，只放信息、进度条与控制区；操作行与圆点已在封面页里。 */
-@Composable
-private fun FullBleedBottomCard(ui: PlaybackUi) {
-    val theme = ui.theme
-    // 卡片是 Material surface 底，不跟封面用白字方案
-    val palette = surfacePanelPalette(ui)
-    val state = ui.state
-    val current = ui.current
-    Surface(
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 3.dp,
-        shadowElevation = 8.dp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 4.dp),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 4.dp),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 14.dp, end = 14.dp, top = 8.dp),
-            ) {
-                Text(
-                    text = current.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = palette.ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = current.artist.ifBlank { current.album },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = palette.mutedInk,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                PlaybackTrackInfo(
-                    current = current,
-                    color = palette.mutedInk.copy(alpha = 0.8f),
-                    textAlign = TextAlign.Start,
-                    horizontalPadding = 0.dp,
-                    verticalPadding = 4.dp,
-                )
-            }
-            StandardSeekBar(ui, palette = palette)
-            PlaybackTransport(
-                state = state,
-                actions = ui.actions,
-                palette = palette,
-                style = theme.transport,
-                onOpenQueue = ui.onOpenQueue,
-            )
+            else -> Unit
         }
     }
 }
@@ -1833,7 +1397,7 @@ private fun FullBleedBottomSheet(ui: PlaybackUi) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 12.dp),
+                .padding(top = 12.dp, bottom = 10.dp),
         ) {
             Column(
                 modifier = Modifier
