@@ -6,6 +6,7 @@ import com.melody.player.data.BackupRepository
 import com.melody.player.data.PlayEvent
 import com.melody.player.data.PlayStat
 import com.melody.player.data.Playlist
+import com.melody.player.data.SettingsRepository
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -111,7 +112,7 @@ class BackupLogicTest {
         assertEquals("flat", decoded.settings.equalizerPreset)
         assertEquals("blue", decoded.settings.appIcon)
         assertEquals("auto", decoded.settings.language)
-        assertEquals(1.5f, decoded.settings.lyricFontScale, 0.0001f)
+        assertEquals(SettingsRepository.MAX_LYRIC_FONT_SCALE, decoded.settings.lyricFontScale, 0.0001f)
     }
 
     @Test

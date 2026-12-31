@@ -49,9 +49,9 @@ object ManualLyricsRepository {
 
     private const val MSG_EMPTY = "文件是空的，没有可导入的歌词"
     private const val MSG_TOO_LARGE = "歌词文件太大（超过 2 MB），无法导入"
-    private const val MSG_ENCODING = "无法识别文件编码，请使用 UTF-8 或 GB18030 编码的 .lrc 文件"
-    private const val MSG_BINARY = "文件看起来不是文本歌词，请选择有效的 .lrc 文件"
-    private const val MSG_UNPARSEABLE = "没有解析出歌词内容，请确认是有效的 .lrc 文件"
+    private const val MSG_ENCODING = "无法识别文件编码，请使用 UTF-8 或 GB18030 编码的歌词文件"
+    private const val MSG_BINARY = "文件看起来不是文本歌词，请选择有效的 .lrc/.ttml/.yrc/.qrc/.krc 歌词文件"
+    private const val MSG_UNPARSEABLE = "没有解析出歌词内容，请确认是有效的 .lrc/.ttml/.yrc/.qrc/.krc 歌词文件"
 
     // ------------------------------------------------------------------ 路径与存在判断
 
@@ -127,7 +127,7 @@ object ManualLyricsRepository {
         if (text.isEmpty()) return ManualLyricsImportResult.Failure(MSG_EMPTY)
         if (looksBinary(text)) return ManualLyricsImportResult.Failure(MSG_BINARY)
 
-        val lyrics = LyricRepository.parseLrc(text)
+        val lyrics = LyricRepository.parseAny(text)
             ?: return ManualLyricsImportResult.Failure(MSG_UNPARSEABLE)
         return ManualLyricsImportResult.Success(lyrics)
     }
@@ -166,7 +166,7 @@ object ManualLyricsRepository {
      */
     suspend fun readLyrics(context: Context, trackId: Long): Lyrics? = withContext(Dispatchers.IO) {
         val text = readStoredText(context, trackId) ?: return@withContext null
-        runCatching { LyricRepository.parseLrc(text) }.getOrNull()
+        runCatching { LyricRepository.parseAny(text) }.getOrNull()
     }
 
     private fun readStoredText(context: Context, trackId: Long): String? {

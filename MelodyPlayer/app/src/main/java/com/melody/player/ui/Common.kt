@@ -12,8 +12,8 @@ val LocalOnlineLyrics = compositionLocalOf { true }
 /** 是否在播放界面展示格式 / 比特率 / 采样率（设置 → 正在播放）。 */
 val LocalShowTrackInfo = compositionLocalOf { true }
 
-/** 歌词字号缩放，1.0 为默认（设置 → 歌词设置）。 */
-val LocalLyricFontScale = compositionLocalOf { 1.0f }
+/** 歌词字号缩放，默认 1.2×（16sp 正文基准 → 19.2sp）；由设置注入。 */
+val LocalLyricFontScale = compositionLocalOf { 1.2f }
 
-/** 歌词行上下间距，单位 dp（设置 → 歌词设置）。 */
-val LocalLyricSpacing = compositionLocalOf { 9 }
+/** 歌词行上下内边距，单位 dp，默认 8（对齐 MeiloX）；由设置注入。 */
+val LocalLyricSpacing = compositionLocalOf { 8 }

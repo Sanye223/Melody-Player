@@ -1,6 +1,7 @@
 package com.melody.player.data.lyrics
 
 import com.melody.player.data.LyricRepository
+import com.melody.player.data.model.LyricsQuery
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -16,16 +17,20 @@ data class LyricsCandidate(
     val durationSec: Int,
     val hasSync: Boolean,
     val text: String,
+    /** 是否带真实逐字时间轴（TTML / YRC / QRC / KRC / 增强 LRC）。 */
+    val hasWordTiming: Boolean = false,
 )
 
 data class LyricsSearchOutcome(
     val candidates: List<LyricsCandidate>,
     val qqError: String? = null,
     val lrclibError: String? = null,
+    val otherErrors: List<String> = emptyList(),
 ) {
     val message: String?
         get() = when {
             candidates.isNotEmpty() -> null
+            otherErrors.isNotEmpty() -> otherErrors.joinToString("；")
             qqError != null && lrclibError != null -> "在线歌词搜索失败，请检查网络后重试"
             qqError != null -> qqError
             lrclibError != null -> lrclibError
@@ -34,8 +39,8 @@ data class LyricsSearchOutcome(
 }
 
 /**
- * 手动搜索歌词：同时查询 QQ 音乐与 LRCLIB，把两边结果整理成统一候选列表。
- * 手动搜索是明确的联网操作，不受“在线歌词”开关限制。
+ * 手动搜索歌词：并行查询逐字源（AMLL / 网易云 YRC / QQ QRC / 酷狗 KRC）与行级源（QQ 音乐 / LRCLIB），
+ * 把各方结果整理成统一候选列表（逐字候选排在前面）。手动搜索是明确的联网操作，不受“在线歌词”开关限制。
  */
 object LyricsSearch {
 
@@ -51,6 +56,14 @@ object LyricsSearch {
         val cleanTitle = title.trim()
         val cleanArtist = artist.trim()
         val durationSec = (durationMs / 1000L).toInt()
+        val query = LyricsQuery(
+            id = 0L,
+            path = null,
+            title = cleanTitle,
+            artist = cleanArtist,
+            album = album,
+            durationMs = durationMs,
+        )
 
         val qqJob = async {
             runCatching {
@@ -70,7 +83,7 @@ object LyricsSearch {
                 }
                 songs.mapIndexedNotNull { index, song ->
                     val text = lyrics.getOrNull(index)?.takeIf { it.isNotBlank() } ?: return@mapIndexedNotNull null
-                    val parsed = LyricRepository.parseLrc(text) ?: return@mapIndexedNotNull null
+                    val parsed = LyricRepository.parseAny(text) ?: return@mapIndexedNotNull null
                     LyricsCandidate(
                         id = "qq:${song.mid}",
                         provider = QqMusicClient.label,
@@ -80,6 +93,7 @@ object LyricsSearch {
                         durationSec = song.intervalSec,
                         hasSync = parsed.synced,
                         text = text,
+                        hasWordTiming = parsed.hasWordTiming,
                     )
                 }
             }
@@ -95,7 +109,7 @@ object LyricsSearch {
                     .filter { !it.instrumental }
                     .mapNotNull { record ->
                         val text = record.bestText?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                        val parsed = LyricRepository.parseLrc(text) ?: return@mapNotNull null
+                        val parsed = LyricRepository.parseAny(text) ?: return@mapNotNull null
                         LyricsCandidate(
                             id = "lrclib:${record.id}",
                             provider = LrclibClient.label,
@@ -105,23 +119,55 @@ object LyricsSearch {
                             durationSec = record.durationSec,
                             hasSync = parsed.synced,
                             text = text,
+                            hasWordTiming = parsed.hasWordTiming,
                         )
                     }
                     .take(LRCLIB_LIMIT)
                     .toList()
             }
         }
+        val amllJob = async { runCatching { AmllTtmlClient.searchCandidates(query) } }
+        val yrcJob = async { runCatching { NeteaseYrcClient.searchCandidates(query) } }
+        val qrcJob = async { runCatching { QqQrcClient.searchCandidates(query) } }
+        val krcJob = async { runCatching { KugouKrcClient.searchCandidates(query) } }
 
         val qqResult = qqJob.await()
         val lrclibResult = lrclibJob.await()
+        val wordResults = listOf(
+            amllJob.await() to "AMLL",
+            yrcJob.await() to "网易云",
+            qrcJob.await() to "QQ QRC",
+            krcJob.await() to "酷狗",
+        )
         val qqCandidates = qqResult.getOrNull().orEmpty()
         val lrclibCandidates = lrclibResult.getOrNull().orEmpty()
-        val combined = (qqCandidates + lrclibCandidates)
+        val wordCandidates = wordResults.flatMap { (result, _) ->
+            result.getOrNull().orEmpty().mapNotNull { candidate ->
+                val lyrics = candidate.lyrics
+                if (!lyrics.hasWordTiming) return@mapNotNull null
+                LyricsCandidate(
+                    id = candidate.id,
+                    provider = candidate.provider,
+                    title = candidate.title,
+                    artist = candidate.artist,
+                    album = candidate.album,
+                    durationSec = candidate.durationSec,
+                    hasSync = true,
+                    text = candidate.text,
+                    hasWordTiming = true,
+                )
+            }
+        }
+        val combined = (wordCandidates + qqCandidates + lrclibCandidates)
             .distinctBy { it.provider to it.id }
+        val otherErrors = wordResults.mapNotNull { (result, name) ->
+            result.exceptionOrNull()?.let { "$name 逐字歌词搜索失败" }
+        }
         LyricsSearchOutcome(
             candidates = LyricsSearchLogic.rank(combined, cleanTitle, cleanArtist, durationSec),
             qqError = qqResult.exceptionOrNull()?.let { it.message ?: "QQ音乐搜索失败" },
             lrclibError = lrclibResult.exceptionOrNull()?.let { it.message ?: "LRCLIB 搜索失败" },
+            otherErrors = otherErrors,
         )
     }
 }
@@ -138,8 +184,17 @@ object LyricsSearchLogic {
         val normTitle = normalize(queryTitle)
         val normArtist = normalize(queryArtist)
         return candidates.sortedWith(
-            compareBy<LyricsCandidate> { if (it.hasSync) 0 else 1 }
+            compareBy<LyricsCandidate> {
+                when {
+                    it.hasWordTiming -> 0
+                    it.hasSync -> 1
+                    else -> 2
+                }
+            }
                 .thenBy { matchScore(it, normTitle, normArtist) }
+                // 逐字候选先按来源优先级（AMLL → 网易云 → QQ → 酷狗）排，再按时长接近度；
+                // AMLL Hub 候选不带时长（0），不能因此被排到最后。行级候选仍按时长接近度优先。
+                .thenBy { if (it.hasWordTiming) providerPriority(it) else 0 }
                 .thenBy {
                     if (durationSec > 0 && it.durationSec > 0) {
                         abs(it.durationSec - durationSec)
@@ -147,9 +202,22 @@ object LyricsSearchLogic {
                         Int.MAX_VALUE
                     }
                 }
-                .thenBy { if (it.provider == QqMusicClient.label) 0 else 1 }
+                .thenBy { providerPriority(it) }
                 .thenBy { it.title.lowercase() },
         )
+    }
+
+    private fun providerPriority(candidate: LyricsCandidate): Int = when {
+        candidate.hasWordTiming -> when {
+            candidate.provider.contains("AMLL") -> 0
+            candidate.provider.contains("网易云") -> 1
+            candidate.provider.contains("QQ QRC") -> 2
+            candidate.provider.contains("酷狗") -> 3
+            else -> 4
+        }
+        candidate.provider == QqMusicClient.label -> 0
+        candidate.provider == LrclibClient.label -> 1
+        else -> 2
     }
 
     private fun matchScore(candidate: LyricsCandidate, normTitle: String, normArtist: String): Int {

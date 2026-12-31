@@ -24,7 +24,7 @@ data class AppSettings(
     val onlineArtwork: Boolean = true,
     /** 是否在播放界面显示格式 / 比特率 / 采样率。 */
     val showTrackInfo: Boolean = true,
-    /** 歌词字号缩放，1.2 为默认（范围 0.8~1.5），即正文 16sp → 19.2sp。 */
+    /** 歌词字号缩放，默认 1.2（范围 0.8~2.8），即正文 16sp → 19.2sp。 */
     val lyricFontScale: Float = SettingsRepository.DEFAULT_LYRIC_FONT_SCALE,
     /** 歌词行上下间距，单位 dp（范围 2~24）。 */
     val lyricSpacing: Int = SettingsRepository.DEFAULT_LYRIC_SPACING,
@@ -154,15 +154,18 @@ private val Context.settingsDataStore by preferencesDataStore(name = "melody_set
 object SettingsRepository {
 
     const val MIN_LYRIC_FONT_SCALE = 0.8f
-    const val MAX_LYRIC_FONT_SCALE = 1.5f
+    const val MAX_LYRIC_FONT_SCALE = 2.8f
     const val MIN_LYRIC_SPACING = 2
     const val MAX_LYRIC_SPACING = 24
 
-    /** 默认歌词字号：比正文大 20%（16sp → 19.2sp）。取值落在字号滑块的档位上。 */
+    /**
+     * 默认歌词字号：1.2×（正文基准 16sp × 1.2 = 19.2sp）。
+     * 字号滑块 0.8~2.8 按 0.05 一档（steps = 39），1.2 落在档位上。
+     */
     const val DEFAULT_LYRIC_FONT_SCALE = 1.2f
 
-    /** 默认上下间距：字号变大后间距收窄，整屏能多看两行。 */
-    const val DEFAULT_LYRIC_SPACING = 4
+    /** 默认上下间距：对齐 MeiloX 行内上下 8dp（相邻两行间距 8 + 1 + 8 = 17dp，见 LyricLayout）。 */
+    const val DEFAULT_LYRIC_SPACING = 8
 
     /** 历史页排序：按最近播放（默认）/ 按播放次数。 */
     const val HISTORY_SORT_RECENT = 0
@@ -243,8 +246,14 @@ object SettingsRepository {
     private const val LEGACY_LYRIC_FONT_SCALE = 1.0f
     private const val LEGACY_LYRIC_SPACING = 9
 
+    /** 2.17.0 及之前版本的默认行间距（4dp），仅用于一次性迁移。 */
+    private const val PREVIOUS_LYRIC_SPACING = 4
+
+    /** 2.17.x 曾把默认字号对齐 MeiloX 时的默认值（1.75×），现在默认改回 1.2×，仅用于一次性迁移。 */
+    private const val MEILOX_LYRIC_FONT_SCALE = 1.75f
+
     /** 设置项版本。改动默认值时必须 +1，老用户才会跟着升级。 */
-    private const val SETTINGS_SCHEMA = 3
+    private const val SETTINGS_SCHEMA = 5
 
     const val MIN_PLAYBACK_SPEED = 0.5f
     const val MAX_PLAYBACK_SPEED = 2.0f
@@ -324,8 +333,10 @@ object SettingsRepository {
 
     /**
      * 一次性设置迁移（按 schema 分阶段，每阶段只跑一次）：
-     * - 1 → 2：把仍是旧默认的歌词字号/间距（1.0× / 9dp）升级到 1.2× / 4dp；
-     *   用户自己调过的数值保留；
+     * - 1 → 2：把仍是旧默认的歌词字号/间距（1.0× / 9dp）升级到当时的默认 1.2× / 4dp；
+     * - 3 → 4：歌词间距默认对齐 MeiloX 的 8dp；仍停在旧默认（9dp / 4dp）或从未写过的键升级；
+     * - 4 → 5：歌词字号默认改回 1.2×（19.2sp）；仍是旧默认（1.0× / 1.75×）或从未写过键的升级，
+     *   用户自己调过的其它数值保留；
      * - 2 → 3：把首页专辑样式恢复为默认的方形卡片（旧版本里可能被设成了彩色卡片）。
      * 迁移只做这一次，之后用户仍可在设置里自由改回其它样式。
      */
@@ -342,9 +353,11 @@ object SettingsRepository {
         val spacing = prefs[Keys.LYRIC_SPACING]
         val homeAlbumStyle = prefs[Keys.HOME_ALBUM_GRID_STYLE]
         context.settingsDataStore.edit { p ->
-            if (previousSchema < 2) {
-                if (isLegacyDefaultFontScale(font)) p[Keys.LYRIC_FONT_SCALE] = DEFAULT_LYRIC_FONT_SCALE
+            if (previousSchema < 4) {
                 if (isLegacyDefaultSpacing(spacing)) p[Keys.LYRIC_SPACING] = DEFAULT_LYRIC_SPACING
+            }
+            if (previousSchema < 5 && isLegacyDefaultFontScale(font)) {
+                p[Keys.LYRIC_FONT_SCALE] = DEFAULT_LYRIC_FONT_SCALE
             }
             if (shouldResetHomeAlbumStyle(previousSchema, homeAlbumStyle)) {
                 p[Keys.HOME_ALBUM_GRID_STYLE] = DEFAULT_HOME_ALBUM_GRID_STYLE
@@ -362,11 +375,15 @@ object SettingsRepository {
 
     /** 该字号是否仍是旧默认（`null` 表示用户从未写过）。 */
     internal fun isLegacyDefaultFontScale(stored: Float?): Boolean =
-        stored == null || stored == LEGACY_LYRIC_FONT_SCALE
+        stored == null ||
+            stored == LEGACY_LYRIC_FONT_SCALE ||
+            stored == MEILOX_LYRIC_FONT_SCALE
 
     /** 该间距是否仍是旧默认（`null` 表示用户从未写过）。 */
     internal fun isLegacyDefaultSpacing(stored: Int?): Boolean =
-        stored == null || stored == LEGACY_LYRIC_SPACING
+        stored == null ||
+            stored == LEGACY_LYRIC_SPACING ||
+            stored == PREVIOUS_LYRIC_SPACING
 
     /** 旧版本没有这些键时取默认值；读到越界的历史脏数据也夹回允许范围。 */
     internal fun clampLyricOffsetMs(value: Int): Int =

@@ -167,3 +167,50 @@
 - [x] 激活态主色：播放页睡眠定时激活态为封面强调色（粉色）；播放队列弹层随机图标与当前曲高亮为主色（原为主题蓝）
 - [x] 正式 2.17.0 包（versionCode 60，正式签名）：覆盖安装后首次启动自动弹出更新日志并显示 v2.17.0 条目（中 / 英文）；播放「说爱你」暂停于 4.1s → `am force-stop` → 重开 App → `PAUSED`、同一首、位置 4124ms 恢复且不自动播放
 - [ ] 真机 / 删歌跳过 / 备份不入队列 / 多语言与其他 14.1、14.2 项仍按清单在真机回归（纯逻辑已由 `PlaybackSessionTest`、`SleepTimerTest`、`BackupLogicTest` 覆盖）
+
+## 15. 2.18.0 新功能：逐字歌词、播放模式按钮、默认字号与开源致谢
+
+> 本节对应 2.18.0（versionCode 61）。功能验证记录见 15.4（2.17.0 调试构建，MuMu 模拟器 Android 15 / 1080×2400）与 15.5（2.18.0 正式包覆盖安装）；其余真机项按清单回归。
+
+### 15.1 逐字歌词与歌词搜索 / 导入
+
+- [ ] 自动逐字：播放无本地歌词的曲目 → 歌词来源行最终显示 AMLL TTML / 网易云 YRC / QQ QRC / 酷狗 KRC 之一，逐字填充高亮跟随播放；全部逐字源未命中时回退 QQ 音乐 / LRCLIB 行级歌词
+- [ ] 本地优先：手动选择 / 导入的歌词最先显示；其次同名 `.lrc / .ttml / .yrc / .qrc / .krc`，再次音频内嵌歌词，最后才联网
+- [ ] 无感替换：有内嵌行级歌词时先显示行级整行高亮，逐字歌词命中后 Crossfade 平滑替换，不闪一下、不回到顶部、不跳行
+- [ ] 搜索面板：歌词页右上角搜索图标 → 面板预填歌名 / 歌手 → 点「搜索」→ 候选带「逐字 / 行级 + 来源 + 时长」标签；点选一个候选应用 → 来源变为「手动选择的歌词」，可从来源行移除；关闭自动在线歌词后仍可搜索
+- [ ] 手动导入：暂无歌词时点导入 → 分别选择 `.lrc`、`.ttml`、`.yrc`、`.qrc`、`.krc`（含增强 LRC）→ 解析成功并显示；损坏文件给出明确失败提示；已有歌词时隐藏导入图标
+- [ ] 缓存与负缓存：在线歌词命中后落盘 `.ttml / .yrc / .qrc / .krc`（行级 `.lrc`）与 `.source`；再次播放秒出不再联网；逐字结果替换旧行级缓存，行级回退不删除已有逐字缓存
+- [ ] 歌词设置：时间偏移 ±5 秒、字号 0.8–1.5×、上下间距 2–24dp 实时预览生效；点击歌词行可跳转
+
+### 15.2 播放模式按钮与默认歌词字号
+
+- [ ] 播放页左下角播放模式按钮连续点击依次为：顺序播放 → 列表循环 → 单曲循环 → 随机播放 → 顺序播放；图标随模式变化（顺序用静默墨色、其余用封面强调色），每次显示对应 Toast
+- [ ] 设置 → 歌词设置：字号显示 120%（默认 1.2× / 19.2sp）；旧安装升级后旧默认值自动迁移，用户自选的其他字号保留
+- [ ] 8 种语言下播放模式提示与设置文案显示正常
+
+### 15.3 关于页开源致谢
+
+- [ ] 设置 → 关于 向下滚动可见「开源致谢」分组：RetroMusicPlayer、Halcyon、MeiloX、accompanist-lyrics-ui、jixunmoe-go/qrc、Jetpack Compose、Media3、Coil、AMLL Hub、AMLL TTML DB、LRCLIB 共 11 项
+- [ ] 每个条目整行可点击并打开对应 GitHub 仓库；Jetpack Compose 与 Media3 为独立条目
+
+### 15.4 功能验证记录（MuMu 模拟器，Android 15，1080×2400；验证构建为 2.17.0 / code 60 调试包）
+
+- [x] 真实逐字覆盖率探针（JVM，直接调用生产客户端链，20 首样本排除「童话镇」）：**20/20 全部命中真实逐字歌词** —— AMLL TTML 6 首、网易云 YRC 9 首、QQ QRC 5 首；各首链耗时约 1.5–5.2s；单测 624 项 / 57 类全部通过（`TtmlParserTest` 12、`YrcParserTest` 15、`QrcParserTest` 12、`QrcCryptoTest` 5、`KrcParserTest` 10、`KrcCryptoTest` 6、`EnhancedLrcParserTest` 6、`AmllMatcherTest` 12、`NeteaseYrcClientParseTest` 6、`QqQrcClientTest` 10、`KugouKrcClientTest` 9 等）
+- [x] 晴天：歌词来源「内嵌歌词」，逐字高亮生效，截图 `D:\Melody\exports\_lyrics_font_12.png`
+- [x] 说爱你：先显示内嵌行级歌词，后台最终落盘 `0a71a5241c0fcf9597ebc5fd.qrc` + `.source` = `QQ QRC|说爱你 - 蔡依林`
+- [x] 枫：旧行级缓存 `88f51a10c869027c0de1ef0c.lrc` 升级为 `.yrc` + `.source` = `网易云 YRC|枫 - 周杰伦`，旧 `.lrc` 已删除；歌词页显示「网易云 YRC · 枫 - 周杰伦」（`exports\amll-fullscreen\qa-20270101-lyrics-3.png`）
+- [x] 倒带：模拟器上最终落盘 `6234af8f29c74637dac14697.qrc` + `.source` = `QQ QRC|倒带 - 蔡依林`，无 `amll2-miss`；模拟器到网易云接口网络不通 / 超时，AMLL 返回 Failed 而非 NotFound，属当前模拟器网络环境问题（同一链路 JVM 探针 20/20 含 AMLL Hub 兜底）
+- [x] 交换余生：歌词页显示「QQ QRC · 交换余生 - 林俊杰」，逐字高亮正常（README 截图 `docs/screenshots/lyrics-qq.jpg` 来源）
+- [x] 手动搜索探针（JVM）：刀马旦 20 候选 / 1.7s、倒带 13 候选 / 1.0s、晴天 19 候选 / 0.6s，结果带「逐字 / 行级 + 来源」标签、无错误
+- [x] 播放模式按钮：连续点击依次变为「顺序播放」→「列表循环」→「单曲循环」→「随机播放」，图标随状态变化，Toast 截图 `D:\Melody\exports\_mode_toast.png`；`PlaybackModeTest` 3 项通过
+- [x] 默认歌词字号：安装新版后设置页显示「歌词字号 120%」（旧安装 1.75× 迁移到 1.2 成功），歌词页字号明显变小（`exports\_lyrics_font_12.png`）；`LyricDefaultsMigrationTest` 7 项、`LyricLayoutSpecTest` 4 项通过
+- [x] 开源致谢：关于页滚动可见 11 个条目，点击 `jixunmoe-go/qrc` 与 `RetroMusicPlayer` 均在 Chrome 打开对应 GitHub 仓库；11 个仓库链接 `curl` 均返回 HTTP 200；截图 `exports\about-credits-top.png`、`about-credits-1.png`、`about-credit-click.png`、`about-credit-retro.png`
+- [ ] 未完成设备级验证：系统文件选择器逐格式手动导入、搜索面板点选应用并在 UI 确认来源切换、真机多语言 / 横竖屏 / 其他机型（解析与搜索逻辑已由单测覆盖）
+
+### 15.5 2.18.0 正式包验证记录（versionCode 61）
+
+- [x] `tools/release.ps1`：全量单测 624 项 / 57 类 / 0 失败 / 0 错误 / 0 跳过，`assembleRelease` 成功
+- [x] `aapt dump badging`：`com.melody.player` versionCode `61` / versionName `2.18.0`，minSdk 24 / targetSdk 35
+- [x] `apksigner verify --print-certs`：v2 签名校验通过，证书 `CN=Melody Player, O=Melody, C=CN`，SHA-256 `05d518316ed912b19d588565f6df6571f0f7410055c34bb6f686cd312d05d908`，与 2.17.0 正式包一致
+- [x] 模拟器（MuMu Android 15）：卸载旧调试包 → 安装 2.17.0 正式包 → `adb install -r` 覆盖安装 2.18.0 正式包成功；`dumpsys package` 显示 versionCode 61 / versionName 2.18.0；首次启动自动弹出更新日志并包含「2.18.0」及逐字歌词 / 播放模式 / 开源致谢条目（截图 `D:\Melody\exports\release-2.18.0-changelog.png`）
+- [x] APK：`Melody-Player-2.18.0-release.apk`，5,183,868 字节，SHA-256 `d8e15a2eba65d21e4f7d7901484d2fcc2c7789546208e598fe6142d708c2d656`；mapping `Melody-Player-2.18.0-mapping.txt.gz`，SHA-256 `f811e11b8c41691f0f7888847743b036416854bef4faf74334fb7f54e12a497d`

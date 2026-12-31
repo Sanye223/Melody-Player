@@ -33,6 +33,28 @@ internal data class ChangelogEntry(
 
 internal val changelogEntries: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "2.18.0",
+        date = "2027-01-01",
+        itemsZh = listOf(
+            "新增逐字歌词：自动匹配 AMLL TTML / 网易云 YRC / QQ QRC / 酷狗 KRC，跟随播放逐字高亮；没有逐字时间轴时回退到逐行歌词（QQ 音乐 / LRCLIB）",
+            "手动导入支持 .lrc（含增强 LRC）、.ttml、.yrc、.qrc、.krc；同名的本地逐字歌词文件优先加载；可解密的加密 KRC / QRC 自动解密，解析失败会明确提示",
+            "歌词搜索面板可同时搜索逐字与逐行来源：候选显示逐字 / 行级、来源与时长，点选即保存为手动歌词并优先使用；关闭自动在线歌词时仍可手动搜索",
+            "内嵌的逐行歌词会先显示，后台逐字歌词命中后平滑替换、不再闪一下；在线歌词按来源缓存到本机，下次播放无需重新联网",
+            "播放页的播放模式按钮补全为四态循环：顺序播放 → 列表循环 → 单曲循环 → 随机播放，图标与提示同步变化",
+            "默认歌词字号调整为 1.2×（19.2sp）；升级时旧的默认字号会自动迁移到新默认，自己设置过的字号保留",
+            "关于页新增「开源致谢」分组：所有条目可点击跳转到对应的 GitHub 仓库；Jetpack Compose 与 Media3 拆分为独立条目，并补充 MeiloX、accompanist-lyrics-ui、jixunmoe-go/qrc、Coil、AMLL Hub、AMLL TTML DB 与 LRCLIB 等的致谢",
+        ),
+        itemsEn = listOf(
+            "Added word-by-word lyrics: automatically matches AMLL TTML / NetEase YRC / QQ QRC / Kugou KRC and highlights words as they are sung, falling back to line-by-line lyrics (QQ Music / LRCLIB) when word timing is unavailable",
+            "Manual import now supports .lrc (including enhanced LRC), .ttml, .yrc, .qrc and .krc; same-name local word-by-word lyric files are picked up first, encrypted KRC / QRC files are decrypted when possible, and parse failures show a clear message",
+            "The lyric search panel now searches both word-by-word and line-by-line sources: candidates show word / line timing, source and duration, and tapping one saves it as manual lyrics with top priority; manual search still works with automatic online lyrics turned off",
+            "Embedded line-by-line lyrics appear first and are smoothly replaced once word-by-word lyrics arrive, without a flash; online lyrics are cached on device per source so the next play needs no network request",
+            "The playback mode button on the player now cycles through four states: Play in order → Repeat all → Repeat one → Shuffle, with matching icon and toast",
+            "The default lyric font size is now 1.2× (19.2sp); old default sizes migrate to the new default on upgrade while custom sizes are kept",
+            "The About page gains an Open-source credits section where every entry opens its GitHub repository; Jetpack Compose and Media3 are listed separately, and MeiloX, accompanist-lyrics-ui, jixunmoe-go/qrc, Coil, AMLL Hub, AMLL TTML DB and LRCLIB have been added",
+        ),
+    ),
+    ChangelogEntry(
         version = "2.17.0",
         date = "2026-12-31",
         itemsZh = listOf(

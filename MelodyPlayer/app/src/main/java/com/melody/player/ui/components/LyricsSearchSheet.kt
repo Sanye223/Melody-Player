@@ -98,7 +98,7 @@ fun LyricsSearchSheet(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text = "将联网搜索 QQ 音乐 / LRCLIB",
+                    text = "将联网搜索逐字歌词（AMLL / 网易云 / QQ / 酷狗）与行级歌词（QQ 音乐 / LRCLIB）",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -255,7 +255,13 @@ private fun LyricsCandidateRow(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             CandidateTag(text = candidate.provider)
-            CandidateTag(text = if (candidate.hasSync) "带时间轴" else "无时间轴")
+            CandidateTag(
+                text = when {
+                    candidate.hasWordTiming -> "逐字"
+                    candidate.hasSync -> "带时间轴"
+                    else -> "无时间轴"
+                },
+            )
         }
     }
 }

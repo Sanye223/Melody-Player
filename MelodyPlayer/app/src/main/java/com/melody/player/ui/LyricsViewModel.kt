@@ -83,7 +83,18 @@ class LyricsViewModel(application: Application) : AndroidViewModel(application) 
         job = viewModelScope.launch {
             _state.value = LyricsUiState(loading = true, queryKey = key)
             try {
-                val result = LyricRepository.load(getApplication(), query, onlineEnabled, forceRefresh)
+                val result = LyricRepository.load(
+                    context = getApplication(),
+                    query = query,
+                    onlineEnabled = onlineEnabled,
+                    forceRefresh = forceRefresh,
+                ) { partial ->
+                    // 渐进显示：先到的行级歌词（缓存或在线竞速先到）立刻交出，
+                    // 后台逐字结果稍后通过最终返回值无缝替换。旧请求的迟到结果不能覆盖当前歌曲。
+                    if (seq == requestSeq && !partial.isEmpty) {
+                        _state.value = LyricsUiState(loading = false, result = partial, queryKey = key)
+                    }
+                }
                 // 被取消的旧请求可能因阻塞 IO 晚一点才返回，绝不能覆盖当前请求的结果。
                 if (seq == requestSeq) {
                     _state.value = LyricsUiState(loading = false, result = result, queryKey = key)

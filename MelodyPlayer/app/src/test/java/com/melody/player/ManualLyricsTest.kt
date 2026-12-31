@@ -247,8 +247,9 @@ class ManualLyricsTest {
     // ------------------------------------------------------------------ 解析兼容
 
     @Test
-    fun `手动导入的歌词仍走统一的 LRC 解析规则`() {
-        // 多时间标签、offset 标签、逐字标签都由 LyricRepository.parseLrc 统一处理
+    fun `手动导入的歌词走统一解析 逐字标签解析为增强 LRC`() {
+        // 多时间标签、offset 标签、逐字标签由 LyricRepository.parseAny 统一处理；
+        // parseLrc 仍保持旧的行级解析行为（剥掉逐字标签）。
         val text = """
             [offset:-500]
             [00:10.00][01:00.00]重复的副歌
@@ -260,11 +261,14 @@ class ManualLyricsTest {
         assertEquals(3, lyrics.lines.size)
         assertEquals(9_500L, lyrics.lines[0].timeMs)
         assertEquals("重复的副歌", lyrics.lines[0].text)
+        assertFalse(lyrics.lines[0].hasWordTiming)
         // 排序后第二行是 00:20.00 - 500ms 的逐字标签行
         assertEquals(19_500L, lyrics.lines[1].timeMs)
         assertEquals("逐字", lyrics.lines[1].text)
         assertFalse(lyrics.lines.any { it.text.contains('<') })
-        // 与仓库公开的解析入口结果一致
-        assertEquals(LyricRepository.parseLrc(text), lyrics)
+        assertTrue(lyrics.lines[1].hasWordTiming)
+        assertEquals(listOf(19_500L, 19_700L), lyrics.lines[1].words.map { it.startMs })
+        // parseLrc 仍只给行级结果（旧单测 & 旧调用方兼容）
+        assertFalse(LyricRepository.parseLrc(text)!!.lines.any { it.hasWordTiming })
     }
 }

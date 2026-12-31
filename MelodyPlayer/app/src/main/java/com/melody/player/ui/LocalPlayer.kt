@@ -18,6 +18,8 @@ data class PlayerActions(
     val seekToKeepingPlayState: (Long) -> Unit = {},
     val toggleShuffle: () -> Unit = {},
     val cycleRepeatMode: () -> Unit = {},
+    /** 播放页左下角按钮：顺序播放 → 列表循环 → 单曲循环 → 随机播放循环切换。 */
+    val cyclePlayMode: () -> Unit = {},
     val setSleepTimer: (SleepTimerMode) -> Unit = {},
     /** 自定义睡眠定时（1~720 分钟，越界夹取）。 */
     val setSleepTimerCustom: (Int) -> Unit = {},

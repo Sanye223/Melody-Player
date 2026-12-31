@@ -1,5 +1,6 @@
 package com.melody.player.ui.components.nowplaying
 
+import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Speed
@@ -43,6 +45,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import com.melody.player.ui.i18n.AppLanguage
 import com.melody.player.ui.i18n.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -73,10 +76,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.media3.common.Player
 import com.melody.player.data.TrackInfo
 import com.melody.player.data.TrackInfoStore
 import com.melody.player.playback.NowPlaying
+import com.melody.player.playback.PlaybackMode
 import com.melody.player.playback.PlayerUiState
 import com.melody.player.playback.sleepTimerSummary
 import com.melody.player.ui.LocalFavoriteIds
@@ -493,7 +496,7 @@ fun PlaybackSeekBar(
 // ------------------------------------------------------------------ 播放控制
 
 /**
- * 底部控制区：循环 / 上一曲 / 播放暂停 / 下一曲 / 队列。
+ * 底部控制区：播放模式（顺序 / 列表循环 / 单曲循环 / 随机）/ 上一曲 / 播放暂停 / 下一曲 / 队列。
  *
  * [TransportStyle.Fab] 与原 2.13.3 的 TransportControls 完全一致（64dp 强调色 FAB、
  * 52dp 上/下一曲、左右各一个次要图标），其它样式只改按钮形态。
@@ -507,9 +510,25 @@ fun PlaybackTransport(
     onOpenQueue: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val repeatIcon = if (state.repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat
-    val repeatActive = state.repeatMode != Player.REPEAT_MODE_OFF
-    val repeatTint = if (repeatActive) palette.accent else palette.mutedInk
+    val playMode = PlaybackMode.of(state.shuffle, state.repeatMode)
+    val playModeIcon = when (playMode) {
+        PlaybackMode.SHUFFLE -> Icons.Rounded.Shuffle
+        PlaybackMode.LOOP_ONE -> Icons.Rounded.RepeatOne
+        else -> Icons.Rounded.Repeat
+    }
+    // 顺序播放用弱化的图标色，其余三种激活态用强调色；随机模式额外换成交叉箭头图标。
+    val playModeTint = if (playMode == PlaybackMode.ORDER) palette.mutedInk else palette.accent
+    val playModeLabel = AppLanguage.translate(playMode.label)
+    val context = LocalContext.current
+    val onCyclePlayMode: () -> Unit = {
+        val next = playMode.next()
+        actions.cyclePlayMode()
+        Toast.makeText(
+            context.applicationContext,
+            AppLanguage.translate(next.label),
+            Toast.LENGTH_SHORT,
+        ).show()
+    }
     val playIcon = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow
     val playDescription = if (state.isPlaying) "暂停" else "播放"
     val queueDescription = if (state.queueSize > 0) "播放队列（${state.queueSize} 首）" else "播放队列"
@@ -528,9 +547,9 @@ fun PlaybackTransport(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Retro 的按钮顺序：循环 / 上一曲 / 播放 / 下一曲 / 队列
-                IconButton(onClick = actions.cycleRepeatMode) {
-                    Icon(imageVector = repeatIcon, contentDescription = "循环模式", tint = repeatTint)
+                // Retro 的按钮顺序：播放模式 / 上一曲 / 播放 / 下一曲 / 队列
+                IconButton(onClick = onCyclePlayMode) {
+                    Icon(imageVector = playModeIcon, contentDescription = playModeLabel, tint = playModeTint)
                 }
                 IconButton(onClick = actions.previous, modifier = Modifier.size(sideButton)) {
                     Icon(imageVector = Icons.Rounded.SkipPrevious, contentDescription = "上一曲", modifier = Modifier.size(sideIcon))
@@ -567,8 +586,8 @@ fun PlaybackTransport(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = actions.cycleRepeatMode) {
-                    Icon(imageVector = repeatIcon, contentDescription = "循环模式", tint = repeatTint)
+                IconButton(onClick = onCyclePlayMode) {
+                    Icon(imageVector = playModeIcon, contentDescription = playModeLabel, tint = playModeTint)
                 }
                 IconButton(onClick = actions.previous, modifier = Modifier.size(52.dp)) {
                     Icon(imageVector = Icons.Rounded.SkipPrevious, contentDescription = "上一曲", modifier = Modifier.size(32.dp))
@@ -609,8 +628,8 @@ fun PlaybackTransport(
                     Icon(imageVector = playIcon, contentDescription = playDescription, modifier = Modifier.size(30.dp))
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = actions.cycleRepeatMode, modifier = Modifier.size(48.dp)) {
-                        Icon(imageVector = repeatIcon, contentDescription = "循环模式", tint = repeatTint, modifier = Modifier.size(24.dp))
+                    IconButton(onClick = onCyclePlayMode, modifier = Modifier.size(48.dp)) {
+                        Icon(imageVector = playModeIcon, contentDescription = playModeLabel, tint = playModeTint, modifier = Modifier.size(24.dp))
                     }
                     IconButton(onClick = actions.previous, modifier = Modifier.size(48.dp)) {
                         Icon(imageVector = Icons.Rounded.SkipPrevious, contentDescription = "上一曲", modifier = Modifier.size(28.dp))

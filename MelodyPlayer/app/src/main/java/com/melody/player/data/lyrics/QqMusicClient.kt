@@ -20,6 +20,8 @@ data class QqSong(
     val intervalSec: Int,
     /** 专辑封面用的 albummid，形如 002Neh8l0uciQZ；部分单曲没有，为空串。 */
     val albumMid: String = "",
+    /** QQ 音乐数字歌曲 ID（QRC 逐字歌词 `lyric_download.fcg?musicid=` 需要）；解析不到时为 0。 */
+    val songId: Long = 0L,
 )
 
 /**
@@ -145,7 +147,7 @@ object QqMusicClient {
      * 详情失败时保留基础信息：歌词仍能按 songmid 取，封面会自然退到 iTunes。
      */
     private fun enrich(song: QqSong): QqSong {
-        if (song.albumMid.isNotBlank()) return song
+        if (song.albumMid.isNotBlank() && song.songId > 0L) return song
         val body = try {
             LyricsHttp.get(
                 "$SONG_DETAIL_URL?songmid=${encode(song.mid)}&platform=yqq&format=json",
@@ -163,6 +165,7 @@ object QqMusicClient {
             album = detail.album ?: song.album,
             intervalSec = detail.intervalSec.takeIf { it > 0 } ?: song.intervalSec,
             albumMid = detail.albumMid.ifBlank { song.albumMid },
+            songId = detail.songId.takeIf { it > 0L } ?: song.songId,
         )
     }
 
@@ -204,6 +207,7 @@ object QqMusicClient {
                 album = null,
                 intervalSec = 0,
                 albumMid = "",
+                songId = readSongId(item),
             )
         }
         return songs
@@ -235,6 +239,7 @@ object QqMusicClient {
             album = album?.optString("name")?.takeIf { it.isNotBlank() && it != "null" },
             intervalSec = item.optInt("interval", 0),
             albumMid = album?.optString("mid")?.takeIf { it.isNotBlank() && it != "null" }.orEmpty(),
+            songId = readSongId(item),
         )
     }
 
@@ -276,6 +281,7 @@ object QqMusicClient {
                 album = item.optString("albumname").takeIf { it.isNotBlank() && it != "null" },
                 intervalSec = item.optInt("interval", 0),
                 albumMid = item.optString("albummid").takeIf { it.isNotBlank() && it != "null" }.orEmpty(),
+                songId = readSongId(item),
             )
         }
         return songs
@@ -347,6 +353,23 @@ object QqMusicClient {
 
     // ------------------------------------------------------------------ 工具
 
+    /**
+     * 取数字歌曲 ID（QRC 取词用）：兼容字符串 / 数字两种字段形态，优先 `songid`，没有再看 `id`。
+     * 联想搜索只有 `id` 字符串；旧版全量搜索两种字段都出现过；单曲详情是 `id`。解析不到返回 0。
+     */
+    private fun readSongId(item: JSONObject): Long {
+        for (key in SONG_ID_KEYS) {
+            val value = item.opt(key) ?: continue
+            val id = when (value) {
+                is Number -> value.toLong()
+                is String -> value.trim().toLongOrNull()
+                else -> null
+            }
+            if (id != null && id > 0L) return id
+        }
+        return 0L
+    }
+
     /** QQ 音乐部分接口会把 `[00:12.34]` 转义成 `[00&#58;12.34]`，这里还原。 */
     internal fun decodeEntities(text: String): String {
         if (!text.contains('&')) return text
@@ -384,4 +407,5 @@ object QqMusicClient {
 
     private val numericEntity = Regex("&#(\\d{1,5});")
     private val base64Pattern = Regex("^[A-Za-z0-9+/=\\r\\n]+$")
+    private val SONG_ID_KEYS = arrayOf("songid", "id")
 }

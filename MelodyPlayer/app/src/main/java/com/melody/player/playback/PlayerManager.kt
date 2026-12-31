@@ -1127,4 +1127,20 @@ object PlayerManager {
             else -> Player.REPEAT_MODE_OFF
         }
     }
+
+    /**
+     * 播放页左下角按钮：在 顺序播放 → 列表循环 → 单曲循环 → 随机播放 → 顺序播放 之间切换。
+     *
+     * 随机播放由本管理器真实重排列表（[applyShuffle]），进入随机时同时把循环设为列表循环，
+     * 这样随机模式会一轮一轮持续播放；离开随机时恢复基准队列并恢复原顺序播放语义。
+     */
+    fun cyclePlayMode() = withController { c ->
+        val next = PlaybackMode.of(shuffleEnabled, c.repeatMode).next()
+        applyShuffle(c, next == PlaybackMode.SHUFFLE)
+        c.repeatMode = when (next) {
+            PlaybackMode.ORDER -> Player.REPEAT_MODE_OFF
+            PlaybackMode.LOOP_ALL, PlaybackMode.SHUFFLE -> Player.REPEAT_MODE_ALL
+            PlaybackMode.LOOP_ONE -> Player.REPEAT_MODE_ONE
+        }
+    }
 }

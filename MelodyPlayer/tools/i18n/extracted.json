@@ -1,13 +1,13 @@
 {
   "generatedFrom": "MelodyPlayer/app/src/main/java",
-  "total": 623,
+  "total": 671,
   "entries": [
     {
       "key": "QQ音乐",
       "occurrences": 2,
       "locations": [
         "app/src/main/java/com/melody/player/data/artwork/OnlineArtworkClient.kt:187",
-        "app/src/main/java/com/melody/player/data/lyrics/QqMusicClient.kt:57"
+        "app/src/main/java/com/melody/player/data/lyrics/QqMusicClient.kt:59"
       ]
     },
     {
@@ -31,7 +31,7 @@
       "locations": [
         "app/src/main/java/com/melody/player/data/LibraryOrdering.kt:173",
         "app/src/main/java/com/melody/player/data/lyrics/LrclibClient.kt:107",
-        "app/src/main/java/com/melody/player/data/lyrics/QqMusicClient.kt:378",
+        "app/src/main/java/com/melody/player/data/lyrics/QqMusicClient.kt:401",
         "app/src/main/java/com/melody/player/data/MediaLibraryRepository.kt:176"
       ]
     },
@@ -39,92 +39,229 @@
       "key": "在线歌词已在设置中关闭",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/data/LyricRepository.kt:117"
+        "app/src/main/java/com/melody/player/data/LyricRepository.kt:153"
+      ]
+    },
+    {
+      "key": "没有找到这首歌的歌词",
+      "occurrences": 2,
+      "locations": [
+        "app/src/main/java/com/melody/player/data/LyricRepository.kt:229",
+        "app/src/main/java/com/melody/player/data/LyricRepository.kt:443"
+      ]
+    },
+    {
+      "key": "逐字歌词暂无收录",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/data/LyricRepository.kt:343"
       ]
     },
     {
       "key": "QQ音乐没有搜到「${query.title}」",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/data/LyricRepository.kt:189"
+        "app/src/main/java/com/melody/player/data/LyricRepository.kt:366"
       ]
     },
     {
       "key": "QQ音乐没有可用的搜索结果",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/data/LyricRepository.kt:197"
+        "app/src/main/java/com/melody/player/data/LyricRepository.kt:374"
       ]
     },
     {
       "key": "QQ音乐里这首歌暂无可用歌词",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/data/LyricRepository.kt:221"
+        "app/src/main/java/com/melody/player/data/LyricRepository.kt:398"
       ]
     },
     {
       "key": "QQ音乐请求失败",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/data/LyricRepository.kt:223"
+        "app/src/main/java/com/melody/player/data/LyricRepository.kt:400"
       ]
     },
     {
       "key": "QQ音乐请求失败：${throwable.javaClass.simpleName}",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/data/LyricRepository.kt:225"
+        "app/src/main/java/com/melody/player/data/LyricRepository.kt:402"
       ]
     },
     {
       "key": "LRCLIB 没有找到匹配歌词",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/data/LyricRepository.kt:242"
+        "app/src/main/java/com/melody/player/data/LyricRepository.kt:419"
       ]
     },
     {
       "key": "LRCLIB 歌词内容为空",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/data/LyricRepository.kt:244"
+        "app/src/main/java/com/melody/player/data/LyricRepository.kt:421"
       ]
     },
     {
       "key": "LRCLIB 请求失败",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/data/LyricRepository.kt:251"
+        "app/src/main/java/com/melody/player/data/LyricRepository.kt:428"
       ]
     },
     {
       "key": "LRCLIB 请求失败：${throwable.javaClass.simpleName}",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/data/LyricRepository.kt:253"
+        "app/src/main/java/com/melody/player/data/LyricRepository.kt:430"
       ]
     },
     {
       "key": "网络请求失败，请检查网络后重试",
-      "occurrences": 2,
+      "occurrences": 16,
       "locations": [
-        "app/src/main/java/com/melody/player/data/LyricRepository.kt:260",
-        "app/src/main/java/com/melody/player/data/lyrics/LyricsHttp.kt:52"
-      ]
-    },
-    {
-      "key": "没有找到这首歌的歌词",
-      "occurrences": 1,
-      "locations": [
-        "app/src/main/java/com/melody/player/data/LyricRepository.kt:270"
+        "app/src/main/java/com/melody/player/data/LyricRepository.kt:437",
+        "app/src/main/java/com/melody/player/data/lyrics/AmllTtmlClient.kt:412",
+        "app/src/main/java/com/melody/player/data/lyrics/AmllTtmlClient.kt:437",
+        "app/src/main/java/com/melody/player/data/lyrics/AmllTtmlClient.kt:466",
+        "app/src/main/java/com/melody/player/data/lyrics/AmllTtmlClient.kt:729",
+        "app/src/main/java/com/melody/player/data/lyrics/KugouKrcClient.kt:88",
+        "app/src/main/java/com/melody/player/data/lyrics/KugouKrcClient.kt:111",
+        "app/src/main/java/com/melody/player/data/lyrics/KugouKrcClient.kt:215",
+        "app/src/main/java/com/melody/player/data/lyrics/KugouKrcClient.kt:224",
+        "app/src/main/java/com/melody/player/data/lyrics/LyricsHttp.kt:52",
+        "app/src/main/java/com/melody/player/data/lyrics/NeteaseYrcClient.kt:81",
+        "app/src/main/java/com/melody/player/data/lyrics/NeteaseYrcClient.kt:137",
+        "app/src/main/java/com/melody/player/data/lyrics/NeteaseYrcClient.kt:169",
+        "app/src/main/java/com/melody/player/data/lyrics/NeteaseYrcClient.kt:228",
+        "app/src/main/java/com/melody/player/data/lyrics/QqQrcClient.kt:78",
+        "app/src/main/java/com/melody/player/data/lyrics/QqQrcClient.kt:208"
       ]
     },
     {
       "key": "歌词内容解析失败",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/data/LyricRepository.kt:278"
+        "app/src/main/java/com/melody/player/data/LyricRepository.kt:454"
+      ]
+    },
+    {
+      "key": "(?i)(live|现场|演唱会|unplugged|不插电)",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/data/lyrics/AmllTtmlClient.kt:65"
+      ]
+    },
+    {
+      "key": "(?i)(instrumental|inst\\.?|伴奏|纯音乐|卡拉ok|karaoke)",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/data/lyrics/AmllTtmlClient.kt:66"
+      ]
+    },
+    {
+      "key": "(?i)(remix|dj版|dj |mix版)",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/data/lyrics/AmllTtmlClient.kt:67"
+      ]
+    },
+    {
+      "key": "(?i)(\\bdemo\\b|小样)",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/data/lyrics/AmllTtmlClient.kt:68"
+      ]
+    },
+    {
+      "key": "(?i)(\\bcover\\b|翻唱)",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/data/lyrics/AmllTtmlClient.kt:69"
+      ]
+    },
+    {
+      "key": "(?i)(acoustic|木吉他版)",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/data/lyrics/AmllTtmlClient.kt:70"
+      ]
+    },
+    {
+      "key": "(?i)(piano|钢琴版|钢琴)",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/data/lyrics/AmllTtmlClient.kt:71"
+      ]
+    },
+    {
+      "key": "AMLL 逐字歌词",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/data/lyrics/AmllTtmlClient.kt:380"
+      ]
+    },
+    {
+      "key": "网易云音乐搜索超时",
+      "occurrences": 2,
+      "locations": [
+        "app/src/main/java/com/melody/player/data/lyrics/AmllTtmlClient.kt:402",
+        "app/src/main/java/com/melody/player/data/lyrics/NeteaseYrcClient.kt:68"
+      ]
+    },
+    {
+      "key": "AMLL 逐字歌词请求超时",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/data/lyrics/AmllTtmlClient.kt:407"
+      ]
+    },
+    {
+      "key": "AMLL 逐字歌词请求失败：${throwable.javaClass.simpleName}",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/data/lyrics/AmllTtmlClient.kt:417"
+      ]
+    },
+    {
+      "key": "网易云音乐搜索异常（HTTP $code）",
+      "occurrences": 2,
+      "locations": [
+        "app/src/main/java/com/melody/player/data/lyrics/AmllTtmlClient.kt:460",
+        "app/src/main/java/com/melody/player/data/lyrics/NeteaseYrcClient.kt:161"
+      ]
+    },
+    {
+      "key": "歌词服务返回异常（HTTP $code）",
+      "occurrences": 2,
+      "locations": [
+        "app/src/main/java/com/melody/player/data/lyrics/AmllTtmlClient.kt:724",
+        "app/src/main/java/com/melody/player/data/lyrics/LyricsHttp.kt:45"
+      ]
+    },
+    {
+      "key": "酷狗 KRC",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/data/lyrics/KugouKrcClient.kt:32"
+      ]
+    },
+    {
+      "key": "酷狗 KRC 请求超时",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/data/lyrics/KugouKrcClient.kt:83"
+      ]
+    },
+    {
+      "key": "酷狗 KRC 请求失败：${throwable.javaClass.simpleName}",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/data/lyrics/KugouKrcClient.kt:93"
       ]
     },
     {
@@ -135,61 +272,154 @@
       ]
     },
     {
-      "key": "歌词服务返回异常（HTTP $code）",
-      "occurrences": 1,
-      "locations": [
-        "app/src/main/java/com/melody/player/data/lyrics/LyricsHttp.kt:45"
-      ]
-    },
-    {
       "key": "在线歌词搜索失败，请检查网络后重试",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/data/lyrics/LyricsSearch.kt:29"
+        "app/src/main/java/com/melody/player/data/lyrics/LyricsSearch.kt:34"
       ]
     },
     {
       "key": "没有找到匹配的歌词",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/data/lyrics/LyricsSearch.kt:32"
+        "app/src/main/java/com/melody/player/data/lyrics/LyricsSearch.kt:37"
+      ]
+    },
+    {
+      "key": "网易云",
+      "occurrences": 2,
+      "locations": [
+        "app/src/main/java/com/melody/player/data/lyrics/LyricsSearch.kt:138",
+        "app/src/main/java/com/melody/player/data/lyrics/LyricsSearch.kt:213"
+      ]
+    },
+    {
+      "key": "酷狗",
+      "occurrences": 2,
+      "locations": [
+        "app/src/main/java/com/melody/player/data/lyrics/LyricsSearch.kt:140",
+        "app/src/main/java/com/melody/player/data/lyrics/LyricsSearch.kt:215"
+      ]
+    },
+    {
+      "key": "$name 逐字歌词搜索失败",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/data/lyrics/LyricsSearch.kt:164"
       ]
     },
     {
       "key": "QQ音乐搜索失败",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/data/lyrics/LyricsSearch.kt:123"
+        "app/src/main/java/com/melody/player/data/lyrics/LyricsSearch.kt:168"
       ]
     },
     {
       "key": "LRCLIB 搜索失败",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/data/lyrics/LyricsSearch.kt:124"
+        "app/src/main/java/com/melody/player/data/lyrics/LyricsSearch.kt:169"
+      ]
+    },
+    {
+      "key": "网易云 YRC",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/data/lyrics/NeteaseYrcClient.kt:34"
+      ]
+    },
+    {
+      "key": "网易云 YRC 请求超时",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/data/lyrics/NeteaseYrcClient.kt:76"
+      ]
+    },
+    {
+      "key": "网易云 YRC 请求失败：${exception.javaClass.simpleName}",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/data/lyrics/NeteaseYrcClient.kt:86"
+      ]
+    },
+    {
+      "key": "网易云音乐搜索失败：${exception.javaClass.simpleName}",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/data/lyrics/NeteaseYrcClient.kt:172"
+      ]
+    },
+    {
+      "key": "网易云歌词接口异常（HTTP $code）",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/data/lyrics/NeteaseYrcClient.kt:220"
+      ]
+    },
+    {
+      "key": "网易云歌词接口请求失败：${exception.javaClass.simpleName}",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/data/lyrics/NeteaseYrcClient.kt:231"
       ]
     },
     {
       "key": "QQ音乐搜索返回内容无法解析",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/data/lyrics/QqMusicClient.kt:184"
+        "app/src/main/java/com/melody/player/data/lyrics/QqMusicClient.kt:187"
       ]
     },
     {
       "key": "QQ音乐搜索返回异常（code=$code）",
       "occurrences": 2,
       "locations": [
-        "app/src/main/java/com/melody/player/data/lyrics/QqMusicClient.kt:188",
-        "app/src/main/java/com/melody/player/data/lyrics/QqMusicClient.kt:247"
+        "app/src/main/java/com/melody/player/data/lyrics/QqMusicClient.kt:191",
+        "app/src/main/java/com/melody/player/data/lyrics/QqMusicClient.kt:252"
       ]
     },
     {
       "key": "QQ音乐返回内容无法解析",
       "occurrences": 2,
       "locations": [
-        "app/src/main/java/com/melody/player/data/lyrics/QqMusicClient.kt:243",
-        "app/src/main/java/com/melody/player/data/lyrics/QqMusicClient.kt:286"
+        "app/src/main/java/com/melody/player/data/lyrics/QqMusicClient.kt:248",
+        "app/src/main/java/com/melody/player/data/lyrics/QqMusicClient.kt:292"
+      ]
+    },
+    {
+      "key": "QQ QRC 请求超时",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/data/lyrics/QqQrcClient.kt:73"
+      ]
+    },
+    {
+      "key": "QQ QRC 请求失败：${exception.javaClass.simpleName}",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/data/lyrics/QqQrcClient.kt:83"
+      ]
+    },
+    {
+      "key": "QQ音乐搜索超时",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/data/lyrics/QqQrcClient.kt:98"
+      ]
+    },
+    {
+      "key": "QQ音乐 QRC 接口返回异常（HTTP $code）",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/data/lyrics/QqQrcClient.kt:201"
+      ]
+    },
+    {
+      "key": "QQ音乐 QRC 请求失败：${exception.javaClass.simpleName}",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/data/lyrics/QqQrcClient.kt:211"
       ]
     },
     {
@@ -258,21 +488,21 @@
       ]
     },
     {
-      "key": "无法识别文件编码，请使用 UTF-8 或 GB18030 编码的 .lrc 文件",
+      "key": "无法识别文件编码，请使用 UTF-8 或 GB18030 编码的歌词文件",
       "occurrences": 1,
       "locations": [
         "app/src/main/java/com/melody/player/data/ManualLyricsRepository.kt:52"
       ]
     },
     {
-      "key": "文件看起来不是文本歌词，请选择有效的 .lrc 文件",
+      "key": "文件看起来不是文本歌词，请选择有效的 .lrc/.ttml/.yrc/.qrc/.krc 歌词文件",
       "occurrences": 1,
       "locations": [
         "app/src/main/java/com/melody/player/data/ManualLyricsRepository.kt:53"
       ]
     },
     {
-      "key": "没有解析出歌词内容，请确认是有效的 .lrc 文件",
+      "key": "没有解析出歌词内容，请确认是有效的 .lrc/.ttml/.yrc/.qrc/.krc 歌词文件",
       "occurrences": 1,
       "locations": [
         "app/src/main/java/com/melody/player/data/ManualLyricsRepository.kt:54"
@@ -343,37 +573,37 @@
       "key": "手动导入的歌词",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/data/model/Models.kt:75"
+        "app/src/main/java/com/melody/player/data/model/Models.kt:118"
       ]
     },
     {
       "key": "手动选择的歌词",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/data/model/Models.kt:78"
+        "app/src/main/java/com/melody/player/data/model/Models.kt:121"
       ]
     },
     {
       "key": "本地歌词文件",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/data/model/Models.kt:81"
+        "app/src/main/java/com/melody/player/data/model/Models.kt:124"
       ]
     },
     {
       "key": "内嵌歌词",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/data/model/Models.kt:84"
+        "app/src/main/java/com/melody/player/data/model/Models.kt:127"
       ]
     },
     {
       "key": "在线歌词",
       "occurrences": 3,
       "locations": [
-        "app/src/main/java/com/melody/player/data/model/Models.kt:87",
-        "app/src/main/java/com/melody/player/data/model/Models.kt:114",
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:858"
+        "app/src/main/java/com/melody/player/data/model/Models.kt:130",
+        "app/src/main/java/com/melody/player/data/model/Models.kt:157",
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:860"
       ]
     },
     {
@@ -402,9 +632,10 @@
     },
     {
       "key": "随机播放",
-      "occurrences": 4,
+      "occurrences": 5,
       "locations": [
         "app/src/main/java/com/melody/player/playback/NotificationControls.kt:27",
+        "app/src/main/java/com/melody/player/playback/PlaybackMode.kt:25",
         "app/src/main/java/com/melody/player/ui/components/QueueSheet.kt:470",
         "app/src/main/java/com/melody/player/ui/screens/DetailScreens.kt:211",
         "app/src/main/java/com/melody/player/ui/screens/SongsScreen.kt:188"
@@ -416,7 +647,7 @@
       "locations": [
         "app/src/main/java/com/melody/player/playback/NotificationControls.kt:29",
         "app/src/main/java/com/melody/player/ui/components/MiniPlayer.kt:534",
-        "app/src/main/java/com/melody/player/ui/components/nowplaying/PlaybackControls.kt:713",
+        "app/src/main/java/com/melody/player/ui/components/nowplaying/PlaybackControls.kt:732",
         "app/src/main/java/com/melody/player/ui/components/SongMenu.kt:300",
         "app/src/main/java/com/melody/player/ui/components/SongRow.kt:97"
       ]
@@ -427,9 +658,30 @@
       "locations": [
         "app/src/main/java/com/melody/player/playback/NotificationControls.kt:29",
         "app/src/main/java/com/melody/player/ui/components/MiniPlayer.kt:534",
-        "app/src/main/java/com/melody/player/ui/components/nowplaying/PlaybackControls.kt:713",
+        "app/src/main/java/com/melody/player/ui/components/nowplaying/PlaybackControls.kt:732",
         "app/src/main/java/com/melody/player/ui/components/SongMenu.kt:300",
         "app/src/main/java/com/melody/player/ui/components/SongRow.kt:97"
+      ]
+    },
+    {
+      "key": "顺序播放",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/playback/PlaybackMode.kt:16"
+      ]
+    },
+    {
+      "key": "列表循环",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/playback/PlaybackMode.kt:19"
+      ]
+    },
+    {
+      "key": "单曲循环",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/playback/PlaybackMode.kt:22"
       ]
     },
     {
@@ -530,33 +782,33 @@
       "key": "已导入 $imported 首，跳过 $skipped 首",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/AppRoot.kt:576"
+        "app/src/main/java/com/melody/player/ui/AppRoot.kt:577"
       ]
     },
     {
       "key": "已导出 M3U",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/AppRoot.kt:635"
+        "app/src/main/java/com/melody/player/ui/AppRoot.kt:636"
       ]
     },
     {
       "key": "导出 M3U 失败",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/AppRoot.kt:635"
+        "app/src/main/java/com/melody/player/ui/AppRoot.kt:636"
       ]
     },
     {
       "key": "设置",
       "occurrences": 7,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/AppRoot.kt:1277",
+        "app/src/main/java/com/melody/player/ui/AppRoot.kt:1278",
         "app/src/main/java/com/melody/player/ui/screens/AlbumsScreen.kt:100",
         "app/src/main/java/com/melody/player/ui/screens/ArtistsScreen.kt:113",
         "app/src/main/java/com/melody/player/ui/screens/ForYouScreen.kt:206",
         "app/src/main/java/com/melody/player/ui/screens/PlaylistsScreen.kt:169",
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:128",
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:130",
         "app/src/main/java/com/melody/player/ui/screens/SongsScreen.kt:174"
       ]
     },
@@ -564,28 +816,28 @@
       "key": "需要音乐访问权限",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/AppRoot.kt:1302"
+        "app/src/main/java/com/melody/player/ui/AppRoot.kt:1303"
       ]
     },
     {
       "key": "为了扫描并播放你设备上的本地音乐，请授予音频读取权限。音乐文件与播放记录只保留在本机；仅当你开启在线歌词或封面时才会联网查询，不会上传音频文件。",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/AppRoot.kt:1308"
+        "app/src/main/java/com/melody/player/ui/AppRoot.kt:1309"
       ]
     },
     {
       "key": "授予权限",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/AppRoot.kt:1314"
+        "app/src/main/java/com/melody/player/ui/AppRoot.kt:1315"
       ]
     },
     {
       "key": "前往系统设置",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/AppRoot.kt:1317"
+        "app/src/main/java/com/melody/player/ui/AppRoot.kt:1318"
       ]
     },
     {
@@ -704,10 +956,10 @@
         "app/src/main/java/com/melody/player/ui/screens/PlaylistDetailScreen.kt:1123",
         "app/src/main/java/com/melody/player/ui/screens/PlaylistsScreen.kt:592",
         "app/src/main/java/com/melody/player/ui/screens/PlaylistsScreen.kt:618",
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1327",
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1580",
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1667",
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1719"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1330",
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1583",
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1670",
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1722"
       ]
     },
     {
@@ -739,544 +991,593 @@
       ]
     },
     {
-      "key": "新增「上次播放续播」：重新打开 App（包括进程被杀 / 重启后）恢复上次的歌曲、播放队列、进度、随机顺序与循环模式；停在原进度、不自动播放，曲库中已不存在的曲目自动跳过",
+      "key": "新增逐字歌词：自动匹配 AMLL TTML / 网易云 YRC / QQ QRC / 酷狗 KRC，跟随播放逐字高亮；没有逐字时间轴时回退到逐行歌词（QQ 音乐 / LRCLIB）",
       "occurrences": 1,
       "locations": [
         "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:39"
       ]
     },
     {
-      "key": "设置 → 播放新增「记住上次播放」开关（默认开启）：关闭后不保存也不恢复播放现场；播放队列与进度不写入备份 JSON",
+      "key": "手动导入支持 .lrc（含增强 LRC）、.ttml、.yrc、.qrc、.krc；同名的本地逐字歌词文件优先加载；可解密的加密 KRC / QRC 自动解密，解析失败会明确提示",
       "occurrences": 1,
       "locations": [
         "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:40"
       ]
     },
     {
-      "key": "睡眠定时增强：新增自定义 1~720 分钟、播完当前歌曲与播完当前队列；停止前最后 10 秒线性渐弱淡出",
+      "key": "歌词搜索面板可同时搜索逐字与逐行来源：候选显示逐字 / 行级、来源与时长，点选即保存为手动歌词并优先使用；关闭自动在线歌词时仍可手动搜索",
       "occurrences": 1,
       "locations": [
         "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:41"
       ]
     },
     {
-      "key": "播放页睡眠定时 / 倍速 / 收藏的激活态改为跟随当前歌曲封面主色（不再是主题蓝）；播放队列的随机开关、当前曲高亮与拖动手柄也跟随封面主色",
+      "key": "内嵌的逐行歌词会先显示，后台逐字歌词命中后平滑替换、不再闪一下；在线歌词按来源缓存到本机，下次播放无需重新联网",
       "occurrences": 1,
       "locations": [
         "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:42"
       ]
     },
     {
+      "key": "播放页的播放模式按钮补全为四态循环：顺序播放 → 列表循环 → 单曲循环 → 随机播放，图标与提示同步变化",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:43"
+      ]
+    },
+    {
+      "key": "默认歌词字号调整为 1.2×（19.2sp）；升级时旧的默认字号会自动迁移到新默认，自己设置过的字号保留",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:44"
+      ]
+    },
+    {
+      "key": "关于页新增「开源致谢」分组：所有条目可点击跳转到对应的 GitHub 仓库；Jetpack Compose 与 Media3 拆分为独立条目，并补充 MeiloX、accompanist-lyrics-ui、jixunmoe-go/qrc、Coil、AMLL Hub、AMLL TTML DB 与 LRCLIB 等的致谢",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:45"
+      ]
+    },
+    {
+      "key": "新增「上次播放续播」：重新打开 App（包括进程被杀 / 重启后）恢复上次的歌曲、播放队列、进度、随机顺序与循环模式；停在原进度、不自动播放，曲库中已不存在的曲目自动跳过",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:61"
+      ]
+    },
+    {
+      "key": "设置 → 播放新增「记住上次播放」开关（默认开启）：关闭后不保存也不恢复播放现场；播放队列与进度不写入备份 JSON",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:62"
+      ]
+    },
+    {
+      "key": "睡眠定时增强：新增自定义 1~720 分钟、播完当前歌曲与播完当前队列；停止前最后 10 秒线性渐弱淡出",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:63"
+      ]
+    },
+    {
+      "key": "播放页睡眠定时 / 倍速 / 收藏的激活态改为跟随当前歌曲封面主色（不再是主题蓝）；播放队列的随机开关、当前曲高亮与拖动手柄也跟随封面主色",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:64"
+      ]
+    },
+    {
       "key": "圆形主题进度环支持按住 / 拖动调整进度：点环上任意位置跳转，播放中保持继续播放、暂停时保持暂停",
-      "occurrences": 1,
-      "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:55"
-      ]
-    },
-    {
-      "key": "收听统计新增「今日」统计（今日播放次数 / 今日收听时长 / 今日听过的曲目），卡片样式与总览卡片统一",
-      "occurrences": 1,
-      "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:56"
-      ]
-    },
-    {
-      "key": "收听统计柱状图改为按住 0.3 秒显示详情，长按后直接上下滑即可滚动页面并收起提示",
-      "occurrences": 1,
-      "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:57"
-      ]
-    },
-    {
-      "key": "「我的音乐」随机播放按钮改为圆形纯图标，颜色跟随当前歌曲封面主色；每次点击随机挑选第一首歌",
-      "occurrences": 1,
-      "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:58"
-      ]
-    },
-    {
-      "key": "修复点击随机播放时迷你播放器闪一帧蓝色：提前预取并缓存封面主色，取色期间沿用上一首颜色",
-      "occurrences": 1,
-      "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:59"
-      ]
-    },
-    {
-      "key": "播放页主题精简为 12 套：移除全屏、卡片、迷你、模糊卡片、半露与经典；移除「封面样式」设置，各主题按自带封面位置显示封面，旧设置自动回退到自适应",
-      "occurrences": 1,
-      "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:73"
-      ]
-    },
-    {
-      "key": "播放页底部适配三键导航栏与手势导航：进度条、控制区与底部面板不再被系统导航栏遮挡，带底部面板的主题面板底边贴住导航栏",
-      "occurrences": 1,
-      "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:74"
-      ]
-    },
-    {
-      "key": "调整播放页留白：睡眠 / 倍速 / 收藏操作行移到歌曲信息正下方，上下留白更均匀；顶栏歌名不再与封面页信息重复",
-      "occurrences": 1,
-      "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:75"
-      ]
-    },
-    {
-      "key": "修复播放速度弹窗在部分机型上预设按钮文字换行，并加大播放速度与音调弹窗的行距",
-      "occurrences": 1,
-      "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:76"
-      ]
-    },
-    {
-      "key": "更新日志正文字号放大，并补齐 GitHub 上发布过的全部历史版本（2.12.2 / 2.11.0 / 2.6.1）",
       "occurrences": 1,
       "locations": [
         "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:77"
       ]
     },
     {
-      "key": "迷你播放器深色模式下收藏、上一曲、下一曲图标提亮；极简主题底部进度条底部留白加大",
+      "key": "收听统计新增「今日」统计（今日播放次数 / 今日收听时长 / 今日听过的曲目），卡片样式与总览卡片统一",
       "occurrences": 1,
       "locations": [
         "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:78"
       ]
     },
     {
-      "key": "歌单详情拖动左侧手柄排序时，拖到列表下边缘或上边缘会自动滚动（与播放队列同一手感：越靠近边缘越快），长歌单可以把曲目一拖到底 / 一拖到顶",
+      "key": "收听统计柱状图改为按住 0.3 秒显示详情，长按后直接上下滑即可滚动页面并收起提示",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:93"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:79"
       ]
     },
     {
-      "key": "被拖动的曲目改为浮在列表上层跟随手指，浮层始终留在列表视口内：自动滚动时贴住上 / 下边缘，列表滚到顶 / 底后回到对应槽位；即使原位置滚出屏幕也不会中断拖动，轻点手柄不会误触发拖动",
+      "key": "「我的音乐」随机播放按钮改为圆形纯图标，颜色跟随当前歌曲封面主色；每次点击随机挑选第一首歌",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:94"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:80"
       ]
     },
     {
-      "key": "同步修正播放队列拖动排序：自动滚动途中被拖行同样贴住列表上 / 下边缘，不再短暂滚出视口",
+      "key": "修复点击随机播放时迷你播放器闪一帧蓝色：提前预取并缓存封面主色，取色期间沿用上一首颜色",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:81"
+      ]
+    },
+    {
+      "key": "播放页主题精简为 12 套：移除全屏、卡片、迷你、模糊卡片、半露与经典；移除「封面样式」设置，各主题按自带封面位置显示封面，旧设置自动回退到自适应",
       "occurrences": 1,
       "locations": [
         "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:95"
       ]
     },
     {
+      "key": "播放页底部适配三键导航栏与手势导航：进度条、控制区与底部面板不再被系统导航栏遮挡，带底部面板的主题面板底边贴住导航栏",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:96"
+      ]
+    },
+    {
+      "key": "调整播放页留白：睡眠 / 倍速 / 收藏操作行移到歌曲信息正下方，上下留白更均匀；顶栏歌名不再与封面页信息重复",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:97"
+      ]
+    },
+    {
+      "key": "修复播放速度弹窗在部分机型上预设按钮文字换行，并加大播放速度与音调弹窗的行距",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:98"
+      ]
+    },
+    {
+      "key": "更新日志正文字号放大，并补齐 GitHub 上发布过的全部历史版本（2.12.2 / 2.11.0 / 2.6.1）",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:99"
+      ]
+    },
+    {
+      "key": "迷你播放器深色模式下收藏、上一曲、下一曲图标提亮；极简主题底部进度条底部留白加大",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:100"
+      ]
+    },
+    {
+      "key": "歌单详情拖动左侧手柄排序时，拖到列表下边缘或上边缘会自动滚动（与播放队列同一手感：越靠近边缘越快），长歌单可以把曲目一拖到底 / 一拖到顶",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:115"
+      ]
+    },
+    {
+      "key": "被拖动的曲目改为浮在列表上层跟随手指，浮层始终留在列表视口内：自动滚动时贴住上 / 下边缘，列表滚到顶 / 底后回到对应槽位；即使原位置滚出屏幕也不会中断拖动，轻点手柄不会误触发拖动",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:116"
+      ]
+    },
+    {
+      "key": "同步修正播放队列拖动排序：自动滚动途中被拖行同样贴住列表上 / 下边缘，不再短暂滚出视口",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:117"
+      ]
+    },
+    {
       "key": "For you「新音乐混音」对齐上游：只从没听过或 30 天没听过的曲目里抽取，候选不足 10 首时整块隐藏；改为 5 列斜切拼贴（8 张封面 + 2×2 文字卡），点文字卡从第 1 首起按顺序播放，点单张封面则插播到下一首",
-      "occurrences": 1,
-      "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:107"
-      ]
-    },
-    {
-      "key": "For you 快捷按钮升级为历史播放 / 最近添加 / 最多播放 / 我的最爱：恢复「最多播放」入口，「我的最爱」回到快捷区并取代「随机播放」",
-      "occurrences": 1,
-      "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:108"
-      ]
-    },
-    {
-      "key": "新增「每日推荐」（按收听统计与收藏每日更新，最多 12 首，点标题查看全部）、「最近添加」分区与「最近 7 天」收听摘要卡片（点卡片进入收听统计）",
-      "occurrences": 1,
-      "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:109"
-      ]
-    },
-    {
-      "key": "设置 → 外观新增「显示首页横幅」「显示新音乐混音」开关（默认开启）；关闭横幅后首页只显示紧凑的头像、问候语与昵称行",
-      "occurrences": 1,
-      "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:110"
-      ]
-    },
-    {
-      "key": "收听统计的「收听时段分布」与「最近 30 天播放趋势」柱状图支持按住 / 拖动柱子，在该柱子上方查看时间或日期、播放次数与实际收听时长；柱宽上限 24dp 并在槽位居中，最近 7 天趋势图的柱子不再过粗",
-      "occurrences": 1,
-      "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:111"
-      ]
-    },
-    {
-      "key": "修复：空曲库下「重新扫描」无响应；新音乐混音在曲库不足 8 首时的空白格、文案与起始下标问题；无播放记录时「最多播放」不可点",
-      "occurrences": 1,
-      "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:112"
-      ]
-    },
-    {
-      "key": "新增收听统计页：For you 顶栏柱状图入口，支持最近 7 天 / 30 天 / 全部；展示总播放次数、收听时长、听过的曲目数、最常听歌曲 / 专辑 / 艺术家、24 小时时段分布、30 天趋势与最近播放",
-      "occurrences": 1,
-      "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:127"
-      ]
-    },
-    {
-      "key": "收听时长改为按实际播放时间累计：暂停不计，暂停 / 切歌 / 每约 30 秒自动保存；旧播放记录没有实际时长时按曲目时长估算",
-      "occurrences": 1,
-      "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:128"
-      ]
-    },
-    {
-      "key": "歌词页支持重新搜索歌词：合并搜索 QQ 音乐与 LRCLIB，点选结果即可应用为手动歌词，并可在歌词来源处移除；关闭自动在线歌词时仍可手动搜索",
       "occurrences": 1,
       "locations": [
         "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:129"
       ]
     },
     {
-      "key": "歌单支持导入 / 导出 M3U：歌单页菜单导入新建歌单（重名自动加序号），详情页菜单导出 UTF-8 M3U；歌单详情曲目改用左侧拖动手柄排序，移除上下箭头",
+      "key": "For you 快捷按钮升级为历史播放 / 最近添加 / 最多播放 / 我的最爱：恢复「最多播放」入口，「我的最爱」回到快捷区并取代「随机播放」",
       "occurrences": 1,
       "locations": [
         "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:130"
       ]
     },
     {
-      "key": "播放统计随备份与恢复导出导入并兼容旧备份；新增文案同步 8 种语言；工程目录更名为 MelodyPlayer",
+      "key": "新增「每日推荐」（按收听统计与收藏每日更新，最多 12 首，点标题查看全部）、「最近添加」分区与「最近 7 天」收听摘要卡片（点卡片进入收听统计）",
       "occurrences": 1,
       "locations": [
         "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:131"
       ]
     },
     {
+      "key": "设置 → 外观新增「显示首页横幅」「显示新音乐混音」开关（默认开启）；关闭横幅后首页只显示紧凑的头像、问候语与昵称行",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:132"
+      ]
+    },
+    {
+      "key": "收听统计的「收听时段分布」与「最近 30 天播放趋势」柱状图支持按住 / 拖动柱子，在该柱子上方查看时间或日期、播放次数与实际收听时长；柱宽上限 24dp 并在槽位居中，最近 7 天趋势图的柱子不再过粗",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:133"
+      ]
+    },
+    {
+      "key": "修复：空曲库下「重新扫描」无响应；新音乐混音在曲库不足 8 首时的空白格、文案与起始下标问题；无播放记录时「最多播放」不可点",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:134"
+      ]
+    },
+    {
+      "key": "新增收听统计页：For you 顶栏柱状图入口，支持最近 7 天 / 30 天 / 全部；展示总播放次数、收听时长、听过的曲目数、最常听歌曲 / 专辑 / 艺术家、24 小时时段分布、30 天趋势与最近播放",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:149"
+      ]
+    },
+    {
+      "key": "收听时长改为按实际播放时间累计：暂停不计，暂停 / 切歌 / 每约 30 秒自动保存；旧播放记录没有实际时长时按曲目时长估算",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:150"
+      ]
+    },
+    {
+      "key": "歌词页支持重新搜索歌词：合并搜索 QQ 音乐与 LRCLIB，点选结果即可应用为手动歌词，并可在歌词来源处移除；关闭自动在线歌词时仍可手动搜索",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:151"
+      ]
+    },
+    {
+      "key": "歌单支持导入 / 导出 M3U：歌单页菜单导入新建歌单（重名自动加序号），详情页菜单导出 UTF-8 M3U；歌单详情曲目改用左侧拖动手柄排序，移除上下箭头",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:152"
+      ]
+    },
+    {
+      "key": "播放统计随备份与恢复导出导入并兼容旧备份；新增文案同步 8 种语言；工程目录更名为 MelodyPlayer",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:153"
+      ]
+    },
+    {
       "key": "主页面记住上次滚动位置：For you、歌曲、专辑、艺术家、歌单重新打开后回到上次浏览位置（列表与网格分别记忆）",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:145"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:167"
       ]
     },
     {
       "key": "播放队列与更新日志弹层支持预测性返回手势跟手拖动，取消回弹、提交关闭；补充无障碍标题与关闭操作描述",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:146"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:168"
       ]
     },
     {
       "key": "改用正式签名发布：后续版本可直接覆盖升级；旧 debug 签名版本需先卸载重装，建议先导出备份",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:147"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:169"
       ]
     },
     {
       "key": "新增 GitHub Actions CI、仓库内发布脚本与 R8 mapping 归档",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:148"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:170"
       ]
     },
     {
       "key": "播放队列与更新日志弹层按 Material 3 标准重做：28dp 顶部圆角、MD3 拖拽手柄、标准遮罩与色调高度",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:161"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:183"
       ]
     },
     {
       "key": "交互改为 MD3 标准：拖动跟手、56dp 位置阈值 / 125dp/s 速度阈值、300ms FastOutSlowIn 回弹；播放队列固定露出约 9 行，不再展开全屏",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:162"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:184"
       ]
     },
     {
       "key": "更新日志默认 50% 屏高，上滑可展开至状态栏下沿；点击空白处、按返回键、按住手柄或列表下拉即可关闭，不再显示右上角关闭按钮",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:163"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:185"
       ]
     },
     {
       "key": "打开软件时记忆上次停留的底部页面（For you / 歌曲 / 专辑 / 艺术家 / 歌单）",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:164"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:186"
       ]
     },
     {
       "key": "开启 R8 代码压缩与资源压缩，安装包体积从约 16MB 降到约 4.8MB，功能与界面保持不变",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:177"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:199"
       ]
     },
     {
       "key": "更新日志弹窗改为参考播放队列的自定义底部弹层：默认约 60% 屏高，上滑跟手展开至状态栏下沿，不覆盖通知栏 / 状态栏",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:187"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:209"
       ]
     },
     {
       "key": "全屏态下滑先收回约 60% 并停住，再下滑关闭；标题固定、内容区滚动，点遮罩 / 关闭按钮 / 返回键均可收起",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:188"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:210"
       ]
     },
     {
       "key": "更新或首次安装后第一次打开自动弹出更新日志，记录已读版本后不再重复弹出",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:199"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:221"
       ]
     },
     {
       "key": "更新日志弹窗默认约 60% 屏高，在顶部继续上滑可展开到全屏，内容在弹窗内滚动查看",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:200"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:222"
       ]
     },
     {
       "key": "通知栏新增「随机播放」与「收藏当前歌曲」按钮，图标状态与 App 内实时同步",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:211"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:233"
       ]
     },
     {
       "key": "通知栏小图标换成应用自己的音符图标",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:212"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:234"
       ]
     },
     {
       "key": "关于页「更新日志」改为应用内底部弹窗，直接查看历史更新内容",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:213"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:235"
       ]
     },
     {
       "key": "播放队列拖到列表边缘自动滚动，折叠态随滚动展开到全屏",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:225"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:247"
       ]
     },
     {
       "key": "新增 4 款 MD3 风格应用图标（浅蓝 / 紫色 / 深色 / 单色），切换不闪退",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:226"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:248"
       ]
     },
     {
       "key": "播放页睡眠按钮改为未开启空心、开启实心，颜色与相邻按钮一致",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:227"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:249"
       ]
     },
     {
       "key": "新增播放速度（0.5–2.0×）与音调（-6~+6 半音）、5 段均衡器与预设",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:228"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:250"
       ]
     },
     {
       "key": "新增备份与恢复（JSON 导出 / 导入，支持合并恢复与覆盖恢复）",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:229"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:251"
       ]
     },
     {
       "key": "设置页改为按类型归类的二级菜单，语言入口留在首页",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:243"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:265"
       ]
     },
     {
       "key": "新增独立关于页、GPL-3.0 许可证页与检查更新",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:244"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:266"
       ]
     },
     {
       "key": "网格大小精简为 1~4 列，For you 首页专辑恢复默认方形卡片",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:255"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:277"
       ]
     },
     {
       "key": "全部 18 套主题的睡眠 / 收藏按钮与分页圆点跟随封面滑动",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:256"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:278"
       ]
     },
     {
       "key": "播放队列手势重做：折叠态上滑展开、下滑两段式收起",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:257"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:279"
       ]
     },
     {
       "key": "歌曲 / 专辑 / 艺术家 / 歌单右上角改为两级菜单，艺术家可显示专辑艺术家",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:269"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:291"
       ]
     },
     {
       "key": "修复歌词页切换时封面下移与底栏标签折行错位",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:270"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:292"
       ]
     },
     {
       "key": "重做歌词页进度条跳转弹簧动效，高亮行落点回到视口 24%",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:281"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:303"
       ]
     },
     {
       "key": "修复大幅滑动歌词后滚入末尾空白、2 秒后才回正的问题",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:291"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:313"
       ]
     },
     {
       "key": "歌词页隐藏睡眠 / 收藏按钮与分页圆点；网格样式与排序移到各页右上角菜单",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:301"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:323"
       ]
     },
     {
       "key": "歌单页新增卡片列表 / 双列网格样式",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:302"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:324"
       ]
     },
     {
       "key": "新增 18 套播放页主题、6 种封面样式、8 种切换动效与 7 款桌面小组件",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:313"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:335"
       ]
     },
     {
       "key": "新增 AMOLED、Manrope 字体、自定义主色与 8 种语言",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:314"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:336"
       ]
     },
     {
       "key": "应用名改为 Melody Player，包名统一为 com.melody.player；旧版 Melody Retro（com.melody.retro）保留为独立应用，收藏、播放历史和设置不会自动迁移",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:325"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:347"
       ]
     },
     {
       "key": "新增睡眠定时：15 / 30 / 60 分钟后自动暂停，或播完当前歌曲后暂停，关闭播放页后仍然有效",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:326"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:348"
       ]
     },
     {
       "key": "修复在线歌词与封面搜索：改用联想搜索 + 单曲详情补齐专辑、时长与封面，标题带括号等说明时自动精简关键词，LRCLIB 支持精简标题重试",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:327"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:349"
       ]
     },
     {
       "key": "切歌时请求取消不再误报错误或覆盖新歌歌词；无音频权限时权限页底部不再露出多余面板",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:328"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:350"
       ]
     },
     {
       "key": "新增 For you 首页：最近播放歌手的横幅与问候语、历史播放 / 最近添加 / 我的最爱 / 随机播放入口、新音乐混音拼贴、最多播放与最近播放的专辑 / 艺术家分组，全部可点进对应列表",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:341"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:363"
       ]
     },
     {
       "key": "新增收藏（我的最爱）：播放页顶栏与迷你播放器的心形收藏，收藏列表显示每首的播放次数",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:342"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:364"
       ]
     },
     {
       "key": "播放历史与次数分离：点开播放立即进历史，播放满 30 秒才计一次数；历史页可切换「最近播放排序 / 播放次数排序」",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:343"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:365"
       ]
     },
     {
       "key": "新增个人资料：自定义 For you 横幅图与昵称",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:344"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:366"
       ]
     },
     {
       "key": "统一圆角梯度、迷你播放器顶边分界线、专辑与艺术家页补刷新入口、歌词来源标轻量化；修复二级页返回后不能立刻触控",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:345"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:367"
       ]
     },
     {
       "key": "首个公开发布版本（Melody Retro）：本地音乐播放器，主题色随当前歌曲封面实时提取",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:359"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:381"
       ]
     },
     {
       "key": "歌曲页顶栏常驻，搜索按钮固定在右上角，点开在标题下方展开搜索栏",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:360"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:382"
       ]
     },
     {
       "key": "播放页抽屉整块跟手平移，迷你播放器长在面板顶部，跟着手指一起上移、淡出",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:361"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:383"
       ]
     },
     {
       "key": "修复抽屉收起位置算错导致面板连同迷你播放器被推出屏幕",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:362"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:384"
       ]
     },
     {
       "key": "更新日志",
       "occurrences": 3,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:394",
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:406",
-        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:329"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:416",
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:428",
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:394"
       ]
     },
     {
@@ -1310,7 +1611,7 @@
         "app/src/main/java/com/melody/player/ui/components/QueueSheet.kt:617",
         "app/src/main/java/com/melody/player/ui/components/SongRow.kt:87",
         "app/src/main/java/com/melody/player/ui/screens/PlaylistDetailScreen.kt:773",
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:731"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:733"
       ]
     },
     {
@@ -1319,12 +1620,12 @@
       "locations": [
         "app/src/main/java/com/melody/player/ui/components/LyricsSearchSheet.kt:66",
         "app/src/main/java/com/melody/player/ui/components/LyricsSearchSheet.kt:84",
-        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:833",
-        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:935"
+        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:944",
+        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:1046"
       ]
     },
     {
-      "key": "将联网搜索 QQ 音乐 / LRCLIB",
+      "key": "将联网搜索逐字歌词（AMLL / 网易云 / QQ / 酷狗）与行级歌词（QQ 音乐 / LRCLIB）",
       "occurrences": 1,
       "locations": [
         "app/src/main/java/com/melody/player/ui/components/LyricsSearchSheet.kt:101"
@@ -1375,17 +1676,24 @@
       ]
     },
     {
+      "key": "逐字",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/components/LyricsSearchSheet.kt:260"
+      ]
+    },
+    {
       "key": "带时间轴",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/LyricsSearchSheet.kt:258"
+        "app/src/main/java/com/melody/player/ui/components/LyricsSearchSheet.kt:261"
       ]
     },
     {
       "key": "无时间轴",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/LyricsSearchSheet.kt:258"
+        "app/src/main/java/com/melody/player/ui/components/LyricsSearchSheet.kt:262"
       ]
     },
     {
@@ -1407,9 +1715,9 @@
       "occurrences": 4,
       "locations": [
         "app/src/main/java/com/melody/player/ui/components/MiniPlayer.kt:546",
-        "app/src/main/java/com/melody/player/ui/components/nowplaying/PlaybackControls.kt:536",
-        "app/src/main/java/com/melody/player/ui/components/nowplaying/PlaybackControls.kt:574",
-        "app/src/main/java/com/melody/player/ui/components/nowplaying/PlaybackControls.kt:616"
+        "app/src/main/java/com/melody/player/ui/components/nowplaying/PlaybackControls.kt:555",
+        "app/src/main/java/com/melody/player/ui/components/nowplaying/PlaybackControls.kt:593",
+        "app/src/main/java/com/melody/player/ui/components/nowplaying/PlaybackControls.kt:635"
       ]
     },
     {
@@ -1417,7 +1725,7 @@
       "occurrences": 2,
       "locations": [
         "app/src/main/java/com/melody/player/ui/components/MiniPlayer.kt:558",
-        "app/src/main/java/com/melody/player/ui/components/nowplaying/PlaybackControls.kt:514"
+        "app/src/main/java/com/melody/player/ui/components/nowplaying/PlaybackControls.kt:533"
       ]
     },
     {
@@ -1425,9 +1733,9 @@
       "occurrences": 4,
       "locations": [
         "app/src/main/java/com/melody/player/ui/components/MiniPlayer.kt:558",
-        "app/src/main/java/com/melody/player/ui/components/nowplaying/PlaybackControls.kt:514",
+        "app/src/main/java/com/melody/player/ui/components/nowplaying/PlaybackControls.kt:533",
         "app/src/main/java/com/melody/player/ui/screens/PlaybackSettingsScreen.kt:61",
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:173"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:175"
       ]
     },
     {
@@ -1435,64 +1743,55 @@
       "occurrences": 4,
       "locations": [
         "app/src/main/java/com/melody/player/ui/components/MiniPlayer.kt:570",
-        "app/src/main/java/com/melody/player/ui/components/nowplaying/PlaybackControls.kt:549",
-        "app/src/main/java/com/melody/player/ui/components/nowplaying/PlaybackControls.kt:580",
-        "app/src/main/java/com/melody/player/ui/components/nowplaying/PlaybackControls.kt:619"
+        "app/src/main/java/com/melody/player/ui/components/nowplaying/PlaybackControls.kt:568",
+        "app/src/main/java/com/melody/player/ui/components/nowplaying/PlaybackControls.kt:599",
+        "app/src/main/java/com/melody/player/ui/components/nowplaying/PlaybackControls.kt:638"
       ]
     },
     {
       "key": "播放队列（${state.queueSize} 首）",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/nowplaying/PlaybackControls.kt:515"
+        "app/src/main/java/com/melody/player/ui/components/nowplaying/PlaybackControls.kt:534"
       ]
     },
     {
       "key": "播放队列",
       "occurrences": 3,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/nowplaying/PlaybackControls.kt:515",
+        "app/src/main/java/com/melody/player/ui/components/nowplaying/PlaybackControls.kt:534",
         "app/src/main/java/com/melody/player/ui/components/QueueSheet.kt:272",
         "app/src/main/java/com/melody/player/ui/components/QueueSheet.kt:451"
-      ]
-    },
-    {
-      "key": "循环模式",
-      "occurrences": 3,
-      "locations": [
-        "app/src/main/java/com/melody/player/ui/components/nowplaying/PlaybackControls.kt:533",
-        "app/src/main/java/com/melody/player/ui/components/nowplaying/PlaybackControls.kt:571",
-        "app/src/main/java/com/melody/player/ui/components/nowplaying/PlaybackControls.kt:613"
       ]
     },
     {
       "key": "睡眠定时：${sleepTimerSummary(state.sleepTimer)}",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/nowplaying/PlaybackControls.kt:680"
+        "app/src/main/java/com/melody/player/ui/components/nowplaying/PlaybackControls.kt:699"
       ]
     },
     {
       "key": "睡眠定时",
       "occurrences": 3,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/nowplaying/PlaybackControls.kt:682",
+        "app/src/main/java/com/melody/player/ui/components/nowplaying/PlaybackControls.kt:701",
         "app/src/main/java/com/melody/player/ui/components/SleepTimerDialog.kt:59",
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:785"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:787"
       ]
     },
     {
       "key": "播放速度 ${com.melody.player.ui.screens.formatPlaybackSpeed(state.playbackSpeed)}",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/nowplaying/PlaybackControls.kt:697"
+        "app/src/main/java/com/melody/player/ui/components/nowplaying/PlaybackControls.kt:716"
       ]
     },
     {
       "key": "播放速度与音调",
       "occurrences": 4,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/nowplaying/PlaybackControls.kt:699",
+        "app/src/main/java/com/melody/player/ui/components/nowplaying/PlaybackControls.kt:718",
         "app/src/main/java/com/melody/player/ui/components/PlaybackSpeedDialog.kt:48",
         "app/src/main/java/com/melody/player/ui/screens/PlaybackSettingsScreen.kt:81",
         "app/src/main/java/com/melody/player/ui/screens/PlaybackSettingsScreen.kt:99"
@@ -1666,7 +1965,7 @@
       "occurrences": 2,
       "locations": [
         "app/src/main/java/com/melody/player/ui/components/PlaybackSpeedDialog.kt:135",
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1319"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1322"
       ]
     },
     {
@@ -1674,7 +1973,7 @@
       "occurrences": 2,
       "locations": [
         "app/src/main/java/com/melody/player/ui/components/PlaybackSpeedDialog.kt:141",
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:953"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:956"
       ]
     },
     {
@@ -2217,7 +2516,7 @@
         "app/src/main/java/com/melody/player/ui/components/StateViews.kt:85",
         "app/src/main/java/com/melody/player/ui/screens/AlbumsScreen.kt:72",
         "app/src/main/java/com/melody/player/ui/screens/ArtistsScreen.kt:80",
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1073",
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1076",
         "app/src/main/java/com/melody/player/ui/screens/SongsScreen.kt:146"
       ]
     },
@@ -2240,57 +2539,134 @@
       "key": "歌词加载失败：${throwable.javaClass.simpleName}",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/LyricsViewModel.kt:101"
+        "app/src/main/java/com/melody/player/ui/LyricsViewModel.kt:112"
       ]
     },
     {
       "key": "请输入歌名",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/LyricsViewModel.kt:152"
+        "app/src/main/java/com/melody/player/ui/LyricsViewModel.kt:163"
       ]
     },
     {
       "key": "歌词搜索失败：${throwable.javaClass.simpleName}",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/LyricsViewModel.kt:184"
+        "app/src/main/java/com/melody/player/ui/LyricsViewModel.kt:195"
       ]
     },
     {
       "key": "应用歌词失败：${result.message}",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/LyricsViewModel.kt:217"
+        "app/src/main/java/com/melody/player/ui/LyricsViewModel.kt:228"
       ]
     },
     {
       "key": "删除手动歌词文件失败，请重试",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/LyricsViewModel.kt:258"
+        "app/src/main/java/com/melody/player/ui/LyricsViewModel.kt:269"
+      ]
+    },
+    {
+      "key": "设计规范与交互参考（GPL-3.0）",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:79"
+      ]
+    },
+    {
+      "key": "歌词动效参考（Apache-2.0）",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:84"
+      ]
+    },
+    {
+      "key": "歌词来源与逐字歌词交互参考（GPL-3.0）",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:89"
+      ]
+    },
+    {
+      "key": "歌词渲染与逐字歌词交互参考（Apache-2.0）",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:94"
+      ]
+    },
+    {
+      "key": "QRC 歌词解密算法参考（MIT）",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:99"
+      ]
+    },
+    {
+      "key": "界面框架",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:104"
+      ]
+    },
+    {
+      "key": "播放引擎",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:109"
+      ]
+    },
+    {
+      "key": "封面图片加载（Apache-2.0）",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:114"
+      ]
+    },
+    {
+      "key": "AMLL 逐字歌词检索接口",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:119"
+      ]
+    },
+    {
+      "key": "AMLL TTML 逐字歌词数据",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:124"
+      ]
+    },
+    {
+      "key": "行级歌词搜索服务",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:129"
       ]
     },
     {
       "key": "关于",
       "occurrences": 2,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:129",
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:229"
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:194",
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:231"
       ]
     },
     {
       "key": "返回",
       "occurrences": 11,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:132",
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:197",
         "app/src/main/java/com/melody/player/ui/screens/DetailScreens.kt:71",
         "app/src/main/java/com/melody/player/ui/screens/DetailScreens.kt:128",
         "app/src/main/java/com/melody/player/ui/screens/DetailScreens.kt:233",
         "app/src/main/java/com/melody/player/ui/screens/LicenseScreen.kt:58",
         "app/src/main/java/com/melody/player/ui/screens/PlaylistDetailScreen.kt:207",
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:131",
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:268",
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:133",
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:270",
         "app/src/main/java/com/melody/player/ui/screens/StatsScreen.kt:144",
         "app/src/main/java/com/melody/player/ui/screens/TrackListScreen.kt:190",
         "app/src/main/java/com/melody/player/ui/screens/UserInfoScreen.kt:87"
@@ -2300,180 +2676,160 @@
       "key": "版本 ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:174"
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:239"
       ]
     },
     {
       "key": "本地音乐播放器 · 封面取色 · 仅在线歌词与封面按需联网，不上传音频文件。",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:180"
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:245"
       ]
     },
     {
       "key": "作者：Sanye223",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:200"
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:265"
       ]
     },
     {
       "key": "以 GPL-3.0 开源",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:207"
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:272"
       ]
     },
     {
       "key": "打开 GitHub 仓库",
-      "occurrences": 1,
+      "occurrences": 2,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:214"
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:279",
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:511"
       ]
     },
     {
       "key": "检查更新",
       "occurrences": 3,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:220",
-        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:239",
-        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:274"
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:285",
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:304",
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:339"
       ]
     },
     {
       "key": "检查更新中…",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:242"
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:307"
       ]
     },
     {
       "key": "检查更新失败，请检查网络后重试",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:248"
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:313"
       ]
     },
     {
       "key": "发现新版本 $newVersionLabel",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:254"
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:319"
       ]
     },
     {
       "key": "已是最新版本",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:260"
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:325"
       ]
     },
     {
       "key": "前往下载",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:297"
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:362"
       ]
     },
     {
       "key": "自动检查更新",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:308"
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:373"
       ]
     },
     {
       "key": "启动时每天最多检查一次；关闭后启动不会自动联网检查",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:309"
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:374"
       ]
     },
     {
       "key": "项目链接",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:315"
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:380"
       ]
     },
     {
       "key": "GitHub 仓库",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:320"
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:385"
       ]
     },
     {
       "key": "问题反馈",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:338"
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:403"
       ]
     },
     {
       "key": "隐私说明",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:343"
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:408"
       ]
     },
     {
       "key": "所有数据都保存在本机，不需要账号。除按需开启的在线歌词与在线封面，以及你主动触发的检查更新外，不会发送任何网络请求；不会上传音频文件或设备信息。",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:347"
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:412"
       ]
     },
     {
       "key": "开源许可",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:354"
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:419"
       ]
     },
     {
       "key": "查看许可证",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:359"
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:424"
       ]
     },
     {
-      "key": "第三方致谢",
+      "key": "开源致谢",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:370"
-      ]
-    },
-    {
-      "key": "设计规范与交互参考（GPL-3.0）",
-      "occurrences": 1,
-      "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:373"
-      ]
-    },
-    {
-      "key": "歌词动效参考（Apache-2.0）",
-      "occurrences": 1,
-      "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:377"
-      ]
-    },
-    {
-      "key": "界面与播放引擎",
-      "occurrences": 1,
-      "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:381"
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:429"
       ]
     },
     {
       "key": "打开$title",
       "occurrences": 4,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:417",
+        "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:478",
         "app/src/main/java/com/melody/player/ui/screens/BackupSettingsScreen.kt:255",
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1392",
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1513"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1395",
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1516"
       ]
     },
     {
@@ -2492,7 +2848,7 @@
       "locations": [
         "app/src/main/java/com/melody/player/ui/screens/AlbumsScreen.kt:85",
         "app/src/main/java/com/melody/player/ui/screens/ArtistsScreen.kt:93",
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:531",
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:533",
         "app/src/main/java/com/melody/player/ui/screens/SongsScreen.kt:159"
       ]
     },
@@ -2540,7 +2896,7 @@
       "locations": [
         "app/src/main/java/com/melody/player/ui/screens/BackupSettingsScreen.kt:106",
         "app/src/main/java/com/melody/player/ui/screens/BackupSettingsScreen.kt:112",
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:207"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:209"
       ]
     },
     {
@@ -2843,133 +3199,133 @@
       "key": "还没有正在播放的歌曲",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:224"
+        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:238"
       ]
     },
     {
       "key": "已导入手动歌词",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:376"
+        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:390"
       ]
     },
     {
       "key": "导入歌词失败：${currentNotice.message}",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:377"
+        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:391"
       ]
     },
     {
       "key": "已移除手动歌词",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:378"
+        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:392"
       ]
     },
     {
       "key": "移除手动歌词失败：${currentNotice.message}",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:379"
+        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:393"
       ]
     },
     {
       "key": "已应用所选歌词",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:380"
+        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:394"
       ]
     },
     {
       "key": "应用歌词失败：${currentNotice.message}",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:381"
+        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:395"
       ]
     },
     {
       "key": " · 无时间轴",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:787"
+        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:898"
       ]
     },
     {
       "key": " · 偏移 $it",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:789"
+        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:900"
       ]
     },
     {
       "key": "移除手动歌词",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:845"
+        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:956"
       ]
     },
     {
       "key": "正在获取在线歌词…",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:867"
+        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:978"
       ]
     },
     {
       "key": "正在读取歌词…",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:867"
+        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:978"
       ]
     },
     {
       "key": "暂无歌词",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:896"
+        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:1007"
       ]
     },
     {
-      "key": "可以手动导入 .lrc 歌词文件",
+      "key": "可以手动导入 .lrc / .ttml / .yrc / .qrc / .krc 歌词文件",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:904"
+        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:1015"
       ]
     },
     {
       "key": "，也可以重新搜索在线歌词。",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:906"
+        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:1017"
       ]
     },
     {
       "key": "；在线歌词已在设置中关闭，\n可在设置里开启后自动搜索。",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:908"
+        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:1019"
       ]
     },
     {
       "key": "\n（Android 13 起，放在歌曲同目录的 .lrc 可能无法读取）",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:910"
+        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:1021"
       ]
     },
     {
-      "key": "导入 .lrc 歌词",
+      "key": "导入歌词",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:925"
+        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:1036"
       ]
     },
     {
       "key": "重新搜索在线歌词",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:946"
+        "app/src/main/java/com/melody/player/ui/screens/NowPlayingScreen.kt:1057"
       ]
     },
     {
@@ -3005,7 +3361,7 @@
       "occurrences": 2,
       "locations": [
         "app/src/main/java/com/melody/player/ui/screens/PlaybackSettingsScreen.kt:102",
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:175"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:177"
       ]
     },
     {
@@ -3381,97 +3737,97 @@
       "key": "外观",
       "occurrences": 2,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:148",
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:304"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:150",
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:306"
       ]
     },
     {
       "key": "播放页外观",
       "occurrences": 2,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:159",
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:636"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:161",
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:638"
       ]
     },
     {
       "key": "速度 ${formatPlaybackSpeed(settings.playbackSpeed)} · ",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:174"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:176"
       ]
     },
     {
       "key": "歌词设置",
       "occurrences": 2,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:185",
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:834"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:187",
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:836"
       ]
     },
     {
       "key": "歌词字号 ${(settings.lyricFontScale * 100).roundToInt()}%",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:186"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:188"
       ]
     },
     {
       "key": "媒体库",
       "occurrences": 2,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:196",
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:989"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:198",
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:992"
       ]
     },
     {
       "key": "已扫描到 $songCount 首本地歌曲",
       "occurrences": 2,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:197",
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1068"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:199",
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1071"
       ]
     },
     {
       "key": "导出或恢复设置、歌单与播放历史",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:208"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:210"
       ]
     },
     {
       "key": "语言",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:218"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:220"
       ]
     },
     {
       "key": "有新版本 v${settings.latestKnownVersion}",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:231"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:233"
       ]
     },
     {
       "key": "版本 ${BuildConfig.VERSION_NAME}",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:233"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:235"
       ]
     },
     {
       "key": "主题模式",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:313"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:315"
       ]
     },
     {
       "key": "跟随系统",
       "occurrences": 3,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:319",
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1213",
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:321",
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1216",
         "app/src/main/java/com/melody/player/ui/theme/AppearanceOptions.kt:137"
       ]
     },
@@ -3479,365 +3835,365 @@
       "key": "浅色",
       "occurrences": 2,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:325",
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1211"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:327",
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1214"
       ]
     },
     {
       "key": "深色",
       "occurrences": 3,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:331",
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1204",
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1212"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:333",
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1207",
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1215"
       ]
     },
     {
       "key": "动态取色",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:357"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:359"
       ]
     },
     {
       "key": "使用壁纸生成的 Material You 配色",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:360"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:362"
       ]
     },
     {
       "key": "需要 Android 12 及以上系统",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:362"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:364"
       ]
     },
     {
       "key": "纯黑 AMOLED 主题",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:382"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:384"
       ]
     },
     {
       "key": "仅深色模式下生效，使用纯黑背景",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:383"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:385"
       ]
     },
     {
       "key": "Manrope 字体",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:394"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:396"
       ]
     },
     {
       "key": "使用 Manrope 字体显示界面文字",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:395"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:397"
       ]
     },
     {
       "key": "从壁纸提取强调色",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:406"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:408"
       ]
     },
     {
       "key": "使用系统壁纸提取的颜色作为强调色",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:407"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:409"
       ]
     },
     {
       "key": "深色模式降低饱和度",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:418"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:420"
       ]
     },
     {
       "key": "深色模式下让界面配色更柔和",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:419"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:421"
       ]
     },
     {
       "key": "整个 App 跟随封面取色",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:430"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:432"
       ]
     },
     {
       "key": "播放时让整个 App 主色跟随当前专辑封面",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:431"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:433"
       ]
     },
     {
       "key": "自定义主色",
       "occurrences": 2,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:442",
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1598"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:444",
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1601"
       ]
     },
     {
       "key": "应用图标",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:454"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:456"
       ]
     },
     {
       "key": "选择桌面图标样式",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:460"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:462"
       ]
     },
     {
       "key": "切换后桌面图标会刷新，应用可能重启",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:464"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:466"
       ]
     },
     {
       "key": "首页艺术家样式",
       "occurrences": 2,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:537",
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:544"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:539",
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:546"
       ]
     },
     {
       "key": "首页专辑样式",
       "occurrences": 2,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:557",
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:564"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:559",
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:566"
       ]
     },
     {
       "key": "显示首页横幅",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:578"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:580"
       ]
     },
     {
       "key": "关闭后只显示头像、问候语与昵称",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:579"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:581"
       ]
     },
     {
       "key": "显示新音乐混音",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:589"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:591"
       ]
     },
     {
       "key": "优先展示还没听过或很久没听的歌曲",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:590"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:592"
       ]
     },
     {
       "key": "播放页主题",
       "occurrences": 2,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:646",
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:653"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:648",
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:655"
       ]
     },
     {
       "key": "封面切换动效",
       "occurrences": 2,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:667",
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:674"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:669",
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:676"
       ]
     },
     {
       "key": "封面轮播效果",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:688"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:690"
       ]
     },
     {
       "key": "在播放页两侧露出相邻的专辑封面",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:689"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:691"
       ]
     },
     {
       "key": "雪花效果",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:700"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:702"
       ]
     },
     {
       "key": "在播放页显示飘落的雪花",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:701"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:703"
       ]
     },
     {
       "key": "模糊强度",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:712"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:714"
       ]
     },
     {
       "key": "模糊主题下的背景模糊程度，0 表示不模糊",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:723"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:725"
       ]
     },
     {
       "key": "歌曲信息",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:749"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:751"
       ]
     },
     {
       "key": "在播放界面显示文件格式、比特率与采样频率",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:751"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:753"
       ]
     },
     {
       "key": "打开睡眠定时",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:795"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:797"
       ]
     },
     {
       "key": "歌词",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:840"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:842"
       ]
     },
     {
       "key": "优先 QQ音乐，其次 LRCLIB；仅发送歌名/艺术家/时长",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:860"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:862"
       ]
     },
     {
       "key": "歌词字号",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:877"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:879"
       ]
     },
     {
       "key": "上下间距",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:887"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:890"
       ]
     },
     {
       "key": "歌词时间偏移",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:909"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:912"
       ]
     },
     {
       "key": "正数 = 歌词延后，负数 = 歌词提前",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:911"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:914"
       ]
     },
     {
       "key": "封面",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:995"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:998"
       ]
     },
     {
       "key": "在线专辑封面",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1013"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1016"
       ]
     },
     {
       "key": "缺少内嵌封面时，按专辑名/艺术家联网检索并缓存在本机",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1015"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1018"
       ]
     },
     {
       "key": "已检查 ${backfill.processed}/${backfill.total}，新增 ${backfill.fetched} 张",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1046"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1049"
       ]
     },
     {
       "key": "停止",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1051"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1054"
       ]
     },
     {
       "key": "补全缺失封面",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1058"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1061"
       ]
     },
     {
       "key": "扫描设置",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1088"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1091"
       ]
     },
     {
       "key": "最短时长：忽略更短的音频，0 表示不按长度过滤",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1090"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1093"
       ]
     },
     {
       "key": "恢复默认",
       "occurrences": 2,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1128",
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1131",
         "app/src/main/java/com/melody/player/ui/screens/UserInfoScreen.kt:151"
       ]
     },
@@ -3845,43 +4201,43 @@
       "key": "排除的文件夹",
       "occurrences": 2,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1151",
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1271"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1154",
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1274"
       ]
     },
     {
       "key": "选择排除的文件夹",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1164"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1167"
       ]
     },
     {
       "key": "紫色",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1203"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1206"
       ]
     },
     {
       "key": "单色",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1205"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1208"
       ]
     },
     {
       "key": "浅蓝",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1206"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1209"
       ]
     },
     {
       "key": "跟随主题",
       "occurrences": 2,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1218",
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1221",
         "app/src/main/java/com/melody/player/ui/theme/AppearanceOptions.kt:120"
       ]
     },
@@ -3889,119 +4245,119 @@
       "key": "$totalSeconds 秒",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1239"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1242"
       ]
     },
     {
       "key": "${totalSeconds / 60L} 分钟",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1240"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1243"
       ]
     },
     {
       "key": "${totalSeconds / 60L} 分 ${totalSeconds % 60L} 秒",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1241"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1244"
       ]
     },
     {
       "key": "未排除",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1247"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1250"
       ]
     },
     {
       "key": "已排除 $excludedCount 个",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1247"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1250"
       ]
     },
     {
       "key": "还没有扫描到任何文件夹。",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1276"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1279"
       ]
     },
     {
       "key": "勾选的文件夹（含子文件夹）里的歌曲不会出现在媒体库中。",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1278"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1281"
       ]
     },
     {
       "key": "全部恢复",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1326"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1329"
       ]
     },
     {
       "key": "选择应用的主色；「跟随主题」时不覆盖主题配色。",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1602"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1605"
       ]
     },
     {
       "key": "应用语言",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1681"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1684"
       ]
     },
     {
       "key": "正在检查媒体库，只会给缺少封面的专辑联网检索…",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1726"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1729"
       ]
     },
     {
       "key": "已停止：新增 ${state.fetched} 张，无匹配 ${state.noMatch} 张，失败 ${state.failed} 张",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1728"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1731"
       ]
     },
     {
       "key": "上次完成：检查 ${state.total} 张专辑，新增 ${state.fetched} 张，",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1730"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1733"
       ]
     },
     {
       "key": "无匹配 ${state.noMatch} 张，失败 ${state.failed} 张",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1731"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1734"
       ]
     },
     {
       "key": "只处理本地没有内嵌封面的专辑；已缓存的不会重复下载。",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1732"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1735"
       ]
     },
     {
       "key": "跌倒了就不敢继续往前走",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1777"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1783"
       ]
     },
     {
       "key": "为什么人要这么的脆弱 堕落",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1783"
+        "app/src/main/java/com/melody/player/ui/screens/SettingsScreen.kt:1792"
       ]
     },
     {

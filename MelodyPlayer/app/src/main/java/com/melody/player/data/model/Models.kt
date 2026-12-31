@@ -43,13 +43,56 @@ data class Artist(
     val artworkUri: Uri? get() = tracks.firstOrNull()?.let { ArtworkUris.forAlbum(it.albumId) }
 }
 
-/** 一行歌词。[timeMs] 为 -1 表示没有时间轴（纯文本歌词）。 */
-data class LyricLine(val timeMs: Long, val text: String)
+/** 一个逐字 / 逐词的音节（AMLL TTML 里的 span），时间单位毫秒。 */
+data class LyricWord(
+    val startMs: Long,
+    val endMs: Long,
+    val text: String,
+)
+
+/** 背景和声（TTML `ttm:role="x-bg"`）：可以是整行，也可以逐字。 */
+data class LyricBackground(
+    val startMs: Long = -1L,
+    val endMs: Long = -1L,
+    val text: String,
+    val words: List<LyricWord> = emptyList(),
+    val translation: String? = null,
+    val roman: String? = null,
+)
+
+/**
+ * 一行歌词。[timeMs] 为 -1 表示没有时间轴（纯文本歌词）。
+ *
+ * 只有 AMLL TTML 逐字歌词才会填 [endMs] / [words] / [translation] 等扩展字段；
+ * 现有 LRC 解析仍只填 [timeMs] 与 [text]，默认值保证旧逻辑与旧测试不受影响。
+ */
+data class LyricLine(
+    val timeMs: Long,
+    val text: String,
+    /** 行结束时间（毫秒），未知为 -1。 */
+    val endMs: Long = -1L,
+    /** 逐字 / 逐词音节；为空表示只有行级时间轴。 */
+    val words: List<LyricWord> = emptyList(),
+    /** 翻译（优先中文）。 */
+    val translation: String? = null,
+    /** 音译 / 罗马音。 */
+    val roman: String? = null,
+    /** 背景和声。 */
+    val backgrounds: List<LyricBackground> = emptyList(),
+    /** 演唱者标识（TTML 的 `ttm:agent`，例如 v1 / v2）。 */
+    val agent: String? = null,
+) {
+    /** 这一行是否带逐字（逐词）时间轴。 */
+    val hasWordTiming: Boolean get() = words.isNotEmpty()
+}
 
 data class Lyrics(
     val lines: List<LyricLine>,
     val synced: Boolean,
 ) {
+    /** 是否有任意一行带逐字时间轴。 */
+    val hasWordTiming: Boolean get() = lines.any { it.words.isNotEmpty() }
+
     /** 二分查找当前播放时间对应的歌词行下标，找不到返回 -1。 */
     fun indexAt(positionMs: Long): Int {
         if (!synced || lines.isEmpty()) return -1

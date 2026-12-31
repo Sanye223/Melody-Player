@@ -19,6 +19,7 @@ class LyricsSearchLogicTest {
         durationSec: Int,
         hasSync: Boolean,
         album: String? = null,
+        hasWordTiming: Boolean = false,
     ) = LyricsCandidate(
         id = id,
         provider = provider,
@@ -28,6 +29,7 @@ class LyricsSearchLogicTest {
         durationSec = durationSec,
         hasSync = hasSync,
         text = "[00:01.00]测试歌词",
+        hasWordTiming = hasWordTiming,
     )
 
     @Test
@@ -62,5 +64,58 @@ class LyricsSearchLogicTest {
             "手动选择的歌词",
             LyricsResult(lyrics, LyricsSource.MANUAL_SELECTED).sourceLabel,
         )
+    }
+
+    @Test
+    fun `逐字候选永远排在行级候选前面`() {
+        val list = listOf(
+            candidate("line", title = "稻香", artist = "周杰伦", durationSec = 223, hasSync = true),
+            candidate(
+                "word",
+                provider = "网易云 YRC",
+                title = "稻香",
+                artist = "周杰伦",
+                durationSec = 200,
+                hasSync = true,
+                hasWordTiming = true,
+            ),
+        )
+        val ranked = LyricsSearchLogic.rank(list, "稻香", "周杰伦", 223)
+        assertEquals("word", ranked.first().id)
+    }
+
+    @Test
+    fun `逐字候选先按来源优先级再按时长 AMLL 无时长也排在最前`() {
+        val list = listOf(
+            candidate(
+                "krc",
+                provider = "酷狗 KRC",
+                title = "稻香",
+                artist = "周杰伦",
+                durationSec = 223,
+                hasSync = true,
+                hasWordTiming = true,
+            ),
+            candidate(
+                "qqqrc",
+                provider = "QQ QRC",
+                title = "稻香",
+                artist = "周杰伦",
+                durationSec = 223,
+                hasSync = true,
+                hasWordTiming = true,
+            ),
+            candidate(
+                "amll",
+                provider = "AMLL 逐字歌词",
+                title = "稻香",
+                artist = "周杰伦",
+                durationSec = 0,
+                hasSync = true,
+                hasWordTiming = true,
+            ),
+        )
+        val ranked = LyricsSearchLogic.rank(list, "稻香", "周杰伦", 223)
+        assertEquals(listOf("amll", "qqqrc", "krc"), ranked.map { it.id })
     }
 }

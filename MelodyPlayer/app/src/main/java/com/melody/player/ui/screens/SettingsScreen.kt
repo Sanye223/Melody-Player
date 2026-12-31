@@ -84,6 +84,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import java.util.Locale
 import kotlin.math.roundToInt
 import com.melody.player.BuildConfig
@@ -96,6 +97,7 @@ import com.melody.player.playback.SleepTimerMode
 import com.melody.player.playback.SleepTimerState
 import com.melody.player.playback.sleepTimerSummary
 import com.melody.player.ui.NoInsets
+import com.melody.player.ui.components.LyricLayout
 import com.melody.player.ui.components.SleepTimerDialog
 import com.melody.player.ui.theme.AppearanceOption
 import com.melody.player.ui.theme.AppearanceOptions
@@ -875,11 +877,12 @@ fun LyricsSettingsScreen(
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                         SettingSlider(
                             title = "歌词字号",
-                            valueLabel = String.format(Locale.US, "%.1f×", settings.lyricFontScale),
+                            valueLabel = String.format(Locale.US, "%.2f×", settings.lyricFontScale),
                             value = settings.lyricFontScale,
                             range = SettingsRepository.MIN_LYRIC_FONT_SCALE..
                                 SettingsRepository.MAX_LYRIC_FONT_SCALE,
-                            steps = 6,
+                            // 0.8~2.8 以 0.05 为一档（39 个中间档），默认 1.2 落在档位上。
+                            steps = 39,
                             onChange = onLyricFontScale,
                         )
                         Spacer(Modifier.height(10.dp))
@@ -1768,23 +1771,31 @@ internal fun SettingSlider(
 @Composable
 private fun LyricPreview(fontScale: Float, spacingDp: Int) {
     val base = MaterialTheme.typography.bodyLarge
+    val baseFontSp = base.fontSize.value.takeIf { it.isFinite() && it > 0f } ?: LyricLayout.BASE_FONT_SP
+    val mainFontSp = LyricLayout.mainFontSp(baseFontSp, fontScale)
     val style = base.copy(
-        fontSize = base.fontSize * fontScale,
-        lineHeight = base.lineHeight * fontScale,
+        fontSize = mainFontSp.sp,
+        lineHeight = LyricLayout.lineHeightSp(mainFontSp).sp,
+        fontWeight = FontWeight.Bold,
     )
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+    Column(Modifier.padding(horizontal = LyricLayout.LIST_HORIZONTAL_DP.dp, vertical = 12.dp)) {
         Text(
             text = "跌倒了就不敢继续往前走",
             style = style,
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
-            modifier = Modifier.padding(vertical = spacingDp.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = LyricLayout.ROW_HORIZONTAL_DP.dp, vertical = spacingDp.dp)
+                .padding(bottom = LyricLayout.ROW_SEPARATION_DP.dp),
         )
         Text(
             text = "为什么人要这么的脆弱 堕落",
             style = style,
-            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(vertical = spacingDp.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = LyricLayout.ROW_HORIZONTAL_DP.dp, vertical = spacingDp.dp)
+                .padding(bottom = LyricLayout.ROW_SEPARATION_DP.dp),
         )
     }
 }

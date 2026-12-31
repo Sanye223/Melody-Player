@@ -66,6 +66,71 @@ private const val RELEASES_URL = "$REPO_URL/releases"
 private const val ISSUES_URL = "$REPO_URL/issues"
 private const val FALLBACK_RELEASE_URL = "$RELEASES_URL/latest"
 
+/** 开源致谢条目：标题、说明与对应的 GitHub 仓库。 */
+private data class AboutCredit(
+    val title: String,
+    val summary: String,
+    val url: String,
+)
+
+private val THIRD_PARTY_CREDITS = listOf(
+    AboutCredit(
+        title = "RetroMusicPlayer",
+        summary = "设计规范与交互参考（GPL-3.0）",
+        url = "https://github.com/RetroMusicPlayer/RetroMusicPlayer",
+    ),
+    AboutCredit(
+        title = "Halcyon",
+        summary = "歌词动效参考（Apache-2.0）",
+        url = "https://github.com/Kifranei/Halcyon",
+    ),
+    AboutCredit(
+        title = "MeiloX",
+        summary = "歌词来源与逐字歌词交互参考（GPL-3.0）",
+        url = "https://github.com/MeiloX/MeiloX",
+    ),
+    AboutCredit(
+        title = "accompanist-lyrics-ui",
+        summary = "歌词渲染与逐字歌词交互参考（Apache-2.0）",
+        url = "https://github.com/6xingyv/accompanist-lyrics-ui",
+    ),
+    AboutCredit(
+        title = "jixunmoe-go/qrc",
+        summary = "QRC 歌词解密算法参考（MIT）",
+        url = "https://github.com/jixunmoe-go/qrc",
+    ),
+    AboutCredit(
+        title = "Jetpack Compose",
+        summary = "界面框架",
+        url = "https://github.com/androidx/androidx",
+    ),
+    AboutCredit(
+        title = "Media3",
+        summary = "播放引擎",
+        url = "https://github.com/androidx/media",
+    ),
+    AboutCredit(
+        title = "Coil",
+        summary = "封面图片加载（Apache-2.0）",
+        url = "https://github.com/coil-kt/coil",
+    ),
+    AboutCredit(
+        title = "AMLL Hub",
+        summary = "AMLL 逐字歌词检索接口",
+        url = "https://github.com/amll-dev/amll-hub",
+    ),
+    AboutCredit(
+        title = "AMLL TTML DB",
+        summary = "AMLL TTML 逐字歌词数据",
+        url = "https://github.com/amll-dev/amll-ttml-db",
+    ),
+    AboutCredit(
+        title = "LRCLIB",
+        summary = "行级歌词搜索服务",
+        url = "https://github.com/tranxuanthang/lrclib",
+    ),
+)
+
 private enum class UpdateCheckUiState { IDLE, CHECKING, UP_TO_DATE, FAILED }
 
 /** 独立「关于」页：应用信息、检查更新、开源许可、项目链接与隐私说明。 */
@@ -359,26 +424,22 @@ fun AboutScreen(
                     title = "查看许可证",
                     onClick = onOpenLicense,
                 )
-                HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                )
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Text("第三方致谢", style = MaterialTheme.typography.titleSmall)
-                    CreditItem(
-                        title = "RetroMusicPlayer",
-                        summary = "设计规范与交互参考（GPL-3.0）",
-                    )
-                    CreditItem(
-                        title = "Halcyon",
-                        summary = "歌词动效参考（Apache-2.0）",
-                    )
-                    CreditItem(
-                        title = "Jetpack Compose / Media3",
-                        summary = "界面与播放引擎",
+            }
+
+            SectionTitle("开源致谢")
+
+            SettingsGroup {
+                THIRD_PARTY_CREDITS.forEachIndexed { index, credit ->
+                    if (index > 0) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                        )
+                    }
+                    CreditRow(
+                        title = credit.title,
+                        summary = credit.summary,
+                        onClick = { openUrl(credit.url) },
                     )
                 }
             }
@@ -420,17 +481,35 @@ private fun AboutActionRow(
     }
 }
 
+/** 开源致谢条目：整行可点击，跳转到对应项目的 GitHub 仓库。 */
 @Composable
-private fun CreditItem(
+private fun CreditRow(
     title: String,
     summary: String,
+    onClick: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(title, style = MaterialTheme.typography.bodyMedium)
-        Text(
-            text = summary,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(title, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                text = summary,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Icon(
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = "打开 GitHub 仓库",
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

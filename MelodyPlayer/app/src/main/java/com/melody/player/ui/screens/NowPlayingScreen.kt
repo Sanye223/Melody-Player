@@ -3,6 +3,7 @@ package com.melody.player.ui.screens
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
@@ -51,6 +52,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -86,6 +88,9 @@ import com.melody.player.data.model.LyricsResult
 import com.melody.player.data.model.LyricsSource
 import com.melody.player.playback.NowPlaying
 import com.melody.player.playback.PlayerUiState
+import com.melody.player.ui.components.KaraokeLyricText
+import com.melody.player.ui.components.LyricLayout
+import com.melody.player.ui.components.rememberSmoothPositionMs
 import com.melody.player.ui.LocalDisplayPreferences
 import com.melody.player.ui.LocalLyricFontScale
 import com.melody.player.ui.LocalLyricOffsetMs
@@ -133,6 +138,9 @@ import kotlin.math.roundToInt
 /** 点击歌词行后点亮保持的时长，之后恢复原状。 */
 private const val FLASH_DURATION_MS = 420L
 
+/** 歌词内容切换（行级升级为逐字、手动换源）时的淡入淡出时长，对齐 MeiloX 的 Crossfade。 */
+private const val LYRICS_CROSSFADE_MS = 300
+
 /** 手动翻歌词后，隔多久自动回到当前行。 */
 private const val MANUAL_SCROLL_RECENTER_MS = 2_000L
 
@@ -144,6 +152,12 @@ private const val LYRIC_SCROLL_CORRECTION_PASSES = 2
 
 /** 非焦点行的模糊强度（%），与上游默认值一致。 */
 private const val LYRIC_BLUR_PERCENT = 40
+
+/** 同屏歌词从行级升级到逐字时的状态，避免在一句歌词中间突然切换渲染方式。 */
+private class LyricUpgradeState {
+    var lastLyrics: Lyrics? = null
+    var heldKaraokeIndex: Int = -1
+}
 
 /**
  * 进度条 / 歌词行大跨度跳转时的整页弹簧动画。
@@ -336,7 +350,7 @@ private fun LyricsPage(state: PlayerUiState, accent: Color, viewModel: LyricsVie
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
-    // 记下点击「导入 .lrc 歌词」时正在播放的曲目：文件选择器打开期间即使用户切了歌，
+    // 记下点击「导入歌词」时正在播放的曲目：文件选择器打开期间即使用户切了歌，
     // 返回后也只会导入到当初那首歌，不会把别的歌的歌词写错位置。
     var importTrackId by remember { mutableStateOf<Long?>(null) }
     val lrcPicker = rememberLauncherForActivityResult(
@@ -396,13 +410,17 @@ private fun LyricsPage(state: PlayerUiState, accent: Color, viewModel: LyricsVie
             onSearch = viewModel::openLyricsSearch,
         )
 
-        else -> LyricsContent(
-            result = result,
-            positionMs = state.positionMs,
-            accent = accent,
-            onRemoveManual = { viewModel.removeManualLyrics(current.id) },
-            onSearch = viewModel::openLyricsSearch,
-        )
+        else -> key(current.id) {
+            LyricsContent(
+                result = result,
+                positionMs = state.positionMs,
+                isPlaying = state.isPlaying,
+                playbackSpeed = state.playbackSpeed,
+                accent = accent,
+                onRemoveManual = { viewModel.removeManualLyrics(current.id) },
+                onSearch = viewModel::openLyricsSearch,
+            )
+        }
     }
 }
 
@@ -410,6 +428,8 @@ private fun LyricsPage(state: PlayerUiState, accent: Color, viewModel: LyricsVie
 private fun LyricsContent(
     result: LyricsResult,
     positionMs: Long,
+    isPlaying: Boolean,
+    playbackSpeed: Float,
     accent: Color,
     onRemoveManual: () -> Unit,
     onSearch: () -> Unit,
@@ -419,15 +439,27 @@ private fun LyricsContent(
     val spacing = LocalLyricSpacing.current.dp
     // 歌词时间偏移（正数 = 歌词延后）：有效位置 = 进度 + 偏移，所有定位/滚动都基于它。
     val offsetMs = LocalLyricOffsetMs.current
+    // 默认版式：16sp 正文基准 × 1.2 = 19.2sp、行高 1.2em、字重 700。
+    // base.fontSize 理论上恒为 16sp；若被主题改成未指定则回退到 16sp 常量。
+    val baseFontSp = MaterialTheme.typography.bodyLarge.fontSize.value
+        .takeIf { it.isFinite() && it > 0f } ?: LyricLayout.BASE_FONT_SP
+    val mainFontSp = LyricLayout.mainFontSp(baseFontSp, fontScale)
     val lyricStyle = MaterialTheme.typography.bodyLarge.copy(
-        fontSize = MaterialTheme.typography.bodyLarge.fontSize * fontScale,
-        lineHeight = MaterialTheme.typography.bodyLarge.lineHeight * fontScale,
+        fontSize = mainFontSp.sp,
+        lineHeight = LyricLayout.lineHeightSp(mainFontSp).sp,
+        fontWeight = FontWeight.Bold,
     )
     val actions = LocalPlayerActions.current
     val density = LocalDensity.current
 
     // 纯文本歌词没有时间轴：不做焦点动效，整篇一样亮。
     val hasTimeline = lyrics.synced
+    // 有逐字时间轴时按帧外推播放进度，逐字高亮才能连续推进（行级歌词不需要多跑帧循环）。
+    val karaokePosition = rememberSmoothPositionMs(
+        positionMs = positionMs,
+        isPlaying = isPlaying && hasTimeline && lyrics.hasWordTiming,
+        playbackSpeed = playbackSpeed,
+    )
     // 偏移变化会触发重组，这里立即按新偏移重算当前行；下方 LaunchedEffect 也会重新定位。
     val activeIndex = if (hasTimeline) {
         LyricTiming.activeIndexAt(lyrics, positionMs, offsetMs)
@@ -436,6 +468,29 @@ private fun LyricsContent(
     }
     // 还没唱到第一句时，布局先锚在第一行
     val focusIndex = if (activeIndex >= 0) activeIndex else 0
+
+    // 行级 → 逐字升级时，如果正好在一句歌词中间，原先这一行是整行强调色；
+    // 若立刻改用逐字渲染，就只剩已唱的字是强调色，看起来像突然闪了一下。
+    // 把当前这句继续按行级渲染（整行强调），等播放自然换到下一句后再启用逐字，
+    // 这样升级对用户完全无感；列表、滚动和逐行动画的状态也都保留不重置。
+    val upgradeState = remember { LyricUpgradeState() }
+    val previousLyrics = upgradeState.lastLyrics
+    if (previousLyrics !== lyrics) {
+        val previousActive = previousLyrics?.let {
+            if (it.synced) LyricTiming.activeIndexAt(it, positionMs, offsetMs) else -1
+        } ?: -1
+        val upgradedInPlace = previousLyrics != null && previousLyrics.synced &&
+            !previousLyrics.hasWordTiming && lyrics.hasWordTiming &&
+            activeIndex >= 0 && previousActive == activeIndex
+        upgradeState.heldKaraokeIndex = if (upgradedInPlace) activeIndex else -1
+        upgradeState.lastLyrics = lyrics
+    } else if (upgradeState.heldKaraokeIndex >= 0 &&
+        activeIndex != upgradeState.heldKaraokeIndex
+    ) {
+        upgradeState.heldKaraokeIndex = -1
+    }
+    val holdLineLevelHighlight = activeIndex >= 0 &&
+        activeIndex == upgradeState.heldKaraokeIndex
 
     // 点击瞬间短暂点亮的行；tick 用于每次点击都重新计时
     var flashIndex by remember { mutableIntStateOf(-1) }
@@ -454,16 +509,17 @@ private fun LyricsContent(
     // 歌词整片糊掉/消失。等滚动真正停下后再恢复弹簧动效。
     val isScrollInProgress = listState.isScrollInProgress
     val autoScrollShift = remember(listState) { LyricAutoScrollShift() }
-    // 换歌后重新做一次「不带动画的定位」，否则会从上一首的位置滑过去
-    var hasPositioned by remember(lyrics) { mutableStateOf(false) }
+    // 换歌后重新做一次「不带动画的定位」，否则会从上一首的位置滑过去。
+    // 外层按 trackId 做 key，同一首歌内行级歌词升级成逐字歌词时不会重置这些状态。
+    var hasPositioned by remember { mutableStateOf(false) }
     // 上一次已经对齐完成的焦点行。当前焦点与它相隔超过一行时说明这次是跳转，
     // 期间停用逐行弹簧、改由整张列表做带过冲的弹簧滚动；连续快速点进度条时
     // 旧值一直保留到真正对齐完成，所以整段跳转都走同一套整页动画。
-    var settledFocusIndex by remember(lyrics) { mutableIntStateOf(-1) }
+    var settledFocusIndex by remember { mutableIntStateOf(-1) }
     // 整张歌词列表的视觉上抬量（像素）：尾部滚动不够时的补偿，以及跳转时越过列表边界
     // 的过冲/回弹都在这里。只影响绘制位置，不扩大列表滚动范围，所以手动翻歌词不会
     // 再次滚进空白。由下面的自动定位协程统一驱动，取消时停在当前值、下一次接着动。
-    var endLift by remember(lyrics) { mutableFloatStateOf(0f) }
+    var endLift by remember { mutableFloatStateOf(0f) }
     // 手动翻歌词时先让人读完，松手 2 秒后才回到当前行
     var deferAutoScroll by remember { mutableStateOf(false) }
     LaunchedEffect(userDragging) {
@@ -662,111 +718,166 @@ private fun LyricsContent(
                 animateLyricLift(liftTarget)
             }
 
-            LazyColumn(
-                state = listState,
+            // 歌词内容变化（例如行级歌词后台升级为逐字歌词）时与 MeiloX 一样做淡入淡出，
+            // 不直接硬切整块歌词；两层共用同一个 listState，滚动位置保持在当前播放行。
+            Crossfade(
+                targetState = lyrics,
                 modifier = Modifier
                     .fillMaxSize()
                     .offset { IntOffset(0, -endLift.roundToInt()) },
-                contentPadding = PaddingValues(
-                    start = 24.dp,
-                    end = 24.dp,
-                    top = focusOffsetDp,
-                    bottom = bottomPaddingDp,
-                ),
-            ) {
-                itemsIndexed(
-                    items = lyrics.lines,
-                    key = { index, line -> "lyric-$index-${line.timeMs}" },
-                ) { index, line ->
-                    val active = hasTimeline && index == activeIndex
-                    val flashing = index == flashIndex
-                    val distance = if (hasTimeline) (index - focusIndex).coerceIn(-4, 4) else 0
-                    // 焦点行不放大，只把其它行缩小 —— 与参考实现一致：
-                    // 放大焦点行会改变这一行的测量高度，LazyColumn 必须重新排版，滚动就顿了。
-                    val scale by animateFloatAsState(
-                        targetValue = if (!hasTimeline || active) LYRIC_FOCUS_SCALE else LYRIC_IDLE_SCALE,
-                        animationSpec = tween(durationMillis = LYRIC_MOTION_MS, easing = LyricMotionEasing),
-                        label = "lyricScale",
-                    )
-                    // 焦点行 1.0，其余按行距递减到 0.13：越远越淡，层次由这一个值统一控制
-                    val lineAlpha by animateFloatAsState(
-                        targetValue = if (!hasTimeline || active) 1f else lyricLineAlpha(distance, false),
-                        animationSpec = tween(durationMillis = LYRIC_MOTION_MS, easing = LyricMotionEasing),
-                        label = "lyricAlpha",
-                    )
-                    val color by animateColorAsState(
-                        targetValue = when {
-                            flashing -> MaterialTheme.colorScheme.onSurface
-                            active -> accent
-                            hasTimeline -> MaterialTheme.colorScheme.onSurface
-                            else -> MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        animationSpec = tween(durationMillis = if (flashing) 80 else LYRIC_MOTION_MS),
-                        label = "lyricColor",
-                    )
-                    // 点击时短暂亮起的一层柔光，随后淡出恢复原状
-                    val flashAlpha by animateFloatAsState(
-                        targetValue = if (flashing) 1f else 0f,
-                        animationSpec = tween(durationMillis = if (flashing) 70 else 380),
-                        label = "lyricFlash",
-                    )
-                    // 只有离焦点行两行开外的行才模糊；手动拖动时全部保持清晰
-                    val blurDp = if (hasTimeline && !active && !userDragging) {
-                        lyricLineBlurDp(distance, LYRIC_BLUR_PERCENT)
-                    } else {
-                        0f
-                    }
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            // 每行自己追布局位置：布局瞬移，视觉滑过去
-                            .lyricRowMotion(
-                                targetY = {
-                                    listState.layoutInfo.visibleItemsInfo
-                                        .firstOrNull { it.key == "lyric-$index-${line.timeMs}" }
-                                        ?.offset?.toFloat()
-                                },
-                                enabled = hasTimeline && !userDragging && !isScrollInProgress && !focusJump,
-                                distance = distance,
-                                maxTravelPx = viewportPx,
-                                enterShift = autoScrollShift,
-                            )
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(accent.copy(alpha = 0.16f * flashAlpha))
-                            // 关掉默认水波纹（整行的涟漪看起来就像一块大色块），
-                            // 点击反馈统一由上面的短暂点亮承担
-                            .clickable(
-                                enabled = hasTimeline,
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                            ) {
-                                flashIndex = index
-                                flashTick++
-                                // 有效位置 = 进度 + 偏移，所以要落到这一行，seek 目标 = 行时间 - 偏移（>=0）。
-                                if (line.timeMs >= 0) {
-                                    actions.seekTo(LyricTiming.seekTargetMs(line.timeMs, offsetMs))
-                                }
-                            }
-                            .padding(horizontal = 10.dp, vertical = spacing),
-                        contentAlignment = Alignment.CenterStart,
-                    ) {
-                        Text(
-                            text = line.text,
-                            color = color,
-                            style = lyricStyle,
-                            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-                            textAlign = TextAlign.Start,
+                animationSpec = tween(durationMillis = LYRICS_CROSSFADE_MS),
+                label = "lyricsContent",
+            ) { shownLyrics ->
+                val shownHasTimeline = shownLyrics.synced
+                val shownActiveIndex = if (shownHasTimeline) {
+                    LyricTiming.activeIndexAt(shownLyrics, positionMs, offsetMs)
+                } else {
+                    -1
+                }
+                val shownFocusIndex = if (shownActiveIndex >= 0) shownActiveIndex else 0
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        // MeiloX 的歌词视觉左边距 28dp = 列表外侧 12dp + 行内 16dp。
+                        start = LyricLayout.LIST_HORIZONTAL_DP.dp,
+                        end = LyricLayout.LIST_HORIZONTAL_DP.dp,
+                        top = focusOffsetDp,
+                        bottom = bottomPaddingDp,
+                    ),
+                ) {
+                    itemsIndexed(
+                        items = shownLyrics.lines,
+                        // 只按行号做 key：同一首歌行级升级为逐字时行状态（缩放/颜色动画）原地保留，
+                        // 不重建整行节点，避免切换瞬间的闪烁。
+                        key = { index, _ -> "lyric-$index" },
+                    ) { index, line ->
+                        val active = shownHasTimeline && index == shownActiveIndex
+                        val flashing = index == flashIndex
+                        val distance = if (shownHasTimeline) {
+                            (index - shownFocusIndex).coerceIn(-4, 4)
+                        } else {
+                            0
+                        }
+                        // 焦点行不放大，只把其它行缩小 —— 与参考实现一致：
+                        // 放大焦点行会改变这一行的测量高度，LazyColumn 必须重新排版，滚动就顿了。
+                        val scale by animateFloatAsState(
+                            targetValue = if (!shownHasTimeline || active) LYRIC_FOCUS_SCALE else LYRIC_IDLE_SCALE,
+                            animationSpec = tween(durationMillis = LYRIC_MOTION_MS, easing = LyricMotionEasing),
+                            label = "lyricScale",
+                        )
+                        // 焦点行 1.0，其余按行距递减到 0.13：越远越淡，层次由这一个值统一控制
+                        val lineAlpha by animateFloatAsState(
+                            targetValue = if (!shownHasTimeline || active) {
+                                1f
+                            } else {
+                                lyricLineAlpha(distance, false)
+                            },
+                            animationSpec = tween(durationMillis = LYRIC_MOTION_MS, easing = LyricMotionEasing),
+                            label = "lyricAlpha",
+                        )
+                        val color by animateColorAsState(
+                            targetValue = when {
+                                flashing -> MaterialTheme.colorScheme.onSurface
+                                active -> accent
+                                shownHasTimeline -> MaterialTheme.colorScheme.onSurface
+                                else -> MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            animationSpec = tween(durationMillis = if (flashing) 80 else LYRIC_MOTION_MS),
+                            label = "lyricColor",
+                        )
+                        // 点击时短暂亮起的一层柔光，随后淡出恢复原状
+                        val flashAlpha by animateFloatAsState(
+                            targetValue = if (flashing) 1f else 0f,
+                            animationSpec = tween(durationMillis = if (flashing) 70 else 380),
+                            label = "lyricFlash",
+                        )
+                        // 只有离焦点行两行开外的行才模糊；手动拖动时全部保持清晰
+                        val blurDp = if (shownHasTimeline && !active && !userDragging) {
+                            lyricLineBlurDp(distance, LYRIC_BLUR_PERCENT)
+                        } else {
+                            0f
+                        }
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .graphicsLayer {
-                                    scaleX = scale
-                                    scaleY = scale
-                                    alpha = lineAlpha
-                                    // 左对齐：以左边缘中点为中心缩放，视线不会被往右推
-                                    transformOrigin = TransformOrigin(0f, 0.5f)
+                                // 每行自己追布局位置：布局瞬移，视觉滑过去
+                                .lyricRowMotion(
+                                    targetY = {
+                                        listState.layoutInfo.visibleItemsInfo
+                                            .firstOrNull { it.key == "lyric-$index" }
+                                            ?.offset?.toFloat()
+                                    },
+                                    enabled = shownHasTimeline && !userDragging && !isScrollInProgress && !focusJump,
+                                    distance = distance,
+                                    maxTravelPx = viewportPx,
+                                    enterShift = autoScrollShift,
+                                )
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(accent.copy(alpha = 0.16f * flashAlpha))
+                                // 关掉默认水波纹（整行的涟漪看起来就像一块大色块），
+                                // 点击反馈统一由上面的短暂点亮承担
+                                .clickable(
+                                    enabled = shownHasTimeline,
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                ) {
+                                    flashIndex = index
+                                    flashTick++
+                                    // 有效位置 = 进度 + 偏移，所以要落到这一行，seek 目标 = 行时间 - 偏移（>=0）。
+                                    if (line.timeMs >= 0) {
+                                        actions.seekTo(LyricTiming.seekTargetMs(line.timeMs, offsetMs))
+                                    }
                                 }
-                                .then(if (blurDp > 0f) Modifier.blur(blurDp.dp) else Modifier),
-                        )
+                                // 对齐 MeiloX：行内边距上下 spacing(默认 8dp) / 左右 16dp，
+                                // 行底再多 1dp 行间隔（相邻两行视觉间距 8 + 1 + 8 = 17dp）。
+                                .padding(
+                                    horizontal = LyricLayout.ROW_HORIZONTAL_DP.dp,
+                                    vertical = spacing,
+                                )
+                                .padding(bottom = LyricLayout.ROW_SEPARATION_DP.dp),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            if (active && line.hasWordTiming && !holdLineLevelHighlight) {
+                                // 逐字歌词：当前行按进度从底色字扫到强调色（高亮色沿用主题强调色）。
+                                KaraokeLyricText(
+                                    line = line,
+                                    progressMs = karaokePosition.value + offsetMs,
+                                    baseColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                                    highlightColor = color,
+                                    style = lyricStyle,
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.Start,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .graphicsLayer {
+                                            scaleX = scale
+                                            scaleY = scale
+                                            alpha = lineAlpha
+                                            // 左对齐：以左边缘中点为中心缩放，视线不会被往右推
+                                            transformOrigin = TransformOrigin(0f, 0.5f)
+                                        }
+                                        .then(if (blurDp > 0f) Modifier.blur(blurDp.dp) else Modifier),
+                                )
+                            } else {
+                                Text(
+                                    text = line.text,
+                                    color = color,
+                                    style = lyricStyle,
+                                    textAlign = TextAlign.Start,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .graphicsLayer {
+                                            scaleX = scale
+                                            scaleY = scale
+                                            alpha = lineAlpha
+                                            // 左对齐：以左边缘中点为中心缩放，视线不会被往右推
+                                            transformOrigin = TransformOrigin(0f, 0.5f)
+                                        }
+                                        .then(if (blurDp > 0f) Modifier.blur(blurDp.dp) else Modifier),
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -901,7 +1012,7 @@ private fun NoLyrics(
                     append(message)
                     append("\n")
                 }
-                append("可以手动导入 .lrc 歌词文件")
+                append("可以手动导入 .lrc / .ttml / .yrc / .qrc / .krc 歌词文件")
                 if (onlineEnabled) {
                     append("，也可以重新搜索在线歌词。")
                 } else {
@@ -914,7 +1025,7 @@ private fun NoLyrics(
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(18.dp))
-        // 无歌词时最直接的补救方式：系统文件选择器选一个本地 .lrc 导入
+        // 无歌词时最直接的补救方式：系统文件选择器选一个本地歌词文件导入
         Button(onClick = onImport) {
             Icon(
                 imageVector = Icons.Rounded.FileOpen,
@@ -922,7 +1033,7 @@ private fun NoLyrics(
                 modifier = Modifier.size(18.dp),
             )
             Spacer(Modifier.width(8.dp))
-            Text("导入 .lrc 歌词")
+            Text("导入歌词")
         }
         Spacer(Modifier.height(4.dp))
         TextButton(onClick = onSearch) {

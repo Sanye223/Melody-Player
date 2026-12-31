@@ -325,6 +325,7 @@ fun AppRoot(settings: AppSettings) {
             seekToKeepingPlayState = { PlayerManager.seekToKeepingPlayState(it) },
             toggleShuffle = PlayerManager::toggleShuffle,
             cycleRepeatMode = PlayerManager::cycleRepeatMode,
+            cyclePlayMode = PlayerManager::cyclePlayMode,
             setSleepTimer = PlayerManager::setSleepTimer,
             setSleepTimerCustom = PlayerManager::setSleepTimerCustom,
             playNext = PlayerManager::playNext,
