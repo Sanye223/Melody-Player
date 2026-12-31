@@ -232,4 +232,6 @@
 - [x] `aapt2 dump badging`：`com.melody.player` versionCode **62** / versionName **2.18.1**，minSdk 24 / targetSdk 35
 - [x] `apksigner verify --print-certs`：证书 `CN=Melody Player, O=Melody, C=CN`，SHA-256 `05d518316ed912b19d588565f6df6571f0f7410055c34bb6f686cd312d05d908`，与 2.17.0 / 2.18.0 正式包一致
 - [x] APK：`Melody-Player-2.18.1-release.apk`，5,187,100 字节，SHA-256 `ae9acc08ac8d59b67f86c72b5ac94add9bc733979bbba8e3ddbc556c73958437`；mapping：`Melody-Player-2.18.1-mapping.txt.gz`，4,830,517 字节，SHA-256 `f6336c17254e51fe763a0afae2eacca4238ac7af75d4ed463470f60fbe1fde66`
-- [ ] 真机 / 模拟器逐语言 UI 验证（本次翻译修复由 `verify.py` 静态校验 + 单元测试覆盖；设备验证沿用 2.18.0 的安装 / 升级 / 更新日志基线）
+- [x] 发布记录：commit `fe25025`（tag `v2.18.1`，tag 对象 `844be6c2cf674075b6205ff89df8c997ae897d70`，Release id `505775135`），https://github.com/Sanye223/Melody-Player/releases/tag/v2.18.1 ；线上 APK 重新下载 SHA-256 与本地一致；`releases/latest` 指向 v2.18.1
+- [x] 模拟器（MuMu Android 15，`127.0.0.1:16384`）：从 2.18.0 正式包 `adb install -r` 覆盖安装 2.18.1 成功，`dumpsys package` 显示 `versionCode=62` / `versionName=2.18.1` / `lastUpdateTime=2027-01-01 03:51:06`；首次启动自动弹出更新日志，UI 层级含「2.18.1」「修复翻译」「逐字歌词」（截图 `D:\Melody\exports\release-2.18.1-changelog.png`）
+- [ ] 真机 / 逐语言 UI 逐项验证（本次翻译修复由 `verify.py` 静态校验 + 单元测试覆盖；设备验证完成了 2.18.0 → 2.18.1 覆盖安装与更新日志）
