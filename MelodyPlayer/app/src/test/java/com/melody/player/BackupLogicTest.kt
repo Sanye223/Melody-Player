@@ -6,6 +6,7 @@ import com.melody.player.data.BackupRepository
 import com.melody.player.data.PlayEvent
 import com.melody.player.data.PlayStat
 import com.melody.player.data.Playlist
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -130,6 +131,40 @@ class BackupLogicTest {
         assertNotNull(legacy)
         assertTrue(legacy!!.settings.showHomeBanner)
         assertTrue(legacy.settings.showHomeSuggestions)
+    }
+
+    @Test
+    fun `续播开关随备份往返且旧备份缺省开启`() {
+        // 导出：resumePlayback=false 写入备份，备份格式版本仍为 1
+        val data = sampleData().copy(settings = AppSettings(resumePlayback = false))
+        val encoded = BackupRepository.encode(data)
+        val root = JSONObject(encoded)
+        assertEquals(BackupRepository.FORMAT, root.getString("format"))
+        assertEquals(1, root.getInt("version"))
+        val exportedSettings = root.getJSONObject("settings")
+        assertTrue(exportedSettings.has("resumePlayback"))
+        assertFalse(exportedSettings.getBoolean("resumePlayback"))
+
+        val decoded = BackupRepository.decode(encoded)
+        assertNotNull(decoded)
+        assertFalse(decoded!!.settings.resumePlayback)
+        assertEquals(1, decoded.version)
+
+        // 显式 true 同样能正确读回
+        val enabled = BackupRepository.decode(
+            BackupRepository.encode(
+                sampleData().copy(settings = AppSettings(resumePlayback = true))
+            )
+        )
+        assertNotNull(enabled)
+        assertTrue(enabled!!.settings.resumePlayback)
+
+        // 旧版本备份没有 resume_playback 字段时按默认（开启）处理
+        val legacy = BackupRepository.decode(
+            """{"format":"melody-backup","version":1,"settings":{"themeMode":2}}"""
+        )
+        assertNotNull(legacy)
+        assertTrue(legacy!!.settings.resumePlayback)
     }
 
     @Test

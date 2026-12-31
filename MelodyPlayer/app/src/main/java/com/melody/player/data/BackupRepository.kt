@@ -145,6 +145,7 @@ object BackupRepository {
         put("equalizerEnabled", s.equalizerEnabled)
         put("equalizerPreset", s.equalizerPreset)
         put("equalizerBandLevels", JSONArray(s.equalizerBandLevels))
+        put("resumePlayback", s.resumePlayback)
         put("appIcon", s.appIcon)
     }
 
@@ -327,6 +328,7 @@ object BackupRepository {
                 obj.optString("equalizerPreset", defaults.equalizerPreset)
             ),
             equalizerBandLevels = SettingsRepository.clampEqualizerBands(bands),
+            resumePlayback = obj.optBoolean("resumePlayback", defaults.resumePlayback),
             appIcon = SettingsRepository.clampAppIcon(obj.optString("appIcon", defaults.appIcon)),
         )
     }

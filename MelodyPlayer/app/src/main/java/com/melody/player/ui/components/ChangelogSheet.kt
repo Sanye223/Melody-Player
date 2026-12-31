@@ -33,6 +33,22 @@ internal data class ChangelogEntry(
 
 internal val changelogEntries: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "2.17.0",
+        date = "2026-12-31",
+        itemsZh = listOf(
+            "新增「上次播放续播」：重新打开 App（包括进程被杀 / 重启后）恢复上次的歌曲、播放队列、进度、随机顺序与循环模式；停在原进度、不自动播放，曲库中已不存在的曲目自动跳过",
+            "设置 → 播放新增「记住上次播放」开关（默认开启）：关闭后不保存也不恢复播放现场；播放队列与进度不写入备份 JSON",
+            "睡眠定时增强：新增自定义 1~720 分钟、播完当前歌曲与播完当前队列；停止前最后 10 秒线性渐弱淡出",
+            "播放页睡眠定时 / 倍速 / 收藏的激活态改为跟随当前歌曲封面主色（不再是主题蓝）；播放队列的随机开关、当前曲高亮与拖动手柄也跟随封面主色",
+        ),
+        itemsEn = listOf(
+            "Added Resume last playback: reopening the app (including after the process is killed or the device restarts) restores the last song, play queue, position, shuffle order and repeat mode; playback stays paused at the saved position, and tracks no longer in the library are skipped automatically",
+            "Settings → Play gains a Remember last playback switch (on by default); turning it off stops saving and restoring the session, and the queue and position are not included in backup JSON",
+            "Sleep timer enhancements: custom 1–720 minutes, stop after the current song, and stop after the current queue; the last 10 seconds fade out linearly before playback stops",
+            "Active sleep timer / speed / favorite buttons on the player now follow the current cover accent instead of the theme blue; the shuffle toggle, current-track highlight and drag handle in the play queue follow the cover accent too",
+        ),
+    ),
+    ChangelogEntry(
         version = "2.16.1",
         date = "2026-12-31",
         itemsZh = listOf(

@@ -14,6 +14,7 @@ import com.melody.player.ui.components.nowplaying.PlaybackThemes
 import com.melody.player.ui.components.nowplaying.ResolvedCover
 import com.melody.player.ui.components.nowplaying.SNOWFLAKE_COUNT
 import com.melody.player.ui.components.nowplaying.TransportStyle
+import com.melody.player.ui.components.nowplaying.buildPlaybackPalette
 import com.melody.player.ui.components.nowplaying.blurFallbackScrimExtra
 import com.melody.player.ui.components.nowplaying.carouselNeighbors
 import com.melody.player.ui.components.nowplaying.clampBlurAmount
@@ -26,6 +27,9 @@ import com.melody.player.ui.components.nowplaying.snowflakeX
 import com.melody.player.ui.components.nowplaying.snowflakeY
 import com.melody.player.ui.components.nowplaying.usesBlurredBackdrop
 import com.melody.player.ui.theme.AppearanceOptions
+import com.melody.player.ui.theme.RetroColors
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.ui.graphics.Color
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -475,6 +479,37 @@ class PlaybackAppearanceLogicTest {
             val theme = PlaybackThemes.forId(id)
             assertFalse("${theme.name} 封面页顶栏不应重复歌名", shouldShowTopBarTitle(theme, 0))
             assertFalse("${theme.name} 歌词页顶栏不应重复歌名", shouldShowTopBarTitle(theme, 1))
+        }
+    }
+
+    @Test
+    fun `激活态操作按钮跟随封面强调色而非主题蓝`() {
+        val accent = Color(0xFFE0527A)
+        val retro = RetroColors(
+            accent = accent,
+            onAccent = Color.White,
+            gradientTop = Color(0xFF33202A),
+            gradientMiddle = Color(0xFF221A1F),
+            gradientBottom = Color(0xFF141114),
+            miniBackground = Color(0xFF734055),
+            onMini = Color.White,
+            onMiniSecondary = Color.White.copy(alpha = 0.86f),
+        )
+        // 主题 primary 用蓝色，封面强调色用粉色，确保结果不会误用主题色
+        val scheme = lightColorScheme(primary = Color(0xFF4C6FFF))
+        val defaultPalette = buildPlaybackPalette(
+            PlaybackThemes.forId(PlaybackThemes.DEFAULT_ID),
+            retro,
+            scheme,
+            darkSurface = true,
+            solidBase = accent,
+        )
+        assertEquals("默认主题激活态应跟随封面主色", accent, defaultPalette.activeActionTint)
+        assertNotEquals("默认主题激活态不应使用 Material 主题蓝", scheme.primary, defaultPalette.activeActionTint)
+        // 除纯色主题（按纯色底亮度取墨色以保证对比度）外，其余主题激活态都跟封面强调色
+        PlaybackThemes.all.filter { !it.solidAccentInk }.forEach { theme ->
+            val palette = buildPlaybackPalette(theme, retro, scheme, darkSurface = true, solidBase = accent)
+            assertEquals("${theme.name} 激活态应跟随封面主色", accent, palette.activeActionTint)
         }
     }
 }

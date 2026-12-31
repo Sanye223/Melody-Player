@@ -621,6 +621,7 @@ fun PlaybackAppearanceSettingsScreen(
     settings: AppSettings,
     sleepTimer: SleepTimerState,
     onSetSleepTimer: (SleepTimerMode) -> Unit,
+    onSetSleepTimerCustom: (Int) -> Unit,
     onShowTrackInfo: (Boolean) -> Unit,
     onPlaybackTheme: (Int) -> Unit,
     onAlbumCoverTransform: (Int) -> Unit,
@@ -804,6 +805,7 @@ fun PlaybackAppearanceSettingsScreen(
         SleepTimerDialog(
             state = sleepTimer,
             onSelect = onSetSleepTimer,
+            onSelectCustom = onSetSleepTimerCustom,
             onDismiss = { showSleepTimer = false },
         )
     }

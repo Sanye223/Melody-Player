@@ -15,6 +15,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Equalizer
+import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -39,10 +40,11 @@ import com.melody.player.ui.components.PlaybackSpeedDialog
 import com.melody.player.ui.i18n.Text
 import kotlin.math.roundToInt
 
-/** 播放设置：播放速度与音调、系统 5 段均衡器。 */
+/** 播放设置：上次播放续播、播放速度与音调、系统 5 段均衡器。 */
 @Composable
 fun PlaybackSettingsScreen(
     settings: AppSettings,
+    onResumePlayback: (Boolean) -> Unit,
     onPlaybackSpeed: (Float) -> Unit,
     onPlaybackPitchSemitones: (Int) -> Unit,
     onEqualizerEnabled: (Boolean) -> Unit,
@@ -62,6 +64,20 @@ fun PlaybackSettingsScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            item { SectionTitle("上次播放") }
+
+            item {
+                SettingsGroup {
+                    SwitchRow(
+                        icon = Icons.Rounded.Restore,
+                        title = "记住上次播放",
+                        summary = "重新打开 App 时恢复上次的歌曲、播放队列与进度，不会自动播放",
+                        checked = settings.resumePlayback,
+                        onCheckedChange = onResumePlayback,
+                    )
+                }
+            }
+
             item { SectionTitle("播放速度与音调") }
 
             item {

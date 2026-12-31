@@ -240,6 +240,25 @@ fun AppRoot(settings: AppSettings) {
         PlayerManager.setPlaybackParameters(settings.playbackSpeed, settings.playbackPitchSemitones)
     }
 
+    // 「记住上次播放」开关：等持久化设置加载完成后再下发，避免首帧默认值误清已保存的会话
+    LaunchedEffect(settingsLoaded, settings.resumePlayback) {
+        if (settingsLoaded) PlayerManager.setResumePlaybackEnabled(settings.resumePlayback)
+    }
+
+    // 上次播放续播：等设置、权限、媒体库与播放器都就绪后尝试恢复一次（停在原进度，不自动播放）
+    LaunchedEffect(
+        settingsLoaded,
+        hasPermission,
+        settings.resumePlayback,
+        library.loading,
+        library.tracks,
+        playerState.connected,
+    ) {
+        if (!settingsLoaded || !hasPermission || !settings.resumePlayback) return@LaunchedEffect
+        if (library.loading || library.tracks.isEmpty() || !playerState.connected) return@LaunchedEffect
+        PlayerManager.restoreLastSession(library.tracks)
+    }
+
     // 等持久化设置加载完成后再切换桌面图标，避免首帧默认值把已选图标覆盖回默认
     LaunchedEffect(settingsLoaded, settings.appIcon) {
         if (settingsLoaded) AppIconManager.apply(context, settings.appIcon)
@@ -307,6 +326,7 @@ fun AppRoot(settings: AppSettings) {
             toggleShuffle = PlayerManager::toggleShuffle,
             cycleRepeatMode = PlayerManager::cycleRepeatMode,
             setSleepTimer = PlayerManager::setSleepTimer,
+            setSleepTimerCustom = PlayerManager::setSleepTimerCustom,
             playNext = PlayerManager::playNext,
             addToQueue = PlayerManager::addToQueue,
             queueSeek = PlayerManager::queueSeek,
@@ -841,6 +861,7 @@ fun AppRoot(settings: AppSettings) {
                                     settings = settings,
                                     sleepTimer = playerState.sleepTimer,
                                     onSetSleepTimer = PlayerManager::setSleepTimer,
+                                    onSetSleepTimerCustom = PlayerManager::setSleepTimerCustom,
                                     onShowTrackInfo = { enabled ->
                                         scope.launch { SettingsRepository.setShowTrackInfo(context, enabled) }
                                     },
@@ -866,6 +887,9 @@ fun AppRoot(settings: AppSettings) {
                             composable(Routes.SETTINGS_PLAYBACK_SETTINGS) {
                                 PlaybackSettingsScreen(
                                     settings = settings,
+                                    onResumePlayback = { enabled ->
+                                        scope.launch { SettingsRepository.setResumePlayback(context, enabled) }
+                                    },
                                     onPlaybackSpeed = { speed ->
                                         scope.launch { SettingsRepository.setPlaybackSpeed(context, speed) }
                                     },

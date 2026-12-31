@@ -4,7 +4,7 @@
 **视觉层完全按 [RetroMusicPlayer](https://github.com/RetroMusicPlayer/RetroMusicPlayer) 的设计语言重做**：
 配色由当前歌曲封面决定、整屏竖向渐变、通栏迷你播放器、紧凑网格。
 
-- 包名 `com.melody.player`，应用名「Melody Player」，版本 **2.16.1**，目录 `MelodyPlayer/`
+- 包名 `com.melody.player`，应用名「Melody Player」，版本 **2.17.0**，目录 `MelodyPlayer/`
 - 最低支持 **Android 7.0（API 24）**，目标 **Android 15（API 35）**
 - 这是项目当前**唯一**的版本。早期基于 Material Design 3 动态取色的「旋律」曾使用
   `com.melody.player`，1.6.2 版已移除；2.12 起 **Melody Player** 重新使用这个 applicationId。
@@ -74,8 +74,8 @@ Kotlin + Jetpack Compose 重新实现（原项目是 `compileSdk 36` + KSP/Realm
 
 ### 0.4 已知边界
 
-- 视觉与交互风格参考 RetroMusicPlayer，界面均为自行重写；标签编辑、M3U 导入导出、
-  跨设备同步、Android Auto、全屏沉浸都没有。播放速度 / 音调、均衡器与本地 JSON 备份恢复已支持。
+- 视觉与交互风格参考 RetroMusicPlayer，界面均为自行重写；标签编辑、
+  跨设备同步、Android Auto、全屏沉浸都没有。播放速度 / 音调、均衡器、歌单 M3U 导入导出与本地 JSON 备份恢复已支持。
 - 原仓库本身是 `compileSdk 36` + KSP/Realm + 需要 `public.properties` 里的 Google Play
   授权 key 才能构建，本次没有构建它，只作为设计参考。
 
@@ -96,8 +96,9 @@ Kotlin + Jetpack Compose 重新实现（原项目是 `compileSdk 36` + KSP/Realm
 | 播放速度与音调 | 播放速度 0.5–2.0×（步进 0.05）与音调 -6~+6 半音，带快捷档；播放页操作行 Speed 按钮打开弹窗，设置首页「播放」入口也可调整；`PlaybackParameters(speed, semitonesToPitch)` 持久化 |
 | 均衡器 | 系统 5 段均衡器（60Hz / 230Hz / 910Hz / 3.6kHz / 14kHz），预设：平直 / 流行 / 摇滚 / 爵士 / 古典 / 人声 / 自定义；开关、预设弹窗、5 段滑杆、重置；不支持时静默降级 |
 | 应用图标 | 4 款 MD3 风格图标（浅蓝 / 紫色 / 深色 / 单色），设置 → 外观 → 应用图标预览切换；切换时先以目标 alias 新建任务再禁用旧 alias，直接在新图标下重开主界面 |
-| 备份与恢复 | 导出 / 恢复 JSON（`format=melody-backup`、`version=1`）：全部设置、歌单、收藏、播放统计（含每条事件的实际收听时长）、手动导入歌词；恢复时可合并（去重，同一事件取较大收听时长）或覆盖；不包含音乐文件与封面缓存 |
+| 备份与恢复 | 导出 / 恢复 JSON（`format=melody-backup`、`version=1`）：全部设置、歌单、收藏、播放统计（含每条事件的实际收听时长）、手动导入歌词；恢复时可合并（去重，同一事件取较大收听时长）或覆盖；不包含音乐文件、封面缓存与续播的播放现场（队列 / 进度等） |
 | 播放队列 | 播放页底部控制区最右为队列入口（替换原随机键），随机开关在队列面板标题栏；查看真实播放顺序、点选跳播、按住左侧 48dp 手柄拖动排序（被拖行浮层跟手、有对比色）、删除；**拖到列表上下边缘自动滚动（最高 1200px/s；被拖行浮层自动滚动途中贴住列表上 / 下边缘，不滚出视口）**；歌曲行菜单支持「下一首播放 / 加入播放队列」；随机播放重排真实队列，一轮不重复。MD3 标准弹层固定露出约 9 行、不再展开全屏；列表在 9 行区域内滚动；点遮罩 / 右上角 X / 返回键 / 按住手柄下拉 / 列表到顶继续下拉均可关闭 |
+| 续播 | 重新打开 App（含进程被杀 / 重启后）恢复上次歌曲、播放队列、进度、随机顺序与循环模式；停在原进度、不自动播放；曲库中已不存在的曲目自动跳过（当前曲被删时回退到其后第一首可用曲，否则最后一首可用曲）；设置 → 播放新增「记住上次播放」开关（默认开启）；播放现场不写入备份 JSON |
 | 歌单 | 自建歌单：新建 / 重命名 / 删除、添加 / 移出歌曲、拖动左侧手柄排序（与播放队列同为 44dp 触控区 / 24dp 图标 / 4dp 左内边距；**拖到列表下边缘 / 上边缘自动滚动：与播放队列共用 `autoScrollDelta`，72dp 边缘区、最高 1200px/s、越靠近边缘越快，长歌单可一拖到底 / 一拖到顶；被拖行绘制在列表上层浮层，浮层始终留在视口内（自动滚动时贴住上 / 下边缘，滚到顶 / 底后回到对应槽位），原行滚出视口回收也不丢手势；轻点手柄不误触，普通点歌 / 列表滑动不变**）；支持从歌单页菜单导入 M3U 新建歌单（重名加 `(2)` 等后缀）与详情页导出 UTF-8 M3U（`#EXTM3U` / `#EXTINF` 标题 + 艺术家 + 时长）；支持按歌单顺序播放全部或从某首播到末尾 |
 | 收听统计 | For you 顶栏柱状图入口；最近 7 天 / 30 天 / 全部；「今日」统计（今日播放次数 / 今日收听时长 / 今日听过的曲目，与概览共用同款等高卡片）、概览（总播放次数、收听时长、听过的曲目数）、Top 5 歌曲 / 专辑 / 艺术家、24 小时时段分布、30 天趋势、最近播放（柱状图按住 0.3 秒显示详情，长按后可拖动选柱、上下滑则收起提示并滚动页面；柱宽上限 24dp 并在槽位居中，7 天趋势柱不过粗）；收听时长按实际播放累计（250ms ticker 内存累计，暂停不计，暂停 / 切歌 / 每约 30 秒落盘），旧记录无 `listenedMs` 时按曲目时长兜底 |
 | 播放页手势 | **向下滑动收起**播放页、**在迷你播放器上向上滑动展开**；整块面板一起做位移（对齐 RetroMusicPlayer 的 `BottomSheetBehavior`），**不缩放也不变形**。迷你播放器就长在面板顶部，跟着手指一路上移并淡出；面板尾部与导航栏交叉淡化，松开后按位移与速度决定收起还是回弹。迷你播放器上的左右滑切歌在缩起状态可用，与竖直展开/收起手势互不冲突。全部 12 套主题的睡眠 / 收藏操作行与分页圆点都属于封面页，左右切页时随封面一起滑出 / 滑入（歌词页不显示这些控件） |
@@ -114,8 +115,8 @@ Kotlin + Jetpack Compose 重新实现（原项目是 `compileSdk 36` + KSP/Realm
 | 桌面小组件 | **7 款**：全图封面 / 卡片 / 圆形封面 / 经典 / MD3 卡片 / 小尺寸 / 极简文字；支持播放 / 上一曲 / 下一曲与快照持久化 |
 | 后台播放 | `MediaSessionService` + ExoPlayer，通知栏 / 锁屏媒体控制、音频焦点、拔耳机自动暂停 |
 | 通知栏 | 系统媒体控件显示封面、歌名 / 歌手、进度条、上一曲 / 播放暂停 / 下一曲，以及**随机播放**与**收藏当前歌曲**两个自定义按钮，图标状态与 App 内实时同步；通知栏小图标为应用自己的音符（Android 13+ 展开媒体卡片可见自定义按钮，折叠态 / 厂商系统由系统决定） |
-| 更新日志 | 关于页点击「更新日志」打开 MD3 标准底部弹层（默认 50% 屏高，上滑可展开至状态栏下沿且不覆盖状态栏；无右上角关闭按钮，点空白遮罩 / 返回键 / 按住手柄或列表下拉关闭；标题固定、内容可滚动），内容内置 2.16.1～2.6.1，支持中文 / 英文，不跳转 GitHub；更新或首次安装后第一次打开自动弹出更新日志，记录已读版本后不再重复弹 |
-| 睡眠定时 | 设置页或播放页选择 15 / 30 / 60 分钟后暂停，或播完当前歌曲自动暂停；播放页按钮未开启为空心、开启为实心，颜色与相邻按钮一致 |
+| 更新日志 | 关于页点击「更新日志」打开 MD3 标准底部弹层（默认 50% 屏高，上滑可展开至状态栏下沿且不覆盖状态栏；无右上角关闭按钮，点空白遮罩 / 返回键 / 按住手柄或列表下拉关闭；标题固定、内容可滚动），内容内置 2.17.0～2.6.1，支持中文 / 英文，不跳转 GitHub；更新或首次安装后第一次打开自动弹出更新日志，记录已读版本后不再重复弹 |
+| 睡眠定时 | 设置页或播放页选择 15 / 30 / 60 分钟后暂停、自定义 1~720 分钟后暂停、播完当前歌曲或播完当前队列后停止；停止前最后 10 秒渐弱淡出；播放页按钮未开启为空心、开启为实心，颜色与相邻按钮一致 |
 
 ## 2. 技术栈
 
@@ -577,7 +578,7 @@ FLAC、部分 WAV 的容器头里没有 `KEY_BIT_RATE`（无损是恒定质量 V
 | 备份与恢复 | `BackupRepository` 输出 JSON（`format=melody-backup`、`version=1`），包含全部 `AppSettings`、歌单、收藏、播放统计与手动歌词；`BackupSettingsScreen` 用系统文件选择器导出 / 读取，恢复确认弹窗展示数量并提供合并恢复（去重）或覆盖恢复；恢复后刷新主题、语言与媒体库；不包含音乐文件与封面缓存，也不上传 |
 | 通知栏按钮 | `PlaybackService` 通过 `MediaSession.setCustomLayout` 下发随机与收藏两个 `CommandButton`；`onCustomCommand` 收到 `TOGGLE_SHUFFLE` 时调用 `PlayerManager.toggleShuffle()`（真实重排队列，不直接改 ExoPlayer shuffle），收到 `TOGGLE_FAVORITE` 时调用 `FavoriteRepository.toggle`；`observeNotificationControls` 监听播放器状态、收藏集合与语言设置，刷新图标（`ICON_SHUFFLE_OFF/ON`、`ICON_HEART_UNFILLED/FILLED`）与文案；`DefaultMediaNotificationProvider.setSmallIcon(R.drawable.ic_notification)` 替换小图标；纯状态逻辑在 `NotificationControls.kt`。Android 13+ 媒体控件最多 5 个动作位，播放/暂停、上一曲、下一曲占 3 个，两个自定义按钮在展开卡片显示；队列不放进通知栏 |
 | MD3 弹层 | 新增共享 `ui/components/Md3BottomSheet.kt`：外观使用 `BottomSheetDefaults`（28dp 顶部圆角、官方 `DragHandle()`、`ContainerColor`、`ScrimColor`、`Elevation`）；手势使用 `AnchoredDraggableState` 三锚点（Hidden / PartiallyExpanded / Expanded），MD3 的 56dp 位置阈值、125dp/s 速度阈值、300ms FastOutSlowIn 回弹；`NestedScrollConnection` 让内容滚动与弹层拖动协作（折叠时上滑先拉起弹层，展开后内容滚动，到顶继续下滑收回 / 关闭）；支持自定义折叠高度与 `expandable = false` 固定高度；全屏顶部停在状态栏下沿；关闭动画完成 / 拖出到 Hidden 时回调 `onDismissRequest` |
-| 更新日志弹层 | `ui/components/ChangelogSheet.kt` 基于 `Md3BottomSheet`：`CHANGELOG_COLLAPSED_HEIGHT_FRACTION = 0.50f`（默认 50% 屏高），上滑可展开到状态栏下沿且不覆盖状态栏；去掉右上角关闭按钮，点空白遮罩 / 返回键 / 按住手柄或列表下拉关闭；标题固定、内容滚动；`changelogEntries` 直接内置 2.16.1～2.6.1 更新内容与中英文条目，按 `AppLanguage.currentTag` 的 `zh*` 选中文、其它语言显示英文；`AboutScreen` 的「更新日志」通过 `onOpenChangelog` 打开同一个 `ChangelogBottomSheet`，不再 `openUrl(RELEASES_URL)`；`AppRoot` 在设置与权限就绪后读取 `SettingsRepository.lastSeenVersionCode()`，用 `shouldShowChangelogOnLaunch(BuildConfig.VERSION_CODE, lastSeen)` 判断（当前版本号大于上次已读，首次安装 0 也触发，debug 构建不弹），先写入当前版本号再弹出，同版本后续启动不再弹 |
+| 更新日志弹层 | `ui/components/ChangelogSheet.kt` 基于 `Md3BottomSheet`：`CHANGELOG_COLLAPSED_HEIGHT_FRACTION = 0.50f`（默认 50% 屏高），上滑可展开到状态栏下沿且不覆盖状态栏；去掉右上角关闭按钮，点空白遮罩 / 返回键 / 按住手柄或列表下拉关闭；标题固定、内容滚动；`changelogEntries` 直接内置 2.17.0～2.6.1 更新内容与中英文条目，按 `AppLanguage.currentTag` 的 `zh*` 选中文、其它语言显示英文；`AboutScreen` 的「更新日志」通过 `onOpenChangelog` 打开同一个 `ChangelogBottomSheet`，不再 `openUrl(RELEASES_URL)`；`AppRoot` 在设置与权限就绪后读取 `SettingsRepository.lastSeenVersionCode()`，用 `shouldShowChangelogOnLaunch(BuildConfig.VERSION_CODE, lastSeen)` 判断（当前版本号大于上次已读，首次安装 0 也触发，debug 构建不弹），先写入当前版本号再弹出，同版本后续启动不再弹 |
 | 播放队列弹层 | `ui/components/QueueSheet.kt` 基于 `Md3BottomSheet(expandable = false)`，`QueueCollapsedTopInset = 42.dp` 固定露出约 9 行；保留左侧 48dp 手柄拖动排序、边缘自动滚动、随机 / 删除 / 点选跳播；列表到顶继续下拉 / 按住手柄下拉关闭 |
 | 首屏记忆 | `SettingsRepository` 新增 `last_tab_route` 与 `lastTabRoute()` / `setLastTabRoute()`；`AppRoot` 启动时读取并校验为合法底部标签（For you / 歌曲 / 专辑 / 艺术家 / 歌单）后作为 `NavHost` 的 `startDestination`，`navigateTab` 时写入 |
 
@@ -590,6 +591,20 @@ FLAC、部分 WAV 的容器头里没有 `KEY_BIT_RATE`（无损是恒定质量 V
 | 柱状图 0.3 秒长按 | `StatsScreen` 不再用 `awaitLongPressOrCancellation`（系统约 0.5 秒），改为 `BAR_LONG_PRESS_MS = 300L` 自定义计时：按下时 `scope.launch { delay(300); selected = ... }`，未满 300ms 移动超过 touch slop 就取消计时并交给页面滚动；整个手势**全程不消费任何触摸事件**，所以普通上下滑、以及长按出提示后继续上下滑都能让 `LazyColumn` 正常滚动，同时收起提示；长按后横向移动则更新选中的柱子 |
 | 随机播放按钮与随机首曲 | `QueueLogic.shuffleStartIndex(size, random)` 每次点击随机挑一首作为起始下标；`AppRoot` 的 `shufflePlay` 用它调用 `PlayerManager.playQueue(tracks, index, shuffle = true)`，`shuffledOrder` 把被选中的曲目排在最前、其余随机且一轮不重复；`SongsScreen` 的悬浮按钮改为 `FloatingActionButton` 纯图标（无文字，contentDescription「随机播放」；M3 默认形状为 16dp 圆角方形），底色 / 前景色取当前播放曲的 `rememberRetroColors(albumId).accent / onAccent`，无播放时回退 `primary / onPrimary` |
 | 封面取色防闪蓝 | `RetroColors.kt` 维护 `artworkAccentCache`（按 albumId，上限 256）与 `lastExtractedAccent`；`rememberRetroColors` 用 `loaded` 区分「取色中 / 已确认无封面」：取色中优先用上一次成功取到的颜色，冷启动首帧用中性 `surfaceContainerHigh` 兜底，已确认无封面才回退主题 `primary`；`AppRoot` 的 `playQueue` / `shufflePlay` 在切歌前先 `preloadArtworkAccent(context, albumId)`（IO 线程提取并写入缓存），因此点随机播放时迷你播放器直接显示新封面色，不再闪一帧蓝色 |
+
+### 6.7 2.17.0 改动：上次播放续播、睡眠定时增强与主色修复
+
+> 以下改动自 **2.17.0**（versionCode 60）起发布；数据层、定时纯逻辑、播放层接线、设置 / 播放页 UI 与 i18n 文案均已完成，全量单测 510 项 / 43 类通过。
+
+| 模块 | 实现要点 |
+| --- | --- |
+| 续播快照模型与恢复纯逻辑 | `playback/PlaybackSession.kt`：`PlaybackSession(trackIds, shuffleOrder, shuffleEnabled, currentBaseIndex, positionMs, repeatMode)`，`trackIds` 是未随机的基准队列（顺序保存、允许重复），`shuffleOrder` 是随机开启时实际播放顺序对基准下标的排列；`encodePlaybackSession` / `decodePlaybackSession`（JSON `version=1`，非法 / 空 / 版本不符返回 null；`shuffleEnabled` 为真时 `shuffleOrder` 必须是完整排列，否则关闭随机并丢弃顺序）；`restorePlaybackSession(session, libraryTracks)` 按当前曲库过滤：已不存在的曲目丢掉、当前曲被删时回退到其后第一首可用曲（没有则最后一首可用曲）、随机顺序同步重映射、进度夹到当前曲时长、`repeatMode` 夹到 0..2，返回 `RestoredPlayback(baseTracks, shuffleOrder, shuffleEnabled, currentVisibleIndex, positionMs, repeatMode)` |
+| 续播快照持久化 | `playback/PlaybackSessionStore.kt`：独立 DataStore 文件 `playback_session`（与设置 `melody_settings` 分开），单键 `session` 存 JSON；`load` 无记录 / 损坏 / IO 失败返回 null，`save` / `clear` 失败静默忽略；**快照不进入 `BackupRepository` 的备份 JSON**，也不随「备份与恢复」导入 / 导出 |
+| 续播开关与接线 | `SettingsRepository` 新增 `resume_playback`（`AppSettings.resumePlayback`，Boolean 默认 true；`setResumePlayback`），随设置流下发；`BackupRepository` 的备份设置新增 `resumePlayback` 键，旧备份缺键按默认 true；设置 → 播放（`PlaybackSettingsScreen`）新增「上次播放」分组与「记住上次播放」开关，摘要「重新打开 App 时恢复上次的歌曲、播放队列与进度，不会自动播放」。`PlayerManager` 已接入：`restoreLastSession(libraryTracks)` 每次进程启动只尝试一次，要求播放器已连接、当前没有正在使用的队列且播放器无媒体项、曲库非空（曲库为空的启动不触发，避免误清已存会话）；恢复用 `setMediaItems(..., positionMs)` + `prepare()`，**不调用 `play()`**，停在保存的进度并保持暂停，也不记录播放历史 / 播放次数；会话曲目全部失效时清掉无用会话。`setResumePlaybackEnabled(enabled)` 关闭时清空已保存会话并停止写入、重新开启时立刻补写当前现场；`persistSessionFrom` 在状态同步时写入（队列、随机顺序、当前曲、循环模式、进度），播放中每约 5 秒补写一次进度（`SESSION_PROGRESS_SAVE_INTERVAL_MS`），队列 / 模式相同且进度差 < 500ms 时跳过去重；写入经 `Mutex` 串行化，失败静默。`AppRoot` 在 `settingsLoaded` 后下发 `setResumePlaybackEnabled`，并在设置 / 权限 / 媒体库非空且加载完成 / 播放器已连接后调用 `restoreLastSession(library.tracks)` |
+| 睡眠定时模式与淡出纯逻辑 | `playback/SleepTimer.kt`：`SleepTimerMode` 顺序为 OFF / MINUTES_15 / MINUTES_30 / MINUTES_60 / CUSTOM / END_OF_TRACK / END_OF_QUEUE；`SLEEP_CUSTOM_MINUTES_MIN = 1`、`MAX = 720`、默认 45；`select(mode, nowMs, customMinutes = 0)`（CUSTOM 传 0 用默认 45，其它越界夹到 1~720）；`onTrackFinished()` 只收尾 END_OF_TRACK，`onQueueFinished()` 只收尾 END_OF_QUEUE；`SLEEP_FADE_OUT_MS = 10_000L`，`sleepFadeVolume(remainingMs)` 在最后 10 秒线性从 1f 到 0f（剩余 ≥ 10 秒为 1f、≤ 0 为 0f）；`SleepTimerState.isCountdown` / `fadeVolume`（倒计时模式按剩余时间给系数，非倒计时恒 1f）；`queueRemainingMs(durations, currentIndex, positionMs)` 计算播到队列末尾的剩余时长（未知时长 / 非法下标返回 null） |
+| 睡眠定时弹窗 | `ui/components/SleepTimerDialog.kt`：列表顺序同上；「自定义时长…」打开嵌套输入框（标题「自定义睡眠定时」、标签「分钟」、默认 45 或当前合法值、仅数字最多 4 位、校验 1~720，非法时提示「请输入 1~720 之间的分钟数」且「确定」不可点；「取消」/ 点外部 / 返回只关这一层），确定后 `onSelectCustom(minutes)` 并关闭两层，由调用方选中 `CUSTOM`；普通模式选中即 `onSelect` 并关闭；弹窗内容可纵向滚动，矮屏 / 横屏不裁掉选项 |
+| 睡眠定时播放层接入 | `PlayerManager.sleepTargetVolume` 覆盖**全部模式**：15 / 30 / 60 分钟与自定义模式用 `SleepTimerState.fadeVolume`（按剩余时间），`END_OF_TRACK` 按「当前曲时长 - 当前进度」，`END_OF_QUEUE` 用 `queueRemainingMs`（当前曲到队列末尾的剩余时长，且可见队列时长与播放器媒体项数量一致时）；**时长未知时返回 1f、不淡出**；单曲循环下队列不会前进，「播完当前队列」改为当前曲播完即结束（`atQueueEndForSleepTimer` 把 `REPEAT_MODE_ONE` 视为队列终点，`sleepTargetVolume` 同步按当前曲剩余时长淡出）。`applySleepTimerOutputs` 在音量变化 ≥ 0.005f 时直接调 `MediaController.setVolume`（Media3 1.4.1 的默认 player command 已允许，0~1 夹取），并用 `PAUSE_AT_END_COMMAND` 控制曲末暂停（`END_OF_TRACK` 开启；`END_OF_QUEUE` 仅在队列最后一项开启，单曲循环恒开启）。收尾由三路冗余触发：`onPlayWhenReadyChanged(false, END_OF_MEDIA_ITEM)`、`onPlaybackStateChanged(STATE_ENDED)`、ticker 的 `maybeFinishSleepTimerAtTrackEnd`。`setSleepTimer(mode)` / `setSleepTimerCustom(minutes)`（`CUSTOM`，越界夹取），取消 / 切换时立即 `force` 下发新目标（关闭即恢复 1f）。定时到点 / 曲终 / 队列结束后由 `resetSleepOutputsAfterFinish` 恢复音量 1f 并关闭曲末暂停；控制器重连后清空已下发记录并重新同步当前目标音量与曲末暂停。`togglePlayPause` 在 `STATE_ENDED` 时先 `seekTo(0, 0L)` 再播放，队列播完后按播放可从头重播；`NowPlayingScreen` / `SettingsScreen` 通过 `PlayerActions.setSleepTimerCustom` 接线。`PlaybackService` 无需新增音量命令（仅沿用既有 `PAUSE_AT_END` / `TOGGLE_SHUFFLE` / `TOGGLE_FAVORITE` 自定义命令） |
+| 激活态控键主色 | `PlaybackControls.kt` 的 `buildPlaybackPalette` 默认主题分支 `activeActionTint` 由 `scheme.primary`（主题蓝）改为封面强调色 `accent`，睡眠定时 / 倍速 / 收藏激活态与封面主色一致（纯色主题仍用底色墨色保证对比度）；`QueueSheet.kt` 的激活随机开关、当前曲高亮底色 / 拖动手柄 / GraphicEq / 歌名 / 「正在播放」与拖动浮层底色改用 `rememberRetroColors(state.current?.albumId)` 的 `accent`（无当前曲回退主题主色）。`PlaybackAppearanceLogicTest` 覆盖「激活态操作按钮跟随封面强调色而非主题蓝」 |
 
 ## 7. 工程结构
 
@@ -608,7 +623,7 @@ app/src/main/java/com/melody/player/          # applicationId 与 namespace 都�
 │   ├── PlaylistRepository.kt    # 自建歌单 DataStore(JSON) 持久化与曲目解析
 │   ├── PlaylistModels.kt        # 歌单模型 + PlaylistCodec / PlaylistLogic 纯逻辑
 │   ├── QueryText.kt             # 搜索词清洗：去括号说明、拆合唱歌手、生成精简候选
-│   ├── SettingsRepository.kt    # DataStore：主题 / 排序 / 歌曲信息 / 歌词字号间距偏移 / 扫描设置 / 检查更新 / 速度音调 / 均衡器 / 应用图标 / 上次底部标签 / 备份编解码
+│   ├── SettingsRepository.kt    # DataStore：主题 / 排序 / 歌曲信息 / 歌词字号间距偏移 / 扫描设置 / 检查更新 / 速度音调 / 均衡器 / 应用图标 / 上次底部标签 / 备份编解码；2.17.0：resume_playback（记住上次播放，默认开启）
 │   ├── UpdateChecker.kt         # GitHub Releases 最新版本查询、版本比较、24h 节流、JSON 解析
 │   ├── AppIconManager.kt        # 4 款应用图标 alias 切换（先建目标任务再禁用旧 alias，防闪退/重复任务）
 │   ├── BackupRepository.kt      # JSON 备份导出 / 读取 / 合并恢复 / 覆盖恢复
@@ -623,12 +638,14 @@ app/src/main/java/com/melody/player/          # applicationId 与 namespace 都�
 │   └── model/Models.kt          # Track / Album / Artist / Lyrics
 ├── playback/
 │   ├── PlaybackService.kt       # MediaSessionService（媒体通知、通知栏随机/收藏按钮与自定义小图标、音频焦点、后台播放）
-│   ├── PlayerManager.kt         # MediaController 封装，StateFlow<PlayerUiState>、真实队列/随机/睡眠定时、速度与音调
+│   ├── PlayerManager.kt         # MediaController 封装，StateFlow<PlayerUiState>、真实队列/随机/睡眠定时、速度与音调；2.17.0：续播与睡眠定时增强接线
 │   ├── QueueLogic.kt            # 队列插入/移除/移动与随机排列纯逻辑
+│   ├── PlaybackSession.kt       # 【2.17.0】续播纯逻辑：快照模型 / JSON 编解码 / 按当前曲库恢复（删歌跳过、随机重映射、当前曲回退、进度夹取）
+│   ├── PlaybackSessionStore.kt  # 【2.17.0】续播快照独立 DataStore（playback_session / session 键），不进备份 JSON
 │   ├── EqualizerPresets.kt      # 5 段均衡器预设与音调半音换算
 │   ├── EqualizerController.kt   # 系统 Equalizer 封装与静默降级
 │   ├── NotificationControls.kt  # 通知栏随机/收藏按钮状态与文案纯逻辑
-│   └── SleepTimer.kt            # 睡眠定时纯逻辑：倒计时 / 播完当前曲停止 / 到点触发
+│   └── SleepTimer.kt            # 睡眠定时纯逻辑：固定 / 自定义 1~720 分钟 / 播完当前曲 / 播完当前队列 / 最后 10 秒淡出（2.17.0 增强）
 ├── ui/
 │   ├── AppRoot.kt               # 自适应 Scaffold + NavigationBar/Rail + NavHost（恢复上次底部标签）+ 权限
 │   ├── Common.kt                # 通用小部件与占位图
@@ -636,14 +653,14 @@ app/src/main/java/com/melody/player/          # applicationId 与 namespace 都�
 │   ├── LibraryViewModel.kt      # 媒体库状态
 │   ├── LyricsViewModel.kt       # 歌词加载状态（加载中 / 结果 / 来源 / 重试）
 │   ├── LyricsLocals.kt          # LocalLyricOffsetMs 歌词时间偏移
-│   ├── components/              # AlbumArt、MiniPlayer、Md3BottomSheet、QueueSheet、SongRow、PlaybackSpeedDialog、ChangelogSheet、睡眠定时对话框、空态/错误态
+│   ├── components/              # AlbumArt、MiniPlayer、Md3BottomSheet、QueueSheet、SongRow、PlaybackSpeedDialog、ChangelogSheet、睡眠定时对话框（2.17.0：自定义分钟输入）、空态/错误态
 │   ├── screens/                 # 歌曲、专辑、艺术家、歌单、详情、正在播放、设置（首页 + 分类子页）、播放设置、备份恢复、关于、许可证
 │   └── theme/
 │       ├── Theme.kt             # MD3 配色（取色失败时的兜底）+ 系统栏图标
 │       └── RetroColors.kt       # ★ 封面取色：accent / 渐变 / 迷你播放器底色
 └── util/                        # AudioPermission、Format（时长格式化）
 
-app/src/test/java/com/melody/player/          # 共 472 项，见第 9 节
+app/src/test/java/com/melody/player/          # 共 510 项 / 43 个测试类，见第 9 节
 ├── LyricsLogicTest.kt           # LRC 解析 / 定位 / 在线候选排序（12 项）
 ├── QqMusicLogicTest.kt          # QQ 联想搜索 / 单曲详情 JSON / 实体还原 / 选歌（14 项）
 ├── QueryTextTest.kt             # 搜索词清洗与精简候选（7 项）
@@ -654,7 +671,8 @@ app/src/test/java/com/melody/player/          # 共 472 项，见第 9 节
 ├── OnlineArtworkLogicTest.kt    # 打分 / 归一化 / 文件名解析 / iTunes / 图片校验（22 项）
 ├── TrackInfoTest.kt             # 位深解析（FLAC/WAV/AIFF）、码率估算（13 项）
 ├── ForYouSectionsTest.kt        # For you 首页聚合排序（3 项）
-├── SleepTimerTest.kt            # 睡眠定时模式 / 倒计时 / 曲末停止（9 项）
+├── PlaybackSessionTest.kt       # 【2.17.0】续播快照编解码 / 按曲库恢复：删歌跳过、随机重映射、当前曲回退、进度与循环夹取（13 项）
+├── SleepTimerTest.kt            # 睡眠定时模式 / 倒计时 / 自定义 1~720 / 播完当前曲 / 播完当前队列 / 淡出（2.17.0 扩充到 32 项）
 ├── LibrarySortFilterTest.kt     # 排序 / 时长过滤 / 排除文件夹 / 设置夹取（26 项）
 ├── QueueLogicTest.kt            # 随机排列 / 队列增删移 / 随机播放起始下标纯逻辑（20 项）
 ├── PlaylistLogicTest.kt         # 歌单 JSON / 创建重命名 / 添加删除移动（24 项）
@@ -669,7 +687,7 @@ app/src/test/java/com/melody/player/          # 共 472 项，见第 9 节
 ├── PlaylistReorderTest.kt       # 歌单拖动排序：手柄命中曲目下标、越界不命中、自动滚动后被拖浮层位置与视口夹取（10 项）
 ├── AppIconTest.kt               # 4 款应用图标 alias 与预览资源（3 项）
 ├── EqualizerPresetsTest.kt      # 5 段均衡器预设、增益、音调半音与频率换算（5 项）
-├── BackupLogicTest.kt           # 备份 JSON 编解码、校验、合并 / 覆盖恢复（7 项）
+├── BackupLogicTest.kt           # 备份 JSON 编解码、校验、合并 / 覆盖恢复；2.17.0 新增续播开关往返（11 项）
 ├── NotificationControlsTest.kt  # 通知栏随机/收藏按钮状态与文案（5 项）
 ├── ChangelogSheetTest.kt        # 更新日志倒序、中英文条目完整、最新条目内容、自动弹窗判定（5 项）
 └── UpdateCheckTest.kt           # 版本比较 / 24h 自动检查节流 / GitHub Release JSON 与跳转页解析（24 项）
@@ -699,7 +717,7 @@ tools/
 
 ### 9.1 已完成的自动化验证
 
-全部用例：**472 项通过 / 0 失败 / 0 跳过**（含真实联网冒烟；断网或接口不可达时联网用例会自动跳过）。
+全部用例：**510 项通过 / 0 失败 / 0 跳过**（43 个测试类，含真实联网冒烟；断网或接口不可达时联网用例会自动跳过）。2.17.0 新增 `PlaybackSessionTest`（13 项）并扩充 `SleepTimerTest`（32 项）、`BackupLogicTest`（11 项）；2.16.1 发布时为 472 项 / 42 类。
 
 | 项目 | 命令 | 结果 |
 | --- | --- | --- |
@@ -709,7 +727,8 @@ tools/
 | 内嵌歌词（FLAC Vorbis / ID3v2 USLT、UTF-8/UTF-16、截断容错） | 同上（`EmbeddedLyricsTest`） | 13 项通过 |
 | 封面匹配打分 / 归一化 / 文件名解析 / iTunes 解析 / 图片校验 | 同上（`OnlineArtworkLogicTest`） | 22 项通过 |
 | 播放手势、进度条换算、抽屉收放 | 同上（`PlaybackGestureTest`） | 20 项通过 |
-| 睡眠定时（倒计时、播完当前曲停止与边界） | 同上（`SleepTimerTest`） | 9 项通过 |
+| 睡眠定时（倒计时、自定义 1~720、播完当前曲 / 队列、淡出与边界；2.17.0 增强） | 同上（`SleepTimerTest`） | 32 项通过 |
+| 续播快照编解码、按曲库恢复（删歌跳过、随机重映射、当前曲回退、进度与循环夹取；2.17.0 新增） | 同上（`PlaybackSessionTest`） | 13 项通过 |
 | 歌单 M3U 编解码、路径 / URI / EXTINF 匹配与文件名 | 同上（`M3uCodecTest`） | 8 项通过 |
 | 收听统计聚合、事件编解码、实际收听时长与今日统计 | 同上（`PlayStatsLogicTest`） | 10 项通过 |
 | 歌词搜索候选合并与匹配 | 同上（`LyricsSearchLogicTest`） | 3 项通过 |
@@ -724,7 +743,7 @@ tools/
 | 网格大小 1~4 夹取、专辑/艺术家/歌单排序、显示专辑艺术家聚合 | 同上（`LibraryOrderingTest`） | 6 项通过 |
 | 歌曲菜单文本 / 跳转判断 / 详情字段格式化 | 同上（`SongMenuLogicTest`） | 15 项通过 |
 | 自定义配色对比度 / 深色降饱和 / AMOLED / Manrope | 同上（`ThemeColorLogicTest`） | 16 项通过 |
-| 12 主题映射 / 封面动效 / 轮播 / 雪花 / 模糊 / 圆形进度环角度换算 | 同上（`PlaybackAppearanceLogicTest`） | 23 项通过 |
+| 12 主题映射 / 封面动效 / 轮播 / 雪花 / 模糊 / 圆形进度环角度换算 / 激活态跟随封面主色 | 同上（`PlaybackAppearanceLogicTest`） | 24 项通过 |
 | 桌面小组件快照与状态逻辑 | 同上（`WidgetLogicTest`） | 17 项通过 |
 | For you 首页聚合排序 | 同上（`ForYouSectionsTest`） | 3 项通过 |
 | 版本比较 / 24h 自动检查节流 / GitHub Release JSON 与跳转页解析 | 同上（`UpdateCheckTest`） | 24 项通过 |
@@ -732,7 +751,7 @@ tools/
 | 歌单详情拖动排序：手柄命中曲目下标（跳过头部 / 缺失提示 / 底部提示）、越界不命中、自动滚动后被拖浮层位置换算、浮层夹在视口内（贴住上 / 下边缘、滚到顶 / 底回到槽位） | 同上（`PlaylistReorderTest`） | 10 项通过 |
 | 4 款应用图标 alias 与预览资源 | 同上（`AppIconTest`） | 3 项通过 |
 | 5 段均衡器预设 / 增益 / 音调半音与频率换算 | 同上（`EqualizerPresetsTest`） | 5 项通过 |
-| 备份 JSON 编解码 / 校验 / 合并与覆盖恢复 | 同上（`BackupLogicTest`） | 7 项通过 |
+| 备份 JSON 编解码 / 校验 / 合并与覆盖恢复（2.17.0 新增续播开关往返） | 同上（`BackupLogicTest`） | 11 项通过 |
 | 通知栏随机/收藏按钮状态与文案 | 同上（`NotificationControlsTest`） | 5 项通过 |
 | 更新日志倒序 / 中英文条目完整 / 最新条目内容 / 首次安装与更新自动弹窗判定 | 同上（`ChangelogSheetTest`） | 5 项通过 |
 | 位深解析（FLAC/WAV/AIFF）/ 码率估算 / 格式化 | 同上（`TrackInfoTest`） | 13 项通过 |

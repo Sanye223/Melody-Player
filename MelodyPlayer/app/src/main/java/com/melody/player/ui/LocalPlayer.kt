@@ -19,6 +19,8 @@ data class PlayerActions(
     val toggleShuffle: () -> Unit = {},
     val cycleRepeatMode: () -> Unit = {},
     val setSleepTimer: (SleepTimerMode) -> Unit = {},
+    /** 自定义睡眠定时（1~720 分钟，越界夹取）。 */
+    val setSleepTimerCustom: (Int) -> Unit = {},
     // ---- 播放队列相关（都带空默认值：未接入的地方调用也只是不做事，不会崩） ----
     /** 「下一首播放」：插到当前曲之后；队列为空时直接开始播放。 */
     val playNext: (Track) -> Unit = {},

@@ -310,6 +310,7 @@ fun NowPlayingScreen(
         SleepTimerDialog(
             state = state.sleepTimer,
             onSelect = actions.setSleepTimer,
+            onSelectCustom = actions.setSleepTimerCustom,
             onDismiss = { showSleepTimer = false },
         )
     }

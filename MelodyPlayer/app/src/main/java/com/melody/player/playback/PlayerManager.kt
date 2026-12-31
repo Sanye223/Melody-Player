@@ -29,6 +29,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 const val KEY_ALBUM_ID = "album_id"
 const val KEY_PATH = "file_path"
@@ -36,6 +38,12 @@ const val KEY_PATH = "file_path"
 /** 播放满这个时长才计入播放次数（毫秒）。 */
 const val PLAY_COUNT_THRESHOLD_MS = 30_000L
 private const val LISTENED_FLUSH_INTERVAL_MS = 30_000L
+
+/** 播放中每隔多久把当前进度写回续播会话（毫秒）。 */
+private const val SESSION_PROGRESS_SAVE_INTERVAL_MS = 5_000L
+
+/** 会话去重时允许的进度误差（毫秒）：小于它不重复写盘。 */
+private const val SESSION_POSITION_TOLERANCE_MS = 500L
 
 /** 当前播放歌曲在 UI 层需要的全部信息。 */
 data class NowPlaying(
@@ -142,12 +150,41 @@ object PlayerManager {
     /** 当前这首是否已经记过数（换曲后重置）。 */
     private var recordedForCurrent = false
 
+    /**
+     * 刚恢复的会话是否在等「用户真正按下播放」：
+     * 恢复本身不计入播放历史 / 次数，用户主动开始播放时才补记一次最近播放。
+     */
+    private var restoredSessionPendingPlay = false
+
     /** 当前曲目实际累计收听的毫秒数（只在播放中按 250ms ticker 的墙钟增量累计）。 */
     private var currentListenedTrackId = 0L
     private var currentListenedMs = 0L
     private var lastFlushedListenedMs = 0L
     private var lastStatsTickAtMs = 0L
     private var wasPlaying = false
+
+    // ------------------------------------------------------------------ 上次播放续播状态
+    /** 「记住上次播放」开关，默认开启（对应设置 resume_playback）。 */
+    private var resumePlaybackEnabled = true
+
+    /** 当前进程是否已经尝试过恢复上次会话（每次进程启动只尝试一次）。 */
+    private var sessionRestoreAttempted = false
+
+    /** 上一次记录的会话快照：用于去重，并避免启动时空队列误清已保存的会话。 */
+    private var lastWrittenSession: PlaybackSession? = null
+
+    /** 上一次保存进度的时间（单调时钟毫秒）。 */
+    private var lastSessionSaveAtMs = 0L
+
+    /** 会话写入串行化，避免 DataStore 写入乱序。 */
+    private val sessionWriteMutex = Mutex()
+
+    // ------------------------------------------------------------------ 睡眠定时输出状态
+    /** 最近一次实际下发给播放器的淡出音量；null 表示尚未同步过。 */
+    private var appliedFadeVolume: Float? = null
+
+    /** 最近一次实际下发给播放服务的 pauseAtEndOfMediaItems 目标值；null 表示尚未同步过。 */
+    private var pauseAtEndRequested: Boolean? = null
 
     private val _state = MutableStateFlow(PlayerUiState())
     val state: StateFlow<PlayerUiState> = _state.asStateFlow()
@@ -199,6 +236,9 @@ object PlayerManager {
                     while (pendingActions.isNotEmpty()) {
                         runCatching { pendingActions.removeFirst().invoke(mediaController) }
                     }
+                    // 新的控制器连接后重新同步一次睡眠定时输出（服务端可能重置了音量 / 曲末暂停）
+                    pauseAtEndRequested = null
+                    appliedFadeVolume = null
                     sync(mediaController)
                     _state.update { it.copy(connected = true) }
                     startTicker()
@@ -215,7 +255,14 @@ object PlayerManager {
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
             if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
-                finishSleepTimerAtTrackEnd()
+                finishSleepTimerAtMediaItemEnd()
+            }
+        }
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            // 播放自然结束（STATE_ENDED）也是曲终 / 队列结束的可靠信号
+            if (playbackState == Player.STATE_ENDED) {
+                controller?.let { maybeFinishSleepTimerAtTrackEnd(it) }
             }
         }
     }
@@ -228,6 +275,7 @@ object PlayerManager {
                 controller?.let { c ->
                     if (expired) c.pause()
                     maybeFinishSleepTimerAtTrackEnd(c)
+                    applySleepTimerOutputs(c)
                     _state.update {
                         it.copy(
                             positionMs = c.currentPosition.coerceAtLeast(0L),
@@ -242,6 +290,7 @@ object PlayerManager {
                         positionMs = c.currentPosition,
                         durationMs = _state.value.durationMs,
                     )
+                    maybePeriodicSessionSave(c)
                 }
                 delay(250L)
             }
@@ -249,43 +298,158 @@ object PlayerManager {
     }
 
     /**
-     * 「播完当前歌曲」的兜底判断：播放服务通过 pauseAtEndOfMediaItems 在曲末暂停，
+     * 「播完当前歌曲 / 播完当前队列」的兜底判断：播放服务通过 pauseAtEndOfMediaItems 在曲末暂停，
      * 正常情况下会收到 END_OF_MEDIA_ITEM 原因的回调；若该原因在跨进程事件里丢了，
      * 这里根据「已暂停 + 位置到末尾」收尾。
      */
     private fun maybeFinishSleepTimerAtTrackEnd(player: MediaController) {
-        if (sleepTimer.state.mode != SleepTimerMode.END_OF_TRACK) return
-        if (player.isPlaying) return
-        val duration = player.duration.takeIf { it > 0L } ?: _state.value.durationMs
-        if (duration > 0L && player.currentPosition >= duration - 400L) {
-            finishSleepTimerAtTrackEnd()
+        when (sleepTimer.state.mode) {
+            SleepTimerMode.END_OF_TRACK -> {
+                if (player.isPlaying) return
+                val duration = player.duration.takeIf { it > 0L } ?: _state.value.durationMs
+                val nearEnd = duration > 0L && player.currentPosition >= duration - 400L
+                if (player.playbackState == Player.STATE_ENDED || nearEnd) {
+                    finishSleepTimerAtTrackEnd()
+                }
+            }
+            SleepTimerMode.END_OF_QUEUE -> {
+                if (player.isPlaying) return
+                val count = player.mediaItemCount
+                if (count <= 0) return
+                if (!atQueueEndForSleepTimer(player)) return
+                val duration = player.duration.takeIf { it > 0L } ?: _state.value.durationMs
+                val nearEnd = duration > 0L && player.currentPosition >= duration - 400L
+                if (player.playbackState == Player.STATE_ENDED || nearEnd) {
+                    finishSleepTimerAtQueueEnd()
+                }
+            }
+            else -> Unit
         }
+    }
+
+    /** 曲末事件（playWhenReady=false, END_OF_MEDIA_ITEM）：按当前定时模式收尾。 */
+    private fun finishSleepTimerAtMediaItemEnd() {
+        when (sleepTimer.state.mode) {
+            SleepTimerMode.END_OF_TRACK -> finishSleepTimerAtTrackEnd()
+            SleepTimerMode.END_OF_QUEUE -> {
+                val c = controller ?: return
+                if (atQueueEndForSleepTimer(c)) finishSleepTimerAtQueueEnd()
+            }
+            else -> Unit
+        }
+    }
+
+    /**
+     * 「播完当前队列」的终点判定：常规为当前项是队列最后一项；
+     * 单曲循环下队列永远不会前进到下一首，此时把当前曲播完视为这一轮队列结束。
+     */
+    private fun atQueueEndForSleepTimer(player: Player): Boolean {
+        if (player.mediaItemCount <= 0) return false
+        if (player.repeatMode == Player.REPEAT_MODE_ONE) return true
+        return player.currentMediaItemIndex == player.mediaItemCount - 1
     }
 
     private fun finishSleepTimerAtTrackEnd() {
         if (!sleepTimer.onTrackFinished()) return
         _state.update { it.copy(sleepTimer = sleepTimer.state) }
-        notifyPauseAtEnd(enabled = false)
+        resetSleepOutputsAfterFinish()
+    }
+
+    private fun finishSleepTimerAtQueueEnd() {
+        if (!sleepTimer.onQueueFinished()) return
+        _state.update { it.copy(sleepTimer = sleepTimer.state) }
+        resetSleepOutputsAfterFinish()
+    }
+
+    /** 定时结束后恢复音量并关闭曲末暂停，避免下一首正常播放时被压低音量 / 停在曲末。 */
+    private fun resetSleepOutputsAfterFinish() {
+        pauseAtEndRequested = false
+        appliedFadeVolume = 1f
+        controller?.let { c ->
+            sendPauseAtEndCommand(c, false)
+            applyPlayerVolume(c, 1f)
+        }
+    }
+
+    /** 平滑淡出目标音量（0~1）：倒计时 / 播完当前曲 / 播完当前队列都按各自剩余时间计算。 */
+    private fun sleepTargetVolume(c: MediaController): Float {
+        val timer = sleepTimer.state
+        if (!timer.isActive) return 1f
+        return when (timer.mode) {
+            SleepTimerMode.END_OF_TRACK -> {
+                val duration = c.duration.takeIf { it > 0L } ?: _state.value.durationMs
+                if (duration > 0L) sleepFadeVolume(duration - c.currentPosition) else 1f
+            }
+            SleepTimerMode.END_OF_QUEUE -> {
+                if (c.repeatMode == Player.REPEAT_MODE_ONE) {
+                    // 单曲循环下队列不会前进：当前曲播完即结束，按当前曲剩余时长淡出
+                    val duration = c.duration.takeIf { it > 0L } ?: _state.value.durationMs
+                    if (duration > 0L) sleepFadeVolume(duration - c.currentPosition) else 1f
+                } else {
+                    val durations = visibleTracks().map { it.durationMs }
+                    if (durations.size != c.mediaItemCount) return 1f
+                    val remaining = queueRemainingMs(durations, c.currentMediaItemIndex, c.currentPosition)
+                    if (remaining != null) sleepFadeVolume(remaining) else 1f
+                }
+            }
+            else -> timer.fadeVolume
+        }
     }
 
     /**
-     * 设置睡眠定时。固定时长由 [PlayerManager] 自己的计时器负责；
-     * 「播完当前歌曲」需要让服务端的 ExoPlayer 在曲末停住，所以通过会话自定义命令下发。
+     * 把睡眠定时的输出同步给播放器：
+     * - 音量：最后 10 秒线性淡出（只在变化时下发；定时取消 / 结束后恢复 1f）；
+     * - pauseAtEndOfMediaItems：播完当前曲时开启；播完当前队列时仅在最后一项开启。
+     */
+    private fun applySleepTimerOutputs(player: Player, force: Boolean = false) {
+        val c = player as? MediaController ?: return
+        val targetVolume = sleepTargetVolume(c)
+        val lastVolume = appliedFadeVolume
+        if (force || lastVolume == null || kotlin.math.abs(lastVolume - targetVolume) >= 0.005f) {
+            appliedFadeVolume = targetVolume
+            applyPlayerVolume(c, targetVolume)
+        }
+        val wantPauseAtEnd = when (sleepTimer.state.mode) {
+            SleepTimerMode.END_OF_TRACK -> true
+            SleepTimerMode.END_OF_QUEUE -> atQueueEndForSleepTimer(c)
+            else -> false
+        }
+        if (force || pauseAtEndRequested != wantPauseAtEnd) {
+            pauseAtEndRequested = wantPauseAtEnd
+            sendPauseAtEndCommand(c, wantPauseAtEnd)
+        }
+    }
+
+    /**
+     * 设置睡眠定时。固定 / 自定义时长由 [PlayerManager] 自己的计时器负责；
+     * 「播完当前歌曲 / 当前队列」需要让服务端的 ExoPlayer 在曲末停住，所以通过会话自定义命令下发。
      */
     fun setSleepTimer(mode: SleepTimerMode) {
         sleepTimer.select(mode, SystemClock.elapsedRealtime())
         _state.update { it.copy(sleepTimer = sleepTimer.state) }
-        notifyPauseAtEnd(enabled = mode == SleepTimerMode.END_OF_TRACK)
+        controller?.let { applySleepTimerOutputs(it, force = true) }
     }
 
-    private fun notifyPauseAtEnd(enabled: Boolean) {
-        withController { c ->
-            runCatching {
-                c.sendCustomCommand(
-                    PlaybackService.PAUSE_AT_END_COMMAND,
-                    Bundle().apply { putBoolean(PlaybackService.EXTRA_PAUSE_AT_END, enabled) },
-                )
-            }
+    /** 设置自定义睡眠定时（1~720 分钟，越界夹取）。 */
+    fun setSleepTimerCustom(minutes: Int) {
+        sleepTimer.select(SleepTimerMode.CUSTOM, SystemClock.elapsedRealtime(), minutes)
+        _state.update { it.copy(sleepTimer = sleepTimer.state) }
+        controller?.let { applySleepTimerOutputs(it, force = true) }
+    }
+
+    private fun sendPauseAtEndCommand(c: MediaController, enabled: Boolean) {
+        runCatching {
+            c.sendCustomCommand(
+                PlaybackService.PAUSE_AT_END_COMMAND,
+                Bundle().apply { putBoolean(PlaybackService.EXTRA_PAUSE_AT_END, enabled) },
+            )
+        }
+    }
+
+    /** 淡出音量：MediaController.setVolume 走默认 player command（Media3 1.4.1 默认允许，0~1 越界会被忽略，先夹取）。 */
+    private fun applyPlayerVolume(c: MediaController, volume: Float) {
+        runCatching {
+            c.setVolume(volume.coerceIn(0f, 1f))
         }
     }
 
@@ -356,6 +520,8 @@ object PlayerManager {
                 playbackPitchSemitones = desiredPitchSemitones,
             )
         }
+        if (player is MediaController) applySleepTimerOutputs(player)
+        persistSessionFrom(player)
     }
 
     /** 更新播放历史与播放次数 / 事件；sync 与 ticker 共用，按曲目去重。 */
@@ -377,6 +543,7 @@ object PlayerManager {
             flushListened()
             lastRecordedTrackId = 0L
             recordedForCurrent = false
+            restoredSessionPendingPlay = false
             currentListenedTrackId = 0L
             currentListenedMs = 0L
             lastFlushedListenedMs = 0L
@@ -386,6 +553,7 @@ object PlayerManager {
         if (current.id != lastRecordedTrackId) {
             flushListened()
             lastRecordedTrackId = current.id
+            restoredSessionPendingPlay = false
             currentListenedTrackId = current.id
             currentListenedMs = 0L
             lastFlushedListenedMs = 0L
@@ -395,6 +563,13 @@ object PlayerManager {
                 val ctx = appContext
                 scope.launch { PlayStatsRepository.touchPlay(ctx, id) }
             }
+        }
+        if (restoredSessionPendingPlay && isPlaying && ::appContext.isInitialized) {
+            // 续播恢复完成、用户第一次真正开始播放：补记最近播放（恢复动作本身不记）
+            restoredSessionPendingPlay = false
+            val id = current.id
+            val ctx = appContext
+            scope.launch { PlayStatsRepository.touchPlay(ctx, id) }
         }
         if (isPlaying) {
             currentListenedMs += delta
@@ -747,11 +922,171 @@ object PlayerManager {
         }
     }
 
+    // ------------------------------------------------------------------ 上次播放续播
+
+    /** 开关「记住上次播放」：关闭时清空已保存的会话并停止写入。 */
+    fun setResumePlaybackEnabled(enabled: Boolean) {
+        resumePlaybackEnabled = enabled
+        if (!enabled) {
+            clearStoredSession()
+        } else {
+            controller?.let { persistSessionFrom(it, force = true) }
+        }
+    }
+
+    /**
+     * 尝试恢复上次播放会话（每次进程启动只尝试一次）。
+     *
+     * 调用方需保证：设置已加载、已授予权限、媒体库已加载且 [libraryTracks] 非空、播放器已连接。
+     * 只有当前没有任何正在使用的队列时才恢复，避免覆盖仍在后台播放的会话。
+     * 恢复后停在保存的进度并保持暂停，不自动播放，也不刷新「最近播放」。
+     */
+    suspend fun restoreLastSession(libraryTracks: List<Track>) {
+        if (!resumePlaybackEnabled || sessionRestoreAttempted) return
+        if (!::appContext.isInitialized || libraryTracks.isEmpty()) return
+        if (baseQueue.isNotEmpty()) {
+            sessionRestoreAttempted = true
+            return
+        }
+        val c = controller
+        if (c == null || !_state.value.connected) return
+        if (c.mediaItemCount > 0) {
+            sessionRestoreAttempted = true
+            return
+        }
+        sessionRestoreAttempted = true
+        val saved = PlaybackSessionStore.load(appContext) ?: return
+        val restored = restorePlaybackSession(saved, libraryTracks)
+        if (restored == null) {
+            // 会话里的曲目都已不在曲库：清掉无用会话
+            lastWrittenSession = null
+            sessionWriteMutex.withLock { PlaybackSessionStore.clear(appContext) }
+            return
+        }
+        // 加载期间用户可能已开始播放：再确认一次，避免覆盖
+        if (baseQueue.isNotEmpty() || c.mediaItemCount > 0) return
+
+        rememberTracks(restored.baseTracks)
+        baseQueue = restored.baseTracks
+        shuffleOrder = restored.shuffleOrder
+        shuffleEnabled = restored.shuffleEnabled
+        val visibleIndex = restored.currentVisibleIndex
+        val currentBase = if (restored.shuffleEnabled) {
+            restored.shuffleOrder.getOrNull(visibleIndex) ?: visibleIndex
+        } else {
+            visibleIndex
+        }.coerceIn(0, restored.baseTracks.lastIndex)
+        val restoredId = restored.baseTracks[currentBase].id
+        // 恢复不触发播放历史 / 播放次数：把当前曲视为「已记录」，但不记任何事件
+        lastRecordedTrackId = restoredId
+        currentListenedTrackId = restoredId
+        currentListenedMs = 0L
+        lastFlushedListenedMs = 0L
+        recordedForCurrent = false
+        restoredSessionPendingPlay = true
+        wasPlaying = false
+        lastStatsTickAtMs = 0L
+
+        withController { controller ->
+            controller.shuffleModeEnabled = false
+            controller.setMediaItems(
+                visibleTracks().map { it.toMediaItem() },
+                visibleIndex,
+                restored.positionMs,
+            )
+            controller.repeatMode = restored.repeatMode
+            controller.prepare() // 只准备，不调用 play()
+        }
+        val pruned = PlaybackSession(
+            trackIds = restored.baseTracks.map { it.id },
+            shuffleOrder = if (restored.shuffleEnabled) restored.shuffleOrder else emptyList(),
+            shuffleEnabled = restored.shuffleEnabled,
+            currentBaseIndex = currentBase,
+            positionMs = restored.positionMs,
+            repeatMode = restored.repeatMode,
+        )
+        lastWrittenSession = pruned
+        lastSessionSaveAtMs = SystemClock.elapsedRealtime()
+        scope.launch { writeSession(pruned) }
+    }
+
+    /** 从播放器当前状态生成会话快照；没有变化时跳过写入。 */
+    private fun persistSessionFrom(player: Player, force: Boolean = false) {
+        if (!resumePlaybackEnabled || !::appContext.isInitialized) return
+        if (baseQueue.isEmpty()) {
+            // 只有本进程已经保存 / 恢复过会话时才清空：
+            // 避免启动时（播放器尚未就绪 / 尚未恢复）误清上次保存的会话。
+            if (lastWrittenSession != null) clearStoredSession()
+            return
+        }
+        val c = player as? MediaController ?: return
+        if (c.mediaItemCount <= 0) return
+        val visibleIndex = c.currentMediaItemIndex.coerceIn(0, c.mediaItemCount - 1)
+        val currentBaseIndex = if (shuffleEnabled) {
+            shuffleOrder.getOrNull(visibleIndex) ?: visibleIndex
+        } else {
+            visibleIndex
+        }.coerceIn(0, baseQueue.lastIndex)
+        val session = PlaybackSession(
+            trackIds = baseQueue.map { it.id },
+            shuffleOrder = if (shuffleEnabled) shuffleOrder else emptyList(),
+            shuffleEnabled = shuffleEnabled,
+            currentBaseIndex = currentBaseIndex,
+            positionMs = c.currentPosition.coerceAtLeast(0L),
+            repeatMode = c.repeatMode,
+        )
+        val last = lastWrittenSession
+        if (!force && last != null && last.sameQueueAs(session) &&
+            last.repeatMode == session.repeatMode &&
+            kotlin.math.abs(last.positionMs - session.positionMs) < SESSION_POSITION_TOLERANCE_MS
+        ) {
+            return
+        }
+        lastWrittenSession = session
+        lastSessionSaveAtMs = SystemClock.elapsedRealtime()
+        scope.launch { writeSession(session) }
+    }
+
+    private fun PlaybackSession.sameQueueAs(other: PlaybackSession): Boolean =
+        trackIds == other.trackIds &&
+            shuffleOrder == other.shuffleOrder &&
+            shuffleEnabled == other.shuffleEnabled &&
+            currentBaseIndex == other.currentBaseIndex
+
+    /** 播放中定期保存进度，供进程被杀 / 重启后续播。 */
+    private fun maybePeriodicSessionSave(c: MediaController) {
+        if (!resumePlaybackEnabled || !c.isPlaying) return
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastSessionSaveAtMs >= SESSION_PROGRESS_SAVE_INTERVAL_MS) {
+            persistSessionFrom(c, force = true)
+        }
+    }
+
+    private suspend fun writeSession(session: PlaybackSession) {
+        if (!::appContext.isInitialized) return
+        sessionWriteMutex.withLock {
+            if (!resumePlaybackEnabled) return
+            PlaybackSessionStore.save(appContext, session)
+        }
+    }
+
+    private fun clearStoredSession() {
+        lastWrittenSession = null
+        if (!::appContext.isInitialized) return
+        scope.launch {
+            sessionWriteMutex.withLock { PlaybackSessionStore.clear(appContext) }
+        }
+    }
+
     fun togglePlayPause() = withController { c ->
         if (c.isPlaying) {
             c.pause()
         } else {
             if (c.playbackState == Player.STATE_IDLE) c.prepare()
+            if (c.playbackState == Player.STATE_ENDED) {
+                // 播放自然结束 / 睡眠定时在队列末尾停止后，直接 play() 不会重播；先回到队列开头
+                c.seekTo(0, 0L)
+            }
             c.play()
         }
     }

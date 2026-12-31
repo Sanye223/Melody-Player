@@ -128,7 +128,7 @@ private fun onColorFor(background: Color): Color = if (background.luminance() > 
 /**
  * 由主题 + 封面取色 + 当前 Material 配色生成整套前景配色。
  *
- * - 默认主题：ink = onSurface、mutedInk = onSurfaceVariant，激活态仍用 primary（与 2.13.3 一致）
+ * - 默认主题：ink = onSurface、mutedInk = onSurfaceVariant，激活态跟随封面强调色（accent，不用主题 primary）
  * - 全出血主题（[PlaybackThemeSpec.onArtInk]）：白字、白色进度条，压在深色封面遮罩上
  * - 纯色主题（[PlaybackThemeSpec.solidAccentInk]）：按纯色底亮度自动取黑 / 白字
  */
@@ -222,8 +222,8 @@ fun buildPlaybackPalette(
             seekTrack = accent.copy(alpha = 0.22f),
             dotActive = accent,
             dotInactive = scheme.onSurfaceVariant.copy(alpha = 0.30f),
-            // 与 2.13.3 原实现一致：激活态用 Material primary
-            activeActionTint = scheme.primary,
+            // 激活态（睡眠定时 / 倍速 / 收藏）跟随封面主色，不跟随 Material 主题蓝
+            activeActionTint = accent,
         )
     }
 }
@@ -638,8 +638,8 @@ fun PlaybackTransport(
 /**
  * 睡眠定时（月亮）与收藏（爱心）操作行。
  *
- * 默认参数与 2.13.3 的 PlayerActionRow 完全一致（48dp 触控区、居中、中间 24dp 间距、
- * 激活态用 primary）；其它主题可以把它叠在 Pager 底部、独立成行或缩进卡片的信息行里。
+ * 默认参数与 2.13.3 的 PlayerActionRow 完全一致（48dp 触控区、居中、中间 24dp 间距）；
+ * 激活态用封面强调色（accent）；其它主题可以把它叠在 Pager 底部、独立成行或缩进卡片的信息行里。
  *
  * 各主题把本行放进封面页（Pager 第 0 页）里，切到歌词页时随封面一起滑出、不在歌词页出现；
  * 歌词页用等高空位补齐，所以切页时封面、歌词与下方进度条都不会上下移动。

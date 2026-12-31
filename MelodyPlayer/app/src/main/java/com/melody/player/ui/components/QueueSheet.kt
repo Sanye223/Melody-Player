@@ -48,6 +48,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.melody.player.ui.i18n.Text
+import com.melody.player.ui.theme.rememberRetroColors
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -254,6 +255,8 @@ fun PlayQueueSheet(
     val listState = rememberLazyListState()
     val dragState = remember { QueueDragState() }
     val queue = state.queue
+    // 队列里的当前曲高亮与随机开关沿用播放页的封面主色（无当前曲时回退主题主色）
+    val accent = rememberRetroColors(state.current?.albumId ?: 0L).accent
     val latestQueue by rememberUpdatedState(queue)
     val latestActions by rememberUpdatedState(actions)
     val rowHeightPx = with(density) { QueueRowHeight.toPx() }
@@ -306,6 +309,7 @@ fun PlayQueueSheet(
             shuffle = state.shuffle,
             onToggleShuffle = actions.toggleShuffle,
             onDismiss = { sheetScope.dismiss() },
+            accent = accent,
         )
         if (queue.isEmpty()) {
             EmptyQueueHint()
@@ -345,6 +349,7 @@ fun PlayQueueSheet(
                             rowHeightPx = rowHeightPx,
                             dragState = dragState,
                             actions = actions,
+                            accent = accent,
                         )
                     }
                 }
@@ -410,7 +415,7 @@ fun PlayQueueSheet(
                             .background(
                                 lerp(
                                     MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    MaterialTheme.colorScheme.primary,
+                                    accent,
                                     0.24f,
                                 )
                             ),
@@ -419,6 +424,7 @@ fun PlayQueueSheet(
                             item = floatingItem,
                             index = fromIndex,
                             actions = actions,
+                            accent = accent,
                         )
                     }
                 }
@@ -432,6 +438,7 @@ private fun QueueHeader(
     shuffle: Boolean,
     onToggleShuffle: () -> Unit,
     onDismiss: () -> Unit,
+    accent: Color,
 ) {
     Row(
         modifier = Modifier
@@ -461,7 +468,7 @@ private fun QueueHeader(
             Icon(
                 imageVector = Icons.Rounded.Shuffle,
                 contentDescription = if (shuffle) "关闭随机播放" else "随机播放",
-                tint = if (shuffle) MaterialTheme.colorScheme.primary
+                tint = if (shuffle) accent
                 else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -510,6 +517,7 @@ private fun QueueRow(
     rowHeightPx: Float,
     dragState: QueueDragState,
     actions: PlayerActions,
+    accent: Color,
 ) {
     val isCurrent = item.isCurrent
     val dragging = dragState.fromIndex == index
@@ -523,7 +531,7 @@ private fun QueueRow(
             }
             .background(
                 if (!dragging && isCurrent) {
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                    accent.copy(alpha = 0.14f)
                 } else {
                     Color.Transparent
                 }
@@ -531,7 +539,7 @@ private fun QueueRow(
     ) {
         // 被拖的行由浮层绘制，原槽位留空；让位的行按 translationFor 平移过来
         if (!dragging) {
-            QueueRowContent(item = item, index = index, actions = actions)
+            QueueRowContent(item = item, index = index, actions = actions, accent = accent)
         }
     }
 }
@@ -542,6 +550,7 @@ private fun QueueRowContent(
     item: QueueItem,
     index: Int,
     actions: PlayerActions,
+    accent: Color,
 ) {
     val isCurrent = item.isCurrent
     Row(
@@ -559,7 +568,7 @@ private fun QueueRowContent(
             Icon(
                 imageVector = Icons.Rounded.DragHandle,
                 contentDescription = "拖动排序",
-                tint = if (isCurrent) MaterialTheme.colorScheme.primary
+                tint = if (isCurrent) accent
                 else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                 modifier = Modifier.size(24.dp),
             )
@@ -586,7 +595,7 @@ private fun QueueRowContent(
                         Icon(
                             imageVector = Icons.Rounded.GraphicEq,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = accent,
                             modifier = Modifier.size(15.dp),
                         )
                         Spacer(Modifier.width(5.dp))
@@ -595,7 +604,7 @@ private fun QueueRowContent(
                         text = item.title.ifBlank { "未知歌曲" },
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (isCurrent) MaterialTheme.colorScheme.primary
+                        color = if (isCurrent) accent
                         else MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -608,7 +617,7 @@ private fun QueueRowContent(
                             text = "正在播放",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = accent,
                         )
                         if (item.artist.isNotBlank()) {
                             Text(

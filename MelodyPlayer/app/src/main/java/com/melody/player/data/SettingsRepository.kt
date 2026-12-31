@@ -123,6 +123,10 @@ data class AppSettings(
     /** 均衡器 5 段增益，单位 millibel（-1500~1500）。 */
     val equalizerBandLevels: List<Int> = listOf(0, 0, 0, 0, 0),
 
+    // ------------------------------------------------------------ 上次播放续播
+    /** 启动时是否续播上次的播放队列与进度（默认开启）。 */
+    val resumePlayback: Boolean = true,
+
     // ------------------------------------------------------------ 应用图标与界面
     /** 应用图标款式：blue（默认）/ purple / dark / mono。 */
     val appIcon: String = "blue",
@@ -314,6 +318,7 @@ object SettingsRepository {
         val EQUALIZER_PRESET = stringPreferencesKey("equalizer_preset")
         val EQUALIZER_BAND_LEVELS = stringPreferencesKey("equalizer_band_levels")
         val APP_ICON = stringPreferencesKey("app_icon")
+        val RESUME_PLAYBACK = booleanPreferencesKey("resume_playback")
         val SCHEMA = intPreferencesKey("settings_schema")
     }
 
@@ -540,6 +545,7 @@ object SettingsRepository {
                 equalizerBandLevels = parseEqualizerBands(
                     prefs[Keys.EQUALIZER_BAND_LEVELS] ?: ""
                 ),
+                resumePlayback = prefs[Keys.RESUME_PLAYBACK] ?: true,
                 appIcon = clampAppIcon(prefs[Keys.APP_ICON] ?: DEFAULT_APP_ICON),
             )
         }
@@ -811,6 +817,11 @@ object SettingsRepository {
         context.settingsDataStore.edit { it[Keys.APP_ICON] = clampAppIcon(icon) }
     }
 
+    /** 是否在启动时续播上次的播放队列与进度（默认开启）。 */
+    suspend fun setResumePlayback(context: Context, enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.RESUME_PLAYBACK] = enabled }
+    }
+
     /** 备份恢复用：把 [AppSettings] 整体写回 DataStore（每个值都先夹到合法范围）。 */
     suspend fun restoreSettings(context: Context, settings: AppSettings) {
         context.settingsDataStore.edit { prefs ->
@@ -868,6 +879,7 @@ object SettingsRepository {
             prefs[Keys.EQUALIZER_ENABLED] = settings.equalizerEnabled
             prefs[Keys.EQUALIZER_PRESET] = clampEqualizerPreset(settings.equalizerPreset)
             prefs[Keys.EQUALIZER_BAND_LEVELS] = encodeEqualizerBands(settings.equalizerBandLevels)
+            prefs[Keys.RESUME_PLAYBACK] = settings.resumePlayback
             prefs[Keys.APP_ICON] = clampAppIcon(settings.appIcon)
         }
     }
