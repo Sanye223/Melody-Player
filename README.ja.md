@@ -7,7 +7,7 @@
 ローカル音楽を、気持ちよく聴くためだけの Android プレイヤー。
 
 ![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)
-![Version](https://img.shields.io/badge/version-2.18.0-1f6feb)
+![Version](https://img.shields.io/badge/version-2.18.1-1f6feb)
 ![Size](https://img.shields.io/badge/APK-~5.2%20MB-2ea043)
 [![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
@@ -31,7 +31,7 @@
 
 - **シンプル**：画面の色は再生中のジャケットから。必要な機能はすぐ見つかり、余計なものは置きません。
 - **軽快**：ローカルライブラリ優先ですぐ再生。曲送り、キューのドラッグ、歌詞のスクロールも気持ちよく。
-- **小さなサイズ**：2.18.0 のインストーラーは約 **5.2 MB**。スマートフォンに入れてもほとんど存在感がありません。
+- **小さなサイズ**：インストーラーは約 **5.2 MB**。スマートフォンに入れてもほとんど存在感がありません。
 
 アカウントなし、広告なし、分析 SDK なし。曲・プレイリスト・お気に入り・設定・バックアップはすべて端末内に保存されます。
 
@@ -83,7 +83,7 @@
 
 ## ダウンロードとインストール
 
-[Releases](https://github.com/Sanye223/Melody-Player/releases/latest) から最新の APK（現在のバージョン 2.18.0、約 5.2 MB）をダウンロードし、スマートフォンにインストールしてください。
+[Releases](https://github.com/Sanye223/Melody-Player/releases/latest) から最新の APK（現在のバージョン 2.18.1、約 5.2 MB）をダウンロードし、スマートフォンにインストールしてください。
 
 - **Android 7.0 以上**が必要です。
 - 初回起動時に「音楽とオーディオ」へのアクセスを許可してください（古い Android ではストレージ権限）。Android 13 以降では、メディア再生通知のための通知権限も求められます。
@@ -110,7 +110,6 @@
 - オンライン歌詞とジャケットは第三者の公開 API に依存しているため、サービスの変更や通信障害で利用できないことがあります。歌詞検索ではカバー曲や同名曲が返ることがあるので、候補のアーティスト名と再生時間を確認してください。
 - 一文字単位の歌詞は現在、原文の行のみを表示します。翻訳、ルビ、コーラスはまだ表示されません。
 - 暗号化された QQ QRC（QMC1）ファイルの手動インポートには対応していません。通常の `.qrc` ファイル、暗号化された `.krc` ファイル、復号できるオンライン QRC / KRC は利用できます。
-- 2.18.0 で追加された一部の一文字歌詞の取得元ラベル、リクエストエラー、手動インポートの検証メッセージは未翻訳で、日本語の画面でも中国語で表示される場合があります。
 - ウィジェットの操作ボタンはアプリの再生セッションに依存します。システムにアプリのプロセスが終了された場合、ウィジェットは前回の曲を表示できますが、操作ボタンを押すとアプリを開こうとします。
 - 多言語対応はアプリ内の画面とウィジェットの文言が対象です。通知シェードやロック画面などシステムが表示する内容はシステムの言語に従います。
 - イコライザーは端末や Bluetooth 機器が対応していない場合、静かにフォールバックします。
@@ -153,6 +152,6 @@ APK は `MelodyPlayer/app/build/outputs/apk/debug/app-debug.apk` に出力され
 
 <div align="center">
 
-<sub><code>com.melody.player</code> · v2.18.0</sub>
+<sub><code>com.melody.player</code> · v2.18.1</sub>
 
 </div>

@@ -4,7 +4,7 @@
 **视觉层完全按 [RetroMusicPlayer](https://github.com/RetroMusicPlayer/RetroMusicPlayer) 的设计语言重做**：
 配色由当前歌曲封面决定、整屏竖向渐变、通栏迷你播放器、紧凑网格。
 
-- 包名 `com.melody.player`，应用名「Melody Player」，版本 **2.18.0**，目录 `MelodyPlayer/`
+- 包名 `com.melody.player`，应用名「Melody Player」，版本 **2.18.1**，目录 `MelodyPlayer/`
 - 最低支持 **Android 7.0（API 24）**，目标 **Android 15（API 35）**
 - 这是项目当前**唯一**的版本。早期基于 Material Design 3 动态取色的「旋律」曾使用
   `com.melody.player`，1.6.2 版已移除；2.12 起 **Melody Player** 重新使用这个 applicationId。
@@ -115,7 +115,7 @@ Kotlin + Jetpack Compose 重新实现（原项目是 `compileSdk 36` + KSP/Realm
 | 桌面小组件 | **7 款**：全图封面 / 卡片 / 圆形封面 / 经典 / MD3 卡片 / 小尺寸 / 极简文字；支持播放 / 上一曲 / 下一曲与快照持久化 |
 | 后台播放 | `MediaSessionService` + ExoPlayer，通知栏 / 锁屏媒体控制、音频焦点、拔耳机自动暂停 |
 | 通知栏 | 系统媒体控件显示封面、歌名 / 歌手、进度条、上一曲 / 播放暂停 / 下一曲，以及**随机播放**与**收藏当前歌曲**两个自定义按钮，图标状态与 App 内实时同步；通知栏小图标为应用自己的音符（Android 13+ 展开媒体卡片可见自定义按钮，折叠态 / 厂商系统由系统决定） |
-| 更新日志 | 关于页点击「更新日志」打开 MD3 标准底部弹层（默认 50% 屏高，上滑可展开至状态栏下沿且不覆盖状态栏；无右上角关闭按钮，点空白遮罩 / 返回键 / 按住手柄或列表下拉关闭；标题固定、内容可滚动），内容内置 2.18.0～2.6.1，支持中文 / 英文，不跳转 GitHub；更新或首次安装后第一次打开自动弹出更新日志，记录已读版本后不再重复弹 |
+| 更新日志 | 关于页点击「更新日志」打开 MD3 标准底部弹层（默认 50% 屏高，上滑可展开至状态栏下沿且不覆盖状态栏；无右上角关闭按钮，点空白遮罩 / 返回键 / 按住手柄或列表下拉关闭；标题固定、内容可滚动），内容内置 2.18.1～2.6.1，支持中文 / 英文，不跳转 GitHub；更新或首次安装后第一次打开自动弹出更新日志，记录已读版本后不再重复弹 |
 | 睡眠定时 | 设置页或播放页选择 15 / 30 / 60 分钟后暂停、自定义 1~720 分钟后暂停、播完当前歌曲或播完当前队列后停止；停止前最后 10 秒渐弱淡出；播放页按钮未开启为空心、开启为实心，颜色与相邻按钮一致 |
 
 ## 2. 技术栈
@@ -587,7 +587,7 @@ FLAC、部分 WAV 的容器头里没有 `KEY_BIT_RATE`（无损是恒定质量 V
 | 备份与恢复 | `BackupRepository` 输出 JSON（`format=melody-backup`、`version=1`），包含全部 `AppSettings`、歌单、收藏、播放统计与手动歌词；`BackupSettingsScreen` 用系统文件选择器导出 / 读取，恢复确认弹窗展示数量并提供合并恢复（去重）或覆盖恢复；恢复后刷新主题、语言与媒体库；不包含音乐文件与封面缓存，也不上传 |
 | 通知栏按钮 | `PlaybackService` 通过 `MediaSession.setCustomLayout` 下发随机与收藏两个 `CommandButton`；`onCustomCommand` 收到 `TOGGLE_SHUFFLE` 时调用 `PlayerManager.toggleShuffle()`（真实重排队列，不直接改 ExoPlayer shuffle），收到 `TOGGLE_FAVORITE` 时调用 `FavoriteRepository.toggle`；`observeNotificationControls` 监听播放器状态、收藏集合与语言设置，刷新图标（`ICON_SHUFFLE_OFF/ON`、`ICON_HEART_UNFILLED/FILLED`）与文案；`DefaultMediaNotificationProvider.setSmallIcon(R.drawable.ic_notification)` 替换小图标；纯状态逻辑在 `NotificationControls.kt`。Android 13+ 媒体控件最多 5 个动作位，播放/暂停、上一曲、下一曲占 3 个，两个自定义按钮在展开卡片显示；队列不放进通知栏 |
 | MD3 弹层 | 新增共享 `ui/components/Md3BottomSheet.kt`：外观使用 `BottomSheetDefaults`（28dp 顶部圆角、官方 `DragHandle()`、`ContainerColor`、`ScrimColor`、`Elevation`）；手势使用 `AnchoredDraggableState` 三锚点（Hidden / PartiallyExpanded / Expanded），MD3 的 56dp 位置阈值、125dp/s 速度阈值、300ms FastOutSlowIn 回弹；`NestedScrollConnection` 让内容滚动与弹层拖动协作（折叠时上滑先拉起弹层，展开后内容滚动，到顶继续下滑收回 / 关闭）；支持自定义折叠高度与 `expandable = false` 固定高度；全屏顶部停在状态栏下沿；关闭动画完成 / 拖出到 Hidden 时回调 `onDismissRequest` |
-| 更新日志弹层 | `ui/components/ChangelogSheet.kt` 基于 `Md3BottomSheet`：`CHANGELOG_COLLAPSED_HEIGHT_FRACTION = 0.50f`（默认 50% 屏高），上滑可展开到状态栏下沿且不覆盖状态栏；去掉右上角关闭按钮，点空白遮罩 / 返回键 / 按住手柄或列表下拉关闭；标题固定、内容滚动；`changelogEntries` 直接内置 2.18.0～2.6.1 更新内容与中英文条目，按 `AppLanguage.currentTag` 的 `zh*` 选中文、其它语言显示英文；`AboutScreen` 的「更新日志」通过 `onOpenChangelog` 打开同一个 `ChangelogBottomSheet`，不再打开 `RELEASES_URL`；`AppRoot` 在设置与权限就绪后读取 `SettingsRepository.lastSeenVersionCode()`，用 `shouldShowChangelogOnLaunch(BuildConfig.VERSION_CODE, lastSeen)` 判断（当前版本号大于上次已读，首次安装 0 也触发，debug 构建不弹），先写入当前版本号再弹出，同版本后续启动不再弹 |
+| 更新日志弹层 | `ui/components/ChangelogSheet.kt` 基于 `Md3BottomSheet`：`CHANGELOG_COLLAPSED_HEIGHT_FRACTION = 0.50f`（默认 50% 屏高），上滑可展开到状态栏下沿且不覆盖状态栏；去掉右上角关闭按钮，点空白遮罩 / 返回键 / 按住手柄或列表下拉关闭；标题固定、内容滚动；`changelogEntries` 直接内置 2.18.1～2.6.1 更新内容与中英文条目，按 `AppLanguage.currentTag` 的 `zh*` 选中文、其它语言显示英文；`AboutScreen` 的「更新日志」通过 `onOpenChangelog` 打开同一个 `ChangelogBottomSheet`，不再打开 `RELEASES_URL`；`AppRoot` 在设置与权限就绪后读取 `SettingsRepository.lastSeenVersionCode()`，用 `shouldShowChangelogOnLaunch(BuildConfig.VERSION_CODE, lastSeen)` 判断（当前版本号大于上次已读，首次安装 0 也触发，debug 构建不弹），先写入当前版本号再弹出，同版本后续启动不再弹 |
 | 播放队列弹层 | `ui/components/QueueSheet.kt` 基于 `Md3BottomSheet(expandable = false)`，`QueueCollapsedTopInset = 42.dp` 固定露出约 9 行；保留左侧 48dp 手柄拖动排序、边缘自动滚动、随机 / 删除 / 点选跳播；列表到顶继续下拉 / 按住手柄下拉关闭 |
 | 首屏记忆 | `SettingsRepository` 新增 `last_tab_route` 与 `lastTabRoute()` / `setLastTabRoute()`；`AppRoot` 启动时读取并校验为合法底部标签（For you / 歌曲 / 专辑 / 艺术家 / 歌单）后作为 `NavHost` 的 `startDestination`，`navigateTab` 时写入 |
 
@@ -630,6 +630,10 @@ FLAC、部分 WAV 的容器头里没有 `KEY_BIT_RATE`（无损是恒定质量 V
 | 关于页开源致谢 | `AboutScreen` 新增「开源致谢」分组，条目整行可点击打开对应 GitHub 仓库；保留 RetroMusicPlayer、Halcyon，补充 MeiloX、accompanist-lyrics-ui、jixunmoe-go/qrc、Jetpack Compose、Media3、Coil、AMLL Hub、AMLL TTML DB、LRCLIB；移除旧的不可点击 `CreditItem`；7 套 `assets/i18n/*.json` 从 2.17.0 的 569 键增至 586 键（逐字歌词 4 键 + 播放模式 3 键 + 关于页致谢 10 键） |
 
 > 逐字歌词覆盖率实测（JVM 探针直接调用生产客户端链）：21 首去重样本中排除「童话镇」后 **20/20 命中真实逐字歌词**——AMLL TTML 6 首、网易云 YRC 9 首、QQ QRC 5 首，单首约 1.5–5.2 秒；「童话镇」未命中真实逐字源，按验收口径排除。探针运行于收尾两处补丁（`amll2-miss` 负缓存改名、内嵌行级作 quickLine）之前；之后已重跑全量单测与模拟器验证，但**未重跑这 20 首探针**。
+
+### 6.9 2.18.1 修复：逐字歌词与手动导入的多语言翻译
+
+补齐 2.18.0 新增的 26 条用户可见文案在 7 套 `assets/i18n/*.json` 中的译文（586 → 612 键）：逐字歌词来源标签（AMLL 逐字歌词 / 网易云 YRC / QQ QRC / 酷狗 KRC / 网易云 / 酷狗）、请求超时 / 失败提示、歌词搜索失败提示与手动导入文件校验提示；模板占位符（`$code`、`$name`、`${throwable.javaClass.simpleName}`、`${exception.javaClass.simpleName}`）保持原样。`ChangelogSheet` 顶部新增 2.18.1 中英条目，`ChangelogSheetTest` 最新版本断言更新为 `2.18.1`；`build.gradle.kts` versionCode 62 / versionName 2.18.1。`verify.py` 每语言缺失从 116 降到 90（余下 83 条为 ChangelogSheet 设计内硬编码、7 条为 `AmllTtmlClient` 匹配正则，均非用户可见词条）；用户可见词条缺失为 0，模板 / 换行 / 片段 / 占位符错误为 0。无其他功能变更。
 
 ## 7. 工程结构
 

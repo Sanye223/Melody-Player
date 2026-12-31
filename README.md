@@ -7,7 +7,7 @@
 只想把本地音乐放好的 Android 播放器。
 
 ![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)
-![Version](https://img.shields.io/badge/version-2.18.0-1f6feb)
+![Version](https://img.shields.io/badge/version-2.18.1-1f6feb)
 ![Size](https://img.shields.io/badge/APK-~5.2%20MB-2ea043)
 [![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
@@ -31,7 +31,7 @@
 
 - **简约**：界面颜色跟着当前封面走，该有的入口一眼就能找到，不堆砌多余的东西。
 - **轻快**：本地曲库优先，打开就能听；切歌、拖动队列、滑动歌词都尽量跟手。
-- **体积小**：2.18.0 安装包约 **5.2 MB**，装进手机几乎没有存在感。
+- **体积小**：安装包约 **5.2 MB**，装进手机几乎没有存在感。
 
 没有账号，没有广告，没有统计 SDK。歌曲、歌单、收藏、设置和备份都留在你的设备上。
 
@@ -83,7 +83,7 @@
 
 ## 下载与安装
 
-前往 [Releases](https://github.com/Sanye223/Melody-Player/releases/latest) 下载最新版 APK（当前版本 2.18.0，约 5.2 MB），在手机上安装即可。
+前往 [Releases](https://github.com/Sanye223/Melody-Player/releases/latest) 下载最新版 APK（当前版本 2.18.1，约 5.2 MB），在手机上安装即可。
 
 - 需要 **Android 7.0 或更高版本**。
 - 首次启动请允许访问「音乐和音频」（旧版系统为存储权限）；Android 13+ 还会请求通知权限，用于媒体播放通知。
@@ -110,7 +110,6 @@
 - 在线歌词与封面依赖第三方公开接口，服务调整或网络不通时可能失败；在线歌词搜索偶尔会返回翻唱或同名版本，请在候选列表里留意歌手与时长。
 - 逐字歌词目前只展示原文歌词行，暂不显示翻译、音译与和声。
 - 手动导入暂不支持加密的 QQ QRC（QMC1）文件；普通 `.qrc`、加密的 `.krc` 以及在线可解密的 QRC / KRC 可正常使用。
-- 2.18.0 新增的部分逐字歌词来源标签、请求错误提示与手动导入校验提示尚未翻译，在非中文界面下可能显示中文原文。
 - 桌面小组件的控制按钮依赖 App 的播放会话；App 进程被系统结束后，小组件仍可显示上次歌曲，但点击控制会尝试重新打开 App。
 - 多语言覆盖 App 内界面与小组件文案；系统通知栏、锁屏等由系统提供的内容会跟随系统语言。
 - 均衡器在部分机型或蓝牙设备上不受支持时静默降级。
@@ -153,6 +152,6 @@ APK 输出在 `MelodyPlayer/app/build/outputs/apk/debug/app-debug.apk`。已有 
 
 <div align="center">
 
-<sub><code>com.melody.player</code> · v2.18.0</sub>
+<sub><code>com.melody.player</code> · v2.18.1</sub>
 
 </div>

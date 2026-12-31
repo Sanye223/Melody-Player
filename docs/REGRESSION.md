@@ -216,3 +216,20 @@
 - [x] APK：`Melody-Player-2.18.0-release.apk`，5,183,868 字节，SHA-256 `d8e15a2eba65d21e4f7d7901484d2fcc2c7789546208e598fe6142d708c2d656`；mapping `Melody-Player-2.18.0-mapping.txt.gz`，SHA-256 `f811e11b8c41691f0f7888847743b036416854bef4faf74334fb7f54e12a497d`
 - [x] 发布记录：commit `76a5d77`（tag `v2.18.0`，Release id `505760047`），https://github.com/Sanye223/Melody-Player/releases/tag/v2.18.0 ；线上 APK / mapping 下载后 SHA-256 与本地一致；`releases/latest` 指向 v2.18.0
 - [x] 文档维护（2027-01-01）：三语根 README 重写为面向使用者并补入命中率、字号范围、隐私与检查更新说明；删除 `docs/screenshots/lyrics-qq.jpg` 及引用（commit `edace5b`）；`tools/release-notes/2.18.0.md` 同步命中率与范围说明；`MelodyPlayer/README.md` 修正签名、歌词设置档位、测试计数与工程结构；`MelodyPlayer/tools/i18n/README.md` 同步 586 键 / 671 提取 / 实际校验结果；`HANDOFF.md` 本机维护（不提交）
+
+## 16. 2.18.1 修复：逐字歌词与手动导入的多语言翻译
+
+### 16.1 修复内容
+
+- 补齐 2.18.0 新增的 26 条用户可见文案在 7 套 `assets/i18n/*.json` 中的译文（586 → 612 键）：AMLL 逐字歌词 / 网易云 YRC / QQ QRC / 酷狗 KRC / 网易云 / 酷狗来源标签、搜索与请求超时 / 失败提示、歌词搜索失败提示，以及手动导入歌词文件校验提示；模板占位符 `$code` / `$name` / `${throwable.javaClass.simpleName}` / `${exception.javaClass.simpleName}` 保持原样
+- `ChangelogSheet` 顶部新增 2.18.1 中英条目，`ChangelogSheetTest` 最新版本断言更新为 `2.18.1`；`app/build.gradle.kts` versionCode 62 / versionName 2.18.1；三语 README 更新版本徽章并移除「新增文案未翻译」限制说明
+- `MelodyPlayer/tools/i18n/README.md` 同步：612 键 / 671 提取 / 每语言 missing 90（83 条 ChangelogSheet 设计内硬编码 + 7 条 `AmllTtmlClient` 匹配正则，均非运行时用户可见文案）/ 用户可见词条缺失 0
+
+### 16.2 验证记录
+
+- [x] `python tools/i18n/verify.py`（2.18.1）：7 套语言各 612 键；missing 116 → **90**；模板 / 换行 / 片段边界 / 占位符错误均为 0；回归错误 0；警告仅剩每语言 31 条过期键与 ja 9 条 / zh-TW 81 条同形译文（均为已知）
+- [x] `tools/release.ps1`：全量单测 **624 项 / 57 个测试类 / 0 失败 / 0 错误 / 0 跳过**；`assembleRelease` **BUILD SUCCESSFUL**
+- [x] `aapt2 dump badging`：`com.melody.player` versionCode **62** / versionName **2.18.1**，minSdk 24 / targetSdk 35
+- [x] `apksigner verify --print-certs`：证书 `CN=Melody Player, O=Melody, C=CN`，SHA-256 `05d518316ed912b19d588565f6df6571f0f7410055c34bb6f686cd312d05d908`，与 2.17.0 / 2.18.0 正式包一致
+- [x] APK：`Melody-Player-2.18.1-release.apk`，5,187,100 字节，SHA-256 `ae9acc08ac8d59b67f86c72b5ac94add9bc733979bbba8e3ddbc556c73958437`；mapping：`Melody-Player-2.18.1-mapping.txt.gz`，4,830,517 字节，SHA-256 `f6336c17254e51fe763a0afae2eacca4238ac7af75d4ed463470f60fbe1fde66`
+- [ ] 真机 / 模拟器逐语言 UI 验证（本次翻译修复由 `verify.py` 静态校验 + 单元测试覆盖；设备验证沿用 2.18.0 的安装 / 升级 / 更新日志基线）

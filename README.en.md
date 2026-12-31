@@ -7,7 +7,7 @@
 An Android player that just wants your local music to sound good.
 
 ![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)
-![Version](https://img.shields.io/badge/version-2.18.0-1f6feb)
+![Version](https://img.shields.io/badge/version-2.18.1-1f6feb)
 ![Size](https://img.shields.io/badge/APK-~5.2%20MB-2ea043)
 [![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
@@ -31,7 +31,7 @@ An Android player that just wants your local music to sound good.
 
 - **Simple**: the interface takes its colors from the current cover, and everything you need is easy to find — no clutter.
 - **Light**: your local library comes first and playback starts right away; switching songs, dragging the queue and scrolling lyrics feel effortless.
-- **Small**: the 2.18.0 installer is about **5.2 MB** — barely noticeable on your phone.
+- **Small**: the installer is about **5.2 MB** — barely noticeable on your phone.
 
 No accounts, no ads, no analytics SDKs. Songs, playlists, favorites, settings and backups stay on your device.
 
@@ -83,7 +83,7 @@ No accounts, no ads, no analytics SDKs. Songs, playlists, favorites, settings an
 
 ## Download and install
 
-Get the latest APK (currently version 2.18.0, about 5.2 MB) from [Releases](https://github.com/Sanye223/Melody-Player/releases/latest) and install it on your phone.
+Get the latest APK (currently version 2.18.1, about 5.2 MB) from [Releases](https://github.com/Sanye223/Melody-Player/releases/latest) and install it on your phone.
 
 - Requires **Android 7.0 or later**.
 - On first launch, allow access to "Music and audio" (storage permission on older Android versions); Android 13+ also asks for notification permission for the media playback notification.
@@ -110,7 +110,6 @@ Get the latest APK (currently version 2.18.0, about 5.2 MB) from [Releases](http
 - Online lyrics and covers rely on third-party public APIs, so they may fail if a service changes or the network is unavailable; lyric search occasionally returns covers or same-name tracks — check the artist and duration in the candidate list.
 - Word-by-word lyrics currently show the original lines only; translations, transliterations and backing vocals are not displayed yet.
 - Manually importing encrypted QQ QRC (QMC1) files is not supported; regular `.qrc` files, encrypted `.krc` files and decryptable online QRC / KRC work normally.
-- Some word-by-word lyric source labels, request error messages and manual-import validation messages added in 2.18.0 are not translated yet and may appear in Chinese in non-Chinese interfaces.
 - Widget controls rely on the app's playback session; if the system stops the app, the widget still shows the last song, but tapping a control will try to reopen the app.
 - Translations cover in-app UI and widget text; system-provided content such as the notification shade and lock screen follows the system language.
 - The equalizer silently falls back on devices or Bluetooth outputs that don't support it.
@@ -153,6 +152,6 @@ The APK is written to `MelodyPlayer/app/build/outputs/apk/debug/app-debug.apk`. 
 
 <div align="center">
 
-<sub><code>com.melody.player</code> · v2.18.0</sub>
+<sub><code>com.melody.player</code> · v2.18.1</sub>
 
 </div>

@@ -33,6 +33,16 @@ internal data class ChangelogEntry(
 
 internal val changelogEntries: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "2.18.1",
+        date = "2027-01-01",
+        itemsZh = listOf(
+            "修复逐字歌词与手动导入的翻译：补齐 AMLL / 网易云 YRC / QQ QRC / 酷狗 KRC 来源标签、请求超时 / 失败提示与歌词文件校验提示在 7 套语言中的译文，非中文界面不再回退显示中文原文",
+        ),
+        itemsEn = listOf(
+            "Fixed translations for word-by-word lyrics and manual import: added translations for the AMLL / NetEase YRC / QQ QRC / Kugou KRC source labels, request timeout / failure messages and lyric file validation messages in all 7 languages, so non-Chinese interfaces no longer fall back to Chinese text",
+        ),
+    ),
+    ChangelogEntry(
         version = "2.18.0",
         date = "2027-01-01",
         itemsZh = listOf(
