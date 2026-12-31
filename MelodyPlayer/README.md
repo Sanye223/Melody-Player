@@ -92,7 +92,7 @@ Kotlin + Jetpack Compose 重新实现（原项目是 `compileSdk 36` + KSP/Realm
 | 艺术家 | 网格列表（默认圆形封面），列数与 6 种样式同专辑；支持名称正反序；「显示专辑艺术家」开启后按专辑主艺术家聚合显示 |
 | 网格样式 | 首页艺术家 / 首页专辑在设置页「网格样式」分组（5 种：圆形 / 彩色卡片 / 卡片 / 小卡片 / 方形卡片）；歌曲 / 专辑 / 艺术家 / 歌单的样式在各自右上角菜单；歌曲 1 列保持原列表，≥2 列显示卡片网格。For you 首页专辑默认「方形卡片」；旧数据升级到 schema 3 时若存过其它首页专辑样式，会一次性恢复默认（之后仍可在设置里改回） |
 | 歌曲操作 | 歌曲行与歌单曲目行的「更多」菜单：下一首播放、加入队列、添加到歌单、收藏、歌曲详情、跳到专辑 / 艺术家、分享文件 / 文字、设为铃声、从设备删除；歌曲详情弹窗读取媒体库 / 文件 / 音频参数并安全降级 |
-| 播放控制 | 播放 / 暂停 / 上一曲 / 下一曲 / 进度条拖动 / 随机播放 / 单曲循环 / 列表循环；迷你播放器左右滑动切上一曲 / 下一曲（三页跟手轮播：左滑下一首从右侧滑入，右滑上一首从左侧滑入，过阈值吸附、未过阈值回弹）；圆形主题进度环支持按住 / 拖动跳转（点环任意位置，播放中保持继续播放、暂停时保持暂停）；「我的音乐」随机播放为圆形纯图标按钮，颜色跟随当前播放歌曲封面主色（无播放时用主题主色），每次点击随机挑选第一首歌 |
+| 播放控制 | 播放 / 暂停 / 上一曲 / 下一曲 / 进度条拖动 / 随机播放 / 单曲循环 / 列表循环；迷你播放器左右滑动切上一曲 / 下一曲（三页跟手轮播：左滑下一首从右侧滑入，右滑上一首从左侧滑入，过阈值吸附、未过阈值回弹）；圆形主题进度环支持按住 / 拖动跳转（点环任意位置，播放中保持继续播放、暂停时保持暂停）；「我的音乐」随机播放为圆角纯图标按钮（无文字），颜色跟随当前播放歌曲封面主色（无播放时用主题主色），每次点击随机挑选第一首歌 |
 | 播放速度与音调 | 播放速度 0.5–2.0×（步进 0.05）与音调 -6~+6 半音，带快捷档；播放页操作行 Speed 按钮打开弹窗，设置首页「播放」入口也可调整；`PlaybackParameters(speed, semitonesToPitch)` 持久化 |
 | 均衡器 | 系统 5 段均衡器（60Hz / 230Hz / 910Hz / 3.6kHz / 14kHz），预设：平直 / 流行 / 摇滚 / 爵士 / 古典 / 人声 / 自定义；开关、预设弹窗、5 段滑杆、重置；不支持时静默降级 |
 | 应用图标 | 4 款 MD3 风格图标（浅蓝 / 紫色 / 深色 / 单色），设置 → 外观 → 应用图标预览切换；切换时先以目标 alias 新建任务再禁用旧 alias，直接在新图标下重开主界面 |
@@ -585,10 +585,10 @@ FLAC、部分 WAV 的容器头里没有 `KEY_BIT_RATE`（无损是恒定质量 V
 
 | 模块 | 实现要点 |
 | --- | --- |
-| 圆形主题进度环拖动 | `PlaybackLayouts.kt` 的 `CircleVinyl` 在进度环带（32dp 触控带）上挂 `pointerInput`：`ringProgressAt` / `ringProgress(dx, dy)` 把触点角度换算成 0~1 进度（12 点钟方向为 0、顺时针递增）；拖动时只更新本地预览进度并把圆点放大 1.6 倍，松手才调用 `actions.seekToKeepingPlayState(ms)`；中心区域不拦截，仍可左右滑动切页。`PlayerManager.seekToKeepingPlayState` 记录 `playWhenReady`，seek 后若原本在播放立即 `play()`，原本暂停则保持暂停 |
+| 圆形主题进度环拖动 | `PlaybackLayouts.kt` 的 `CircleVinyl` 在进度环带（32dp 触控带）上挂 `pointerInput`：`ringProgressAt` / `ringProgress(dx, dy)` 把触点角度换算成 0~1 进度（12 点钟方向为 0、顺时针递增）；拖动时只更新本地预览进度并把圆点半径放大到线宽的 1.6 倍（静止时为 1.1 倍），松手才调用 `actions.seekToKeepingPlayState(ms)`；中心区域不拦截，仍可左右滑动切页。`PlayerManager.seekToKeepingPlayState` 记录 `playWhenReady`，seek 后若原本在播放立即 `play()`，原本暂停则保持暂停 |
 | 收听统计「今日」 | `data/PlayStatsAnalytics.kt` 新增 `TodayStats(plays, listenedDurationMs, uniqueTracks)` 与 `today(tracks, events, now, zone = default)`，按本地日历日过滤当天事件并累加实际收听时长；`StatsScreen` 的 `TodayCard` 直接复用 `SummaryCard`，三张卡放在 `Row(Modifier.height(IntrinsicSize.Min))` 中并 `fillMaxHeight()` 保证等高，标签为「今日播放次数 / 今日收听时长 / 今日听过的曲目」 |
 | 柱状图 0.3 秒长按 | `StatsScreen` 不再用 `awaitLongPressOrCancellation`（系统约 0.5 秒），改为 `BAR_LONG_PRESS_MS = 300L` 自定义计时：按下时 `scope.launch { delay(300); selected = ... }`，未满 300ms 移动超过 touch slop 就取消计时并交给页面滚动；整个手势**全程不消费任何触摸事件**，所以普通上下滑、以及长按出提示后继续上下滑都能让 `LazyColumn` 正常滚动，同时收起提示；长按后横向移动则更新选中的柱子 |
-| 随机播放按钮与随机首曲 | `QueueLogic.shuffleStartIndex(size, random)` 每次点击随机挑一首作为起始下标；`AppRoot` 的 `shufflePlay` 用它调用 `PlayerManager.playQueue(tracks, index, shuffle = true)`，`shuffledOrder` 把被选中的曲目排在最前、其余随机且一轮不重复；`SongsScreen` 的悬浮按钮改为 `FloatingActionButton` 纯图标（contentDescription「随机播放」），底色 / 前景色取当前播放曲的 `rememberRetroColors(albumId).accent / onAccent`，无播放时回退 `primary / onPrimary` |
+| 随机播放按钮与随机首曲 | `QueueLogic.shuffleStartIndex(size, random)` 每次点击随机挑一首作为起始下标；`AppRoot` 的 `shufflePlay` 用它调用 `PlayerManager.playQueue(tracks, index, shuffle = true)`，`shuffledOrder` 把被选中的曲目排在最前、其余随机且一轮不重复；`SongsScreen` 的悬浮按钮改为 `FloatingActionButton` 纯图标（无文字，contentDescription「随机播放」；M3 默认形状为 16dp 圆角方形），底色 / 前景色取当前播放曲的 `rememberRetroColors(albumId).accent / onAccent`，无播放时回退 `primary / onPrimary` |
 | 封面取色防闪蓝 | `RetroColors.kt` 维护 `artworkAccentCache`（按 albumId，上限 256）与 `lastExtractedAccent`；`rememberRetroColors` 用 `loaded` 区分「取色中 / 已确认无封面」：取色中优先用上一次成功取到的颜色，冷启动首帧用中性 `surfaceContainerHigh` 兜底，已确认无封面才回退主题 `primary`；`AppRoot` 的 `playQueue` / `shufflePlay` 在切歌前先 `preloadArtworkAccent(context, albumId)`（IO 线程提取并写入缓存），因此点随机播放时迷你播放器直接显示新封面色，不再闪一帧蓝色 |
 
 ## 7. 工程结构
