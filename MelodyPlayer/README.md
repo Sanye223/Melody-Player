@@ -28,7 +28,7 @@
 | 控制按钮顺序 | 随机 / 上一曲 / 播放 / 下一曲 / 循环 | **循环 / 上一曲 / 播放 / 下一曲 / 队列**（随机开关移入队列面板） |
 | 进度条 | 标准 M3 Slider，时间在下方两端 | **4dp 细轨道 + 拖动时放大的圆点**，时间在滑杆左右同一行 |
 | 顶栏 | 居中「正在播放 / 专辑名」 | 左对齐「歌名 / 艺术家」，背景透明叠在渐变上 |
-| 迷你播放器 | MD3 圆角卡片、浮起 3dp | **通栏色块（封面主色）、无圆角无阴影、56dp 高**，40dp 封面 + 单行歌名 + 上一曲/播放/下一曲；左右滑是三页跟手轮播 |
+| 迷你播放器 | MD3 圆角卡片、浮起 3dp | **通栏色块（封面主色）、无圆角无阴影、56dp 高**，40dp 封面 + 单行歌名 + 上一曲/播放/下一曲；左右滑是三页跟手轮播；换歌前预取封面主色，不闪默认色 |
 | 专辑 / 艺术家卡片 | 18dp 圆角、14dp 间距 | 10dp 圆角、10dp 间距，更贴近 Retro 的紧凑网格 |
 | 封面来源 | 只读本地内嵌封面 | 内嵌缺失时联网补全（QQ 音乐 → iTunes），**取到的封面同时驱动播放页配色** |
 | 歌词高亮色 | 主题 `primary` | **封面取色的 `accent`**，和播放键/进度条永远同色 |
@@ -53,7 +53,7 @@ rememberRetroColors(albumId) ->
 要点：
 
 - 取 `vibrant` 优先而不是 `dominant`：封面大面积是黑色时 `dominant` 会得到一片死黑，`vibrant` 才是"这张专辑的颜色"。
-- 取色在 `Dispatchers.IO` 上跑，`LaunchedEffect(albumId)` 触发；取不到就回退到 MD3 的 `primary`，不会闪烁或空屏。
+- 取色在 `Dispatchers.IO` 上跑，`LaunchedEffect(albumId)` 触发；结果按 albumId 缓存在内存（上限 256），切歌前 `preloadArtworkAccent` 预取目标曲主色；取色完成前先沿用上一次成功取到的颜色（冷启动首帧用中性色，不闪主题蓝），取不到才回退到 MD3 的 `primary`。
 - 迷你播放器和播放页共用同一份 `RetroColors`，所以条状色块和整屏渐变永远一致。
 - `onAccent` / `onMini` 按背景亮度自动选黑或白，避免浅色封面配白字看不清。
 
@@ -92,15 +92,15 @@ Kotlin + Jetpack Compose 重新实现（原项目是 `compileSdk 36` + KSP/Realm
 | 艺术家 | 网格列表（默认圆形封面），列数与 6 种样式同专辑；支持名称正反序；「显示专辑艺术家」开启后按专辑主艺术家聚合显示 |
 | 网格样式 | 首页艺术家 / 首页专辑在设置页「网格样式」分组（5 种：圆形 / 彩色卡片 / 卡片 / 小卡片 / 方形卡片）；歌曲 / 专辑 / 艺术家 / 歌单的样式在各自右上角菜单；歌曲 1 列保持原列表，≥2 列显示卡片网格。For you 首页专辑默认「方形卡片」；旧数据升级到 schema 3 时若存过其它首页专辑样式，会一次性恢复默认（之后仍可在设置里改回） |
 | 歌曲操作 | 歌曲行与歌单曲目行的「更多」菜单：下一首播放、加入队列、添加到歌单、收藏、歌曲详情、跳到专辑 / 艺术家、分享文件 / 文字、设为铃声、从设备删除；歌曲详情弹窗读取媒体库 / 文件 / 音频参数并安全降级 |
-| 播放控制 | 播放 / 暂停 / 上一曲 / 下一曲 / 进度条拖动 / 随机播放 / 单曲循环 / 列表循环；迷你播放器左右滑动切上一曲 / 下一曲（三页跟手轮播：左滑下一首从右侧滑入，右滑上一首从左侧滑入，过阈值吸附、未过阈值回弹） |
+| 播放控制 | 播放 / 暂停 / 上一曲 / 下一曲 / 进度条拖动 / 随机播放 / 单曲循环 / 列表循环；迷你播放器左右滑动切上一曲 / 下一曲（三页跟手轮播：左滑下一首从右侧滑入，右滑上一首从左侧滑入，过阈值吸附、未过阈值回弹）；圆形主题进度环支持按住 / 拖动跳转（点环任意位置，播放中保持继续播放、暂停时保持暂停）；「我的音乐」随机播放为圆形纯图标按钮，颜色跟随当前播放歌曲封面主色（无播放时用主题主色），每次点击随机挑选第一首歌 |
 | 播放速度与音调 | 播放速度 0.5–2.0×（步进 0.05）与音调 -6~+6 半音，带快捷档；播放页操作行 Speed 按钮打开弹窗，设置首页「播放」入口也可调整；`PlaybackParameters(speed, semitonesToPitch)` 持久化 |
 | 均衡器 | 系统 5 段均衡器（60Hz / 230Hz / 910Hz / 3.6kHz / 14kHz），预设：平直 / 流行 / 摇滚 / 爵士 / 古典 / 人声 / 自定义；开关、预设弹窗、5 段滑杆、重置；不支持时静默降级 |
 | 应用图标 | 4 款 MD3 风格图标（浅蓝 / 紫色 / 深色 / 单色），设置 → 外观 → 应用图标预览切换；切换时先以目标 alias 新建任务再禁用旧 alias，直接在新图标下重开主界面 |
 | 备份与恢复 | 导出 / 恢复 JSON（`format=melody-backup`、`version=1`）：全部设置、歌单、收藏、播放统计（含每条事件的实际收听时长）、手动导入歌词；恢复时可合并（去重，同一事件取较大收听时长）或覆盖；不包含音乐文件与封面缓存 |
 | 播放队列 | 播放页底部控制区最右为队列入口（替换原随机键），随机开关在队列面板标题栏；查看真实播放顺序、点选跳播、按住左侧 48dp 手柄拖动排序（被拖行浮层跟手、有对比色）、删除；**拖到列表上下边缘自动滚动（最高 1200px/s；被拖行浮层自动滚动途中贴住列表上 / 下边缘，不滚出视口）**；歌曲行菜单支持「下一首播放 / 加入播放队列」；随机播放重排真实队列，一轮不重复。MD3 标准弹层固定露出约 9 行、不再展开全屏；列表在 9 行区域内滚动；点遮罩 / 右上角 X / 返回键 / 按住手柄下拉 / 列表到顶继续下拉均可关闭 |
 | 歌单 | 自建歌单：新建 / 重命名 / 删除、添加 / 移出歌曲、拖动左侧手柄排序（与播放队列同为 44dp 触控区 / 24dp 图标 / 4dp 左内边距；**拖到列表下边缘 / 上边缘自动滚动：与播放队列共用 `autoScrollDelta`，72dp 边缘区、最高 1200px/s、越靠近边缘越快，长歌单可一拖到底 / 一拖到顶；被拖行绘制在列表上层浮层，浮层始终留在视口内（自动滚动时贴住上 / 下边缘，滚到顶 / 底后回到对应槽位），原行滚出视口回收也不丢手势；轻点手柄不误触，普通点歌 / 列表滑动不变**）；支持从歌单页菜单导入 M3U 新建歌单（重名加 `(2)` 等后缀）与详情页导出 UTF-8 M3U（`#EXTM3U` / `#EXTINF` 标题 + 艺术家 + 时长）；支持按歌单顺序播放全部或从某首播到末尾 |
-| 收听统计 | For you 顶栏柱状图入口；最近 7 天 / 30 天 / 全部；概览（总播放次数、收听时长、听过的曲目数）、Top 5 歌曲 / 专辑 / 艺术家、24 小时时段分布、30 天趋势、最近播放（柱状图按住 / 拖动查看该时段的时间或日期、播放次数与实际收听时长；柱宽上限 24dp 并在槽位居中，7 天趋势柱不过粗）；收听时长按实际播放累计（250ms ticker 内存累计，暂停不计，暂停 / 切歌 / 每约 30 秒落盘），旧记录无 `listenedMs` 时按曲目时长兜底 |
-| 播放页手势 | **向下滑动收起**播放页、**在迷你播放器上向上滑动展开**；整块面板一起做位移（对齐 RetroMusicPlayer 的 `BottomSheetBehavior`），**不缩放也不变形**。迷你播放器就长在面板顶部，跟着手指一路上移并淡出；面板尾部与导航栏交叉淡化，松开后按位移与速度决定收起还是回弹。迷你播放器上的左右滑切歌在缩起状态可用，与竖直展开/收起手势互不冲突。全部 18 套主题的睡眠 / 收藏操作行与分页圆点都属于封面页，左右切页时随封面一起滑出 / 滑入（歌词页不显示这些控件） |
+| 收听统计 | For you 顶栏柱状图入口；最近 7 天 / 30 天 / 全部；「今日」统计（今日播放次数 / 今日收听时长 / 今日听过的曲目，与概览共用同款等高卡片）、概览（总播放次数、收听时长、听过的曲目数）、Top 5 歌曲 / 专辑 / 艺术家、24 小时时段分布、30 天趋势、最近播放（柱状图按住 0.3 秒显示详情，长按后可拖动选柱、上下滑则收起提示并滚动页面；柱宽上限 24dp 并在槽位居中，7 天趋势柱不过粗）；收听时长按实际播放累计（250ms ticker 内存累计，暂停不计，暂停 / 切歌 / 每约 30 秒落盘），旧记录无 `listenedMs` 时按曲目时长兜底 |
+| 播放页手势 | **向下滑动收起**播放页、**在迷你播放器上向上滑动展开**；整块面板一起做位移（对齐 RetroMusicPlayer 的 `BottomSheetBehavior`），**不缩放也不变形**。迷你播放器就长在面板顶部，跟着手指一路上移并淡出；面板尾部与导航栏交叉淡化，松开后按位移与速度决定收起还是回弹。迷你播放器上的左右滑切歌在缩起状态可用，与竖直展开/收起手势互不冲突。全部 12 套主题的睡眠 / 收藏操作行与分页圆点都属于封面页，左右切页时随封面一起滑出 / 滑入（歌词页不显示这些控件） |
 | 滚动歌词 | 解析 LRC（含 `[mm:ss.xx]` 时间轴、offset 偏移），随播放进度逐行滚动并高亮，点击歌词行可跳转；兼容增强型 LRC 的逐字标签 `<mm:ss.xxx>`（自动剥离，不显示成正文） |
 | 歌词来源 | **手动导入 `.lrc`** → 同名 `.lrc` → **音频内嵌标签**（FLAC `LYRICS` / MP3 `USLT`，离线） → QQ 音乐 → LRCLIB，命中即停；已有歌词（手动/本地/内嵌/在线）时来源行不再显示本地导入图标，仅手动来源保留移除按钮 |
 | 歌词增强 | 仅暂无歌词时显示「导入 `.lrc` 歌词」按钮；时间偏移 ±5 秒（设置页，正数 = 歌词延后），来源行显示偏移量；导入做 UTF-8 / GB18030 编码探测与错误校验；手动来源可移除 |
@@ -108,8 +108,8 @@ Kotlin + Jetpack Compose 重新实现（原项目是 `compileSdk 36` + KSP/Realm
 | 在线封面 | 内嵌封面缺失时，按专辑名/艺术家从 **QQ 音乐 → iTunes** 检索并缓存，支持批量补全，可开关 |
 | 歌曲信息 | 歌手名下方一行小字显示 **格式 • 位深 • 码率 • 采样率**（Retro 同款排版，FLAC/WAV/AIFF 读文件头取位深，码率缺失时按体积估算），开关可关 |
 | 歌词设置 | 字号 0.8~1.5×、行间距 2~24dp 可调，带实时预览；高亮色跟随播放控件主色；**焦点行停在视口 24%，其余行缩小、渐隐并虚化**（只改绘制矩阵） |
-| 播放页外观 | **12 套主题**（标准 / 扁平 / 简约 / 模糊 / 纯色 / 极简 / 自适应 / Material / 贴合 / 圆形 / 渐变 / MD3）、**8 种封面切换动效**、封面轮播、雪花、模糊强度（Android 12+ 真模糊，低版本遮罩降级） |
-| 主题配色 | 封面取色、浅色 / 深色 / 跟随系统、**纯黑 AMOLED**、**Manrope 字体**、自定义主色、壁纸取色、深色降饱和、全应用封面取色；优先级与默认不回归见 `ui/theme/Theme.kt` |
+| 播放页外观 | **12 套主题**（标准 / 扁平 / 简约 / 模糊 / 纯色 / 极简 / 自适应 / Material / 贴合 / 圆形 / 渐变 / MD3）、**8 种封面切换动效**、封面轮播、雪花、模糊强度（Android 12+ 真模糊，低版本遮罩降级）；圆形主题进度环可按住 / 拖动调整进度 |
+| 主题配色 | 封面取色（内存缓存 + 切歌预取，取色期间沿用上一首颜色，不闪默认色）、浅色 / 深色 / 跟随系统、**纯黑 AMOLED**、**Manrope 字体**、自定义主色、壁纸取色、深色降饱和、全应用封面取色；优先级与默认不回归见 `ui/theme/Theme.kt` |
 | 界面 | 手机底部 `NavigationBar`（标签强制单行，按可用宽度自动缩字，长语言不折行不跑位）、平板 / 横屏 `NavigationRail`；**多语言**（简体中文 / 繁體中文 / English / 日本語 / 한국어 / Español / Français / Deutsch / 跟随系统） |
 | 桌面小组件 | **7 款**：全图封面 / 卡片 / 圆形封面 / 经典 / MD3 卡片 / 小尺寸 / 极简文字；支持播放 / 上一曲 / 下一曲与快照持久化 |
 | 后台播放 | `MediaSessionService` + ExoPlayer，通知栏 / 锁屏媒体控制、音频焦点、拔耳机自动暂停 |
@@ -577,9 +577,19 @@ FLAC、部分 WAV 的容器头里没有 `KEY_BIT_RATE`（无损是恒定质量 V
 | 备份与恢复 | `BackupRepository` 输出 JSON（`format=melody-backup`、`version=1`），包含全部 `AppSettings`、歌单、收藏、播放统计与手动歌词；`BackupSettingsScreen` 用系统文件选择器导出 / 读取，恢复确认弹窗展示数量并提供合并恢复（去重）或覆盖恢复；恢复后刷新主题、语言与媒体库；不包含音乐文件与封面缓存，也不上传 |
 | 通知栏按钮 | `PlaybackService` 通过 `MediaSession.setCustomLayout` 下发随机与收藏两个 `CommandButton`；`onCustomCommand` 收到 `TOGGLE_SHUFFLE` 时调用 `PlayerManager.toggleShuffle()`（真实重排队列，不直接改 ExoPlayer shuffle），收到 `TOGGLE_FAVORITE` 时调用 `FavoriteRepository.toggle`；`observeNotificationControls` 监听播放器状态、收藏集合与语言设置，刷新图标（`ICON_SHUFFLE_OFF/ON`、`ICON_HEART_UNFILLED/FILLED`）与文案；`DefaultMediaNotificationProvider.setSmallIcon(R.drawable.ic_notification)` 替换小图标；纯状态逻辑在 `NotificationControls.kt`。Android 13+ 媒体控件最多 5 个动作位，播放/暂停、上一曲、下一曲占 3 个，两个自定义按钮在展开卡片显示；队列不放进通知栏 |
 | MD3 弹层 | 新增共享 `ui/components/Md3BottomSheet.kt`：外观使用 `BottomSheetDefaults`（28dp 顶部圆角、官方 `DragHandle()`、`ContainerColor`、`ScrimColor`、`Elevation`）；手势使用 `AnchoredDraggableState` 三锚点（Hidden / PartiallyExpanded / Expanded），MD3 的 56dp 位置阈值、125dp/s 速度阈值、300ms FastOutSlowIn 回弹；`NestedScrollConnection` 让内容滚动与弹层拖动协作（折叠时上滑先拉起弹层，展开后内容滚动，到顶继续下滑收回 / 关闭）；支持自定义折叠高度与 `expandable = false` 固定高度；全屏顶部停在状态栏下沿；关闭动画完成 / 拖出到 Hidden 时回调 `onDismissRequest` |
-| 更新日志弹层 | `ui/components/ChangelogSheet.kt` 基于 `Md3BottomSheet`：`CHANGELOG_COLLAPSED_HEIGHT_FRACTION = 0.50f`（默认 50% 屏高），上滑可展开到状态栏下沿且不覆盖状态栏；去掉右上角关闭按钮，点空白遮罩 / 返回键 / 按住手柄或列表下拉关闭；标题固定、内容滚动；`changelogEntries` 直接内置 2.15.9～2.14.0 更新内容与中英文条目，按 `AppLanguage.currentTag` 的 `zh*` 选中文、其它语言显示英文；`AboutScreen` 的「更新日志」通过 `onOpenChangelog` 打开同一个 `ChangelogBottomSheet`，不再 `openUrl(RELEASES_URL)`；`AppRoot` 在设置与权限就绪后读取 `SettingsRepository.lastSeenVersionCode()`，用 `shouldShowChangelogOnLaunch(BuildConfig.VERSION_CODE, lastSeen)` 判断（当前版本号大于上次已读，首次安装 0 也触发，debug 构建不弹），先写入当前版本号再弹出，同版本后续启动不再弹 |
+| 更新日志弹层 | `ui/components/ChangelogSheet.kt` 基于 `Md3BottomSheet`：`CHANGELOG_COLLAPSED_HEIGHT_FRACTION = 0.50f`（默认 50% 屏高），上滑可展开到状态栏下沿且不覆盖状态栏；去掉右上角关闭按钮，点空白遮罩 / 返回键 / 按住手柄或列表下拉关闭；标题固定、内容滚动；`changelogEntries` 直接内置 2.16.1～2.6.1 更新内容与中英文条目，按 `AppLanguage.currentTag` 的 `zh*` 选中文、其它语言显示英文；`AboutScreen` 的「更新日志」通过 `onOpenChangelog` 打开同一个 `ChangelogBottomSheet`，不再 `openUrl(RELEASES_URL)`；`AppRoot` 在设置与权限就绪后读取 `SettingsRepository.lastSeenVersionCode()`，用 `shouldShowChangelogOnLaunch(BuildConfig.VERSION_CODE, lastSeen)` 判断（当前版本号大于上次已读，首次安装 0 也触发，debug 构建不弹），先写入当前版本号再弹出，同版本后续启动不再弹 |
 | 播放队列弹层 | `ui/components/QueueSheet.kt` 基于 `Md3BottomSheet(expandable = false)`，`QueueCollapsedTopInset = 42.dp` 固定露出约 9 行；保留左侧 48dp 手柄拖动排序、边缘自动滚动、随机 / 删除 / 点选跳播；列表到顶继续下拉 / 按住手柄下拉关闭 |
 | 首屏记忆 | `SettingsRepository` 新增 `last_tab_route` 与 `lastTabRoute()` / `setLastTabRoute()`；`AppRoot` 启动时读取并校验为合法底部标签（For you / 歌曲 / 专辑 / 艺术家 / 歌单）后作为 `NavHost` 的 `startDestination`，`navigateTab` 时写入 |
+
+### 6.6 2.16.1 交互与取色细节
+
+| 模块 | 实现要点 |
+| --- | --- |
+| 圆形主题进度环拖动 | `PlaybackLayouts.kt` 的 `CircleVinyl` 在进度环带（32dp 触控带）上挂 `pointerInput`：`ringProgressAt` / `ringProgress(dx, dy)` 把触点角度换算成 0~1 进度（12 点钟方向为 0、顺时针递增）；拖动时只更新本地预览进度并把圆点放大 1.6 倍，松手才调用 `actions.seekToKeepingPlayState(ms)`；中心区域不拦截，仍可左右滑动切页。`PlayerManager.seekToKeepingPlayState` 记录 `playWhenReady`，seek 后若原本在播放立即 `play()`，原本暂停则保持暂停 |
+| 收听统计「今日」 | `data/PlayStatsAnalytics.kt` 新增 `TodayStats(plays, listenedDurationMs, uniqueTracks)` 与 `today(tracks, events, now, zone = default)`，按本地日历日过滤当天事件并累加实际收听时长；`StatsScreen` 的 `TodayCard` 直接复用 `SummaryCard`，三张卡放在 `Row(Modifier.height(IntrinsicSize.Min))` 中并 `fillMaxHeight()` 保证等高，标签为「今日播放次数 / 今日收听时长 / 今日听过的曲目」 |
+| 柱状图 0.3 秒长按 | `StatsScreen` 不再用 `awaitLongPressOrCancellation`（系统约 0.5 秒），改为 `BAR_LONG_PRESS_MS = 300L` 自定义计时：按下时 `scope.launch { delay(300); selected = ... }`，未满 300ms 移动超过 touch slop 就取消计时并交给页面滚动；整个手势**全程不消费任何触摸事件**，所以普通上下滑、以及长按出提示后继续上下滑都能让 `LazyColumn` 正常滚动，同时收起提示；长按后横向移动则更新选中的柱子 |
+| 随机播放按钮与随机首曲 | `QueueLogic.shuffleStartIndex(size, random)` 每次点击随机挑一首作为起始下标；`AppRoot` 的 `shufflePlay` 用它调用 `PlayerManager.playQueue(tracks, index, shuffle = true)`，`shuffledOrder` 把被选中的曲目排在最前、其余随机且一轮不重复；`SongsScreen` 的悬浮按钮改为 `FloatingActionButton` 纯图标（contentDescription「随机播放」），底色 / 前景色取当前播放曲的 `rememberRetroColors(albumId).accent / onAccent`，无播放时回退 `primary / onPrimary` |
+| 封面取色防闪蓝 | `RetroColors.kt` 维护 `artworkAccentCache`（按 albumId，上限 256）与 `lastExtractedAccent`；`rememberRetroColors` 用 `loaded` 区分「取色中 / 已确认无封面」：取色中优先用上一次成功取到的颜色，冷启动首帧用中性 `surfaceContainerHigh` 兜底，已确认无封面才回退主题 `primary`；`AppRoot` 的 `playQueue` / `shufflePlay` 在切歌前先 `preloadArtworkAccent(context, albumId)`（IO 线程提取并写入缓存），因此点随机播放时迷你播放器直接显示新封面色，不再闪一帧蓝色 |
 
 ## 7. 工程结构
 
@@ -646,7 +656,7 @@ app/src/test/java/com/melody/player/          # 共 472 项，见第 9 节
 ├── ForYouSectionsTest.kt        # For you 首页聚合排序（3 项）
 ├── SleepTimerTest.kt            # 睡眠定时模式 / 倒计时 / 曲末停止（9 项）
 ├── LibrarySortFilterTest.kt     # 排序 / 时长过滤 / 排除文件夹 / 设置夹取（26 项）
-├── QueueLogicTest.kt            # 随机排列 / 队列增删移纯逻辑（19 项）
+├── QueueLogicTest.kt            # 随机排列 / 队列增删移 / 随机播放起始下标纯逻辑（20 项）
 ├── PlaylistLogicTest.kt         # 歌单 JSON / 创建重命名 / 添加删除移动（24 项）
 ├── ManualLyricsTest.kt          # 手动歌词编码 / 校验 / 偏移换算（17 项）
 ├── MiniPlayerSwipeTest.kt       # 迷你播放器左右滑动方向 / 相邻页 / 循环边界（23 项）
@@ -701,10 +711,10 @@ tools/
 | 播放手势、进度条换算、抽屉收放 | 同上（`PlaybackGestureTest`） | 20 项通过 |
 | 睡眠定时（倒计时、播完当前曲停止与边界） | 同上（`SleepTimerTest`） | 9 项通过 |
 | 歌单 M3U 编解码、路径 / URI / EXTINF 匹配与文件名 | 同上（`M3uCodecTest`） | 8 项通过 |
-| 收听统计聚合、事件编解码与实际收听时长 | 同上（`PlayStatsLogicTest`） | 9 项通过 |
+| 收听统计聚合、事件编解码、实际收听时长与今日统计 | 同上（`PlayStatsLogicTest`） | 10 项通过 |
 | 歌词搜索候选合并与匹配 | 同上（`LyricsSearchLogicTest`） | 3 项通过 |
 | 扫描/排序/时长过滤/排除文件夹 | 同上（`LibrarySortFilterTest`） | 26 项通过 |
-| 播放队列与随机排列纯逻辑 | 同上（`QueueLogicTest`） | 19 项通过 |
+| 播放队列、随机排列与随机播放起始下标纯逻辑 | 同上（`QueueLogicTest`） | 20 项通过 |
 | 自建歌单数据层 | 同上（`PlaylistLogicTest`） | 24 项通过 |
 | 手动歌词导入与歌词偏移 | 同上（`ManualLyricsTest`） | 17 项通过 |
 | 迷你播放器左右滑切歌判定（方向 / 阈值 / 相邻页 / 循环边界 / 动画常量） | 同上（`MiniPlayerSwipeTest`） | 23 项通过 |
@@ -714,7 +724,7 @@ tools/
 | 网格大小 1~4 夹取、专辑/艺术家/歌单排序、显示专辑艺术家聚合 | 同上（`LibraryOrderingTest`） | 6 项通过 |
 | 歌曲菜单文本 / 跳转判断 / 详情字段格式化 | 同上（`SongMenuLogicTest`） | 15 项通过 |
 | 自定义配色对比度 / 深色降饱和 / AMOLED / Manrope | 同上（`ThemeColorLogicTest`） | 16 项通过 |
-| 12 主题映射 / 封面动效 / 轮播 / 雪花 / 模糊 | 同上（`PlaybackAppearanceLogicTest`） | 22 项通过 |
+| 12 主题映射 / 封面动效 / 轮播 / 雪花 / 模糊 / 圆形进度环角度换算 | 同上（`PlaybackAppearanceLogicTest`） | 23 项通过 |
 | 桌面小组件快照与状态逻辑 | 同上（`WidgetLogicTest`） | 17 项通过 |
 | For you 首页聚合排序 | 同上（`ForYouSectionsTest`） | 3 项通过 |
 | 版本比较 / 24h 自动检查节流 / GitHub Release JSON 与跳转页解析 | 同上（`UpdateCheckTest`） | 24 项通过 |
