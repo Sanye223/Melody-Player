@@ -765,6 +765,19 @@ object PlayerManager {
     fun seekTo(positionMs: Long) = withController { it.seekTo(positionMs.coerceAtLeast(0L)) }
 
     /**
+     * 跳转进度但保持原播放状态：原本在播放就立刻继续播放，原本暂停就保持暂停。
+     * 供圆形主题进度环使用（避免 seek 后短暂停在暂停态）。
+     */
+    fun seekToKeepingPlayState(positionMs: Long) = withController { c ->
+        val wasPlaying = c.playWhenReady
+        c.seekTo(positionMs.coerceAtLeast(0L))
+        if (wasPlaying) {
+            if (c.playbackState == Player.STATE_IDLE) c.prepare()
+            c.play()
+        }
+    }
+
+    /**
      * 开关随机播放：由本管理器真实重排播放列表（详见 [applyShuffle]）。
      *
      * - 开启：当前曲保持最前且播放位置不变，其余曲目随机、一轮内不重复；

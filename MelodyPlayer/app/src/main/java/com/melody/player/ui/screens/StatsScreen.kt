@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,6 +62,7 @@ import com.melody.player.data.PlayStat
 import com.melody.player.data.PlayStatsAnalytics
 import com.melody.player.data.StatsOverview
 import com.melody.player.data.StatsRange
+import com.melody.player.data.TodayStats
 import com.melody.player.data.TrackPlayRank
 import com.melody.player.data.model.Track
 import com.melody.player.ui.NoInsets
@@ -68,7 +72,11 @@ import com.melody.player.util.formatDuration
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** 把图表内的横坐标映射到柱子下标；越界夹到首尾，空数据返回 0。 */
 internal fun barIndexAt(x: Float, width: Float, count: Int): Int {
@@ -76,6 +84,9 @@ internal fun barIndexAt(x: Float, width: Float, count: Int): Int {
     val clampedX = x.coerceIn(0f, width - 0.001f)
     return ((clampedX / width) * count).toInt().coerceIn(0, count - 1)
 }
+
+/** 柱状图长按多久显示提示（比系统长按 0.5 秒更跟手）。 */
+private const val BAR_LONG_PRESS_MS = 300L
 
 /** 柱宽占槽位的比例；柱子超过 [MAX_BAR_WIDTH] 时按上限收窄并居中，避免 7 天图表出现粗胶囊。 */
 private const val BAR_WIDTH_FRACTION = 0.72f
@@ -113,6 +124,13 @@ fun StatsScreen(
             now = now,
         )
     }
+    val today = remember(tracks, events, now) {
+        PlayStatsAnalytics.today(
+            tracks = tracks,
+            events = events,
+            now = now,
+        )
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -138,6 +156,9 @@ fun StatsScreen(
         ) {
             item {
                 StatsRangeSelector(range = range, onSelect = { range = it })
+            }
+            item {
+                TodayCard(today)
             }
 
             if (overview.isEmpty) {
@@ -293,25 +314,65 @@ private fun StatsEmptyCard() {
 }
 
 @Composable
+private fun TodayCard(today: TodayStats) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        SummaryCard(
+            value = today.plays.toString(),
+            label = "今日播放次数",
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+        )
+        SummaryCard(
+            value = formatDuration(today.listenedDurationMs),
+            label = "今日收听时长",
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+        )
+        SummaryCard(
+            value = today.uniqueTracks.toString(),
+            label = "今日听过的曲目",
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+        )
+    }
+}
+
+@Composable
 private fun SummaryRow(overview: StatsOverview) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         SummaryCard(
             value = overview.totalPlays.toString(),
             label = "总播放次数",
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
         )
         SummaryCard(
             value = formatDuration(overview.listenedDurationMs),
             label = "收听时长",
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
         )
         SummaryCard(
             value = overview.uniqueTracks.toString(),
             label = "听过的曲目数",
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
         )
     }
 }
@@ -515,6 +576,7 @@ private fun BarChartCard(
     val barColor = MaterialTheme.colorScheme.primary
     val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
     var selected by remember(bars, tooltipLabels) { mutableStateOf<Int?>(null) }
+    val scope = rememberCoroutineScope()
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -549,15 +611,36 @@ private fun BarChartCard(
                         .pointerInput(bars) {
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false)
-                                selected = barIndexAt(down.position.x, size.width.toFloat(), bars.size)
-                                down.consume()
+                                // 自定义 0.3 秒长按：全程不消费事件，页面上下滑随时可以滚动
+                                var longPress = false
+                                var pressJob: Job? = null
+                                pressJob = scope.launch {
+                                    delay(BAR_LONG_PRESS_MS)
+                                    longPress = true
+                                    selected = barIndexAt(down.position.x, size.width.toFloat(), bars.size)
+                                }
+                                val slop = viewConfiguration.touchSlop
                                 while (true) {
                                     val event = awaitPointerEvent()
                                     val change = event.changes.firstOrNull { it.id == down.id } ?: break
                                     if (!change.pressed) break
-                                    selected = barIndexAt(change.position.x, size.width.toFloat(), bars.size)
-                                    change.consume()
+                                    val dx = change.position.x - down.position.x
+                                    val dy = change.position.y - down.position.y
+                                    if (!longPress) {
+                                        if (dx * dx + dy * dy > slop * slop) {
+                                            // 还没到 0.3 秒就移动了：当作普通滑动，交给页面滚动
+                                            pressJob.cancel()
+                                            break
+                                        }
+                                    } else {
+                                        if (abs(dy) > slop && abs(dy) > abs(dx)) {
+                                            // 长按后改上下滑：收起提示，交给页面滚动
+                                            break
+                                        }
+                                        selected = barIndexAt(change.position.x, size.width.toFloat(), bars.size)
+                                    }
                                 }
+                                pressJob.cancel()
                                 selected = null
                             }
                         },

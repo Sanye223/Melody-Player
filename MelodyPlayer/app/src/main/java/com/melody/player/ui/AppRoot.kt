@@ -81,6 +81,7 @@ import com.melody.player.data.PlaylistRepository
 import com.melody.player.data.SettingsRepository
 import com.melody.player.data.UpdateChecker
 import com.melody.player.playback.PlayerManager
+import com.melody.player.playback.shuffleStartIndex
 import com.melody.player.ui.components.MiniPlayer
 import com.melody.player.ui.components.ChangelogBottomSheet
 import com.melody.player.ui.components.PlayQueueSheet
@@ -112,6 +113,7 @@ import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import com.melody.player.ui.components.MiniPlayerHeight
+import com.melody.player.ui.theme.preloadArtworkAccent
 import com.melody.player.ui.theme.rememberRetroColors
 import com.melody.player.playback.PlayerUiState
 import com.melody.player.ui.i18n.AppLanguage
@@ -278,12 +280,30 @@ fun AppRoot(settings: AppSettings) {
 
     val actions = remember {
         PlayerActions(
-            playQueue = { tracks, index -> PlayerManager.playQueue(tracks, index) },
-            shufflePlay = { tracks -> PlayerManager.playQueue(tracks, 0, shuffle = true) },
+            playQueue = { tracks, index ->
+                if (tracks.isNotEmpty()) {
+                    val chosen = index.coerceIn(0, tracks.lastIndex)
+                    scope.launch {
+                        // 先把封面主色取好再切歌，迷你播放器不会闪一帧默认色
+                        preloadArtworkAccent(context, tracks[chosen].albumId)
+                        PlayerManager.playQueue(tracks, chosen)
+                    }
+                }
+            },
+            shufflePlay = { tracks ->
+                if (tracks.isNotEmpty()) {
+                    val chosen = shuffleStartIndex(tracks.size)
+                    scope.launch {
+                        preloadArtworkAccent(context, tracks[chosen].albumId)
+                        PlayerManager.playQueue(tracks, chosen, shuffle = true)
+                    }
+                }
+            },
             togglePlayPause = PlayerManager::togglePlayPause,
             next = PlayerManager::next,
             previous = PlayerManager::previous,
             seekTo = { PlayerManager.seekTo(it) },
+            seekToKeepingPlayState = { PlayerManager.seekToKeepingPlayState(it) },
             toggleShuffle = PlayerManager::toggleShuffle,
             cycleRepeatMode = PlayerManager::cycleRepeatMode,
             setSleepTimer = PlayerManager::setSleepTimer,

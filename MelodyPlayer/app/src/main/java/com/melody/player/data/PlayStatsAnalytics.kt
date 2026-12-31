@@ -43,6 +43,15 @@ data class RecentPlay(
     val lastPlayedAt: Long,
 )
 
+/** 「今天」的收听统计（按本地自然日，从当天 0 点起算）。 */
+data class TodayStats(
+    val plays: Int,
+    val listenedDurationMs: Long,
+    val uniqueTracks: Int,
+) {
+    val isEmpty: Boolean get() = plays == 0 && listenedDurationMs == 0L
+}
+
 data class StatsOverview(
     val range: StatsRange,
     val totalPlays: Int,
@@ -242,6 +251,31 @@ object PlayStatsAnalytics {
             hourlyDurationMs = hourlyDuration.toList(),
             dailyBuckets = dailyBuckets,
             recentPlays = recentPlays,
+        )
+    }
+
+    /** 今天的收听统计：当天 0 点（本地时区）之后的播放事件。 */
+    fun today(
+        tracks: List<Track>,
+        events: List<PlayEvent>,
+        now: Long,
+        zone: TimeZone = TimeZone.getDefault(),
+    ): TodayStats {
+        val tracksById = tracks.associateBy { it.id }
+        val dayStart = startOfDay(now, zone)
+        val todays = events.filter { event ->
+            event.trackId in tracksById && event.playedAt >= dayStart && event.playedAt <= now
+        }
+        val ids = HashSet<Long>()
+        var duration = 0L
+        todays.forEach { event ->
+            ids += event.trackId
+            duration += eventListenedDuration(event, tracksById[event.trackId]?.durationMs ?: 0L)
+        }
+        return TodayStats(
+            plays = todays.size,
+            listenedDurationMs = duration,
+            uniqueTracks = ids.size,
         )
     }
 

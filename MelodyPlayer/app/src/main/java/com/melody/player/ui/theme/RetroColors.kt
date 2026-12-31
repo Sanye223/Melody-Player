@@ -40,6 +40,27 @@ data class RetroColors(
     val onMiniSecondary: Color,
 )
 
+/** 已提取过的封面主色缓存上限：超过后清空重来，避免长期占用内存。 */
+private const val ARTWORK_ACCENT_CACHE_MAX = 256
+
+/** 已提取过的封面主色：再次播到同一张专辑时立即命中，不用等异步取色。 */
+private val artworkAccentCache = mutableMapOf<Long, Color>()
+
+/**
+ * 最近一次成功取到的封面主色。换歌时新页面实例还没有自己的取色结果，
+ * 先沿用上一次的颜色，避免迷你播放器先闪一帧默认色。
+ */
+private var lastExtractedAccent: Color? = null
+
+/** 预先提取并缓存 [albumId] 的封面主色（IO 线程执行，失败时什么也不做）。 */
+internal suspend fun preloadArtworkAccent(context: Context, albumId: Long) {
+    if (albumId == 0L || artworkAccentCache.containsKey(albumId)) return
+    val result = withContext(Dispatchers.IO) { extractArtworkAccent(context, albumId) } ?: return
+    if (artworkAccentCache.size >= ARTWORK_ACCENT_CACHE_MAX) artworkAccentCache.clear()
+    artworkAccentCache[albumId] = result
+    lastExtractedAccent = result
+}
+
 @Composable
 fun rememberRetroColors(albumId: Long): RetroColors {
     val context = LocalContext.current
@@ -51,18 +72,50 @@ fun rememberRetroColors(albumId: Long): RetroColors {
     val fallback = remember(fallbackAccent, surface, container, dark) {
         buildRetroColors(fallbackAccent, surface, container, dark)
     }
-    var extracted by remember(albumId) { mutableStateOf<Color?>(null) }
+    // 取色还没回来时先用中性色铺底，不能闪主题的蓝色
+    val loadingFallback = remember(surface, container, dark) {
+        buildRetroColors(container, surface, container, dark)
+    }
+    val cached = artworkAccentCache[albumId]
+    var extracted by remember(albumId) { mutableStateOf(cached) }
+    var loaded by remember(albumId) { mutableStateOf(cached != null || albumId <= 0L) }
 
     LaunchedEffect(albumId, dark) {
-        extracted = null
-        if (albumId <= 0L) return@LaunchedEffect
-        extracted = withContext(Dispatchers.IO) { extractArtworkAccent(context, albumId) }
+        if (albumId <= 0L) {
+            loaded = true
+            return@LaunchedEffect
+        }
+        val hit = artworkAccentCache[albumId]
+        if (hit != null) {
+            extracted = hit
+            lastExtractedAccent = hit
+            loaded = true
+            return@LaunchedEffect
+        }
+        val result = withContext(Dispatchers.IO) { extractArtworkAccent(context, albumId) }
+        if (result != null) {
+            if (artworkAccentCache.size >= ARTWORK_ACCENT_CACHE_MAX) artworkAccentCache.clear()
+            artworkAccentCache[albumId] = result
+            lastExtractedAccent = result
+        }
+        extracted = result
+        loaded = true
     }
 
-    val raw = extracted ?: return fallback
-    return remember(raw, surface, container, dark) {
-        buildRetroColors(raw, surface, container, dark)
+    val raw = when {
+        albumId <= 0L -> null
+        extracted != null -> extracted
+        // 已确认没有封面：沿用主题强调色兜底
+        loaded -> null
+        // 取色中：先沿用上一次成功取到的颜色
+        else -> lastExtractedAccent
     }
+    if (raw != null) {
+        return remember(raw, surface, container, dark) {
+            buildRetroColors(raw, surface, container, dark)
+        }
+    }
+    return if (albumId > 0L && !loaded) loadingFallback else fallback
 }
 
 /** 把封面主色修正到「在深浅主题下都能用」的区间，再派生各种派生色。 */

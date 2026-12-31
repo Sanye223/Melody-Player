@@ -14,6 +14,8 @@ data class PlayerActions(
     val next: () -> Unit = {},
     val previous: () -> Unit = {},
     val seekTo: (Long) -> Unit = {},
+    /** 跳转进度并保持原播放状态（播放中立刻继续，暂停中保持暂停）。 */
+    val seekToKeepingPlayState: (Long) -> Unit = {},
     val toggleShuffle: () -> Unit = {},
     val cycleRepeatMode: () -> Unit = {},
     val setSleepTimer: (SleepTimerMode) -> Unit = {},

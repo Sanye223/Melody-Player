@@ -24,7 +24,7 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
@@ -67,6 +67,7 @@ import com.melody.player.ui.components.rememberPersistedGridState
 import com.melody.player.ui.components.rememberPersistedListState
 import com.melody.player.ui.components.SongRow
 import com.melody.player.ui.theme.AppearanceOptions
+import com.melody.player.ui.theme.rememberRetroColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -82,6 +83,18 @@ fun SongsScreen(
     val playerState = LocalPlayerState.current
     val actions = LocalPlayerActions.current
     val prefs = LocalDisplayPreferences.current
+    // 随机播放按钮跟着当前歌曲的封面主色走；没有正在播放的歌时用主题主色
+    val shuffleRetro = rememberRetroColors(playerState.current?.albumId ?: 0L)
+    val shuffleContainer = if (playerState.current != null) {
+        shuffleRetro.accent
+    } else {
+        MaterialTheme.colorScheme.primary
+    }
+    val shuffleContent = if (playerState.current != null) {
+        shuffleRetro.onAccent
+    } else {
+        MaterialTheme.colorScheme.onPrimary
+    }
     val songGridSize = LibraryOrdering.normalizeGridSize(prefs.songGridSize)
     val songGridStyle = normalizeListGridStyle(prefs.songGridStyle)
     var query by rememberSaveable { mutableStateOf("") }
@@ -167,11 +180,13 @@ fun SongsScreen(
         },
         floatingActionButton = {
             if (filtered.isNotEmpty()) {
-                ExtendedFloatingActionButton(
+                FloatingActionButton(
                     onClick = { actions.shufflePlay(filtered) },
-                    icon = { Icon(Icons.Rounded.Shuffle, contentDescription = null) },
-                    text = { Text("随机播放") },
-                )
+                    containerColor = shuffleContainer,
+                    contentColor = shuffleContent,
+                ) {
+                    Icon(Icons.Rounded.Shuffle, contentDescription = "随机播放")
+                }
             }
         },
     ) { padding ->

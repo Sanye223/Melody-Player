@@ -4,6 +4,8 @@ package com.melody.player.ui.components.nowplaying
 
 import android.os.Build
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -39,6 +41,11 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
@@ -55,6 +62,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -69,11 +77,12 @@ import com.melody.player.ui.NoInsets
 import com.melody.player.ui.PlayerActions
 import com.melody.player.ui.components.AlbumArt
 import com.melody.player.ui.theme.RetroColors
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * 播放页的 13 套主题骨架。
+ * 播放页的 12 套主题骨架。
  *
  * 每个主题只负责「怎么摆」：顶栏、Pager 区域、信息块、睡眠/收藏操作行、
  * PageDots、进度条、播放控制都复用 [PlaybackControls] 里的同一套控件；
@@ -1212,13 +1221,50 @@ private fun CircleCoverPage(ui: PlaybackUi) {
 private fun CircleVinyl(ui: PlaybackUi, diameter: Dp) {
     val palette = ui.palette
     val state = ui.state
-    val progress = if (state.durationMs > 0L) {
-        (state.positionMs.toFloat() / state.durationMs).coerceIn(0f, 1f)
-    } else {
-        0f
+    val actions = ui.actions
+    val duration = state.durationMs.coerceAtLeast(1L)
+    var dragging by remember { mutableStateOf(false) }
+    var dragValue by remember { mutableFloatStateOf(0f) }
+    // 拖动时用本地值，松手后再交给播放器，避免进度环上的圆点跳回去再过来
+    val progress = when {
+        dragging -> dragValue
+        state.durationMs > 0L -> (state.positionMs.toFloat() / duration).coerceIn(0f, 1f)
+        else -> 0f
     }
     val coverVisual = ui.cover.visual.copy(shape = CoverShape.Circle)
-    Box(modifier = Modifier.size(diameter), contentAlignment = Alignment.Center) {
+    Box(
+        modifier = Modifier
+            .size(diameter)
+            .pointerInput(duration) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val center = Offset(size.width / 2f, size.height / 2f)
+                    val ringRadius = minOf(size.width, size.height) / 2f - 2.dp.toPx()
+                    val touchBand = 32.dp.toPx()
+                    if ((down.position - center).getDistance() < ringRadius - touchBand) {
+                        // 不在圆环附近：不拦截，交给外层 Pager 翻页
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            if (event.changes.none { it.pressed }) break
+                        }
+                        return@awaitEachGesture
+                    }
+                    down.consume()
+                    dragging = true
+                    dragValue = ringProgressAt(down.position, center)
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) break
+                        change.consume()
+                        dragValue = ringProgressAt(change.position, center)
+                    }
+                    dragging = false
+                    actions.seekToKeepingPlayState((dragValue * duration).toLong())
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val stroke = 4.dp.toPx()
             val radius = (size.minDimension - stroke) / 2f
@@ -1229,7 +1275,7 @@ private fun CircleVinyl(ui: PlaybackUi, diameter: Dp) {
                 center = center,
                 style = Stroke(width = stroke),
             )
-            if (progress > 0f) {
+            if (progress > 0f || dragging) {
                 drawArc(
                     color = palette.accent,
                     startAngle = -90f,
@@ -1242,7 +1288,11 @@ private fun CircleVinyl(ui: PlaybackUi, diameter: Dp) {
                 val angle = Math.toRadians((-90.0 + 360.0 * progress))
                 val endX = center.x + (radius * cos(angle)).toFloat()
                 val endY = center.y + (radius * sin(angle)).toFloat()
-                drawCircle(color = palette.accent, radius = stroke * 1.1f, center = Offset(endX, endY))
+                drawCircle(
+                    color = palette.accent,
+                    radius = stroke * if (dragging) 1.6f else 1.1f,
+                    center = Offset(endX, endY),
+                )
             }
         }
         AnimatedCoverSurface(
@@ -1253,6 +1303,16 @@ private fun CircleVinyl(ui: PlaybackUi, diameter: Dp) {
             trackKey = ui.current.id,
         )
     }
+}
+
+private fun ringProgressAt(position: Offset, center: Offset): Float =
+    ringProgress(position.x - center.x, position.y - center.y)
+
+/** 圆环上某点对应的播放进度：12 点方向为 0，顺时针到 1；dx / dy 为相对圆心的偏移。 */
+internal fun ringProgress(dx: Float, dy: Float): Float {
+    val degrees = Math.toDegrees(atan2(dy.toDouble(), dx.toDouble()))
+    val clockwise = ((degrees + 90.0) % 360.0 + 360.0) % 360.0
+    return (clockwise / 360.0).toFloat()
 }
 
 // ------------------------------------------------------------------ 12 / 17 全出血家族

@@ -12,9 +12,9 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202024.10-4285F4?logo=jetpackcompose&logoColor=white)
 ![Media3](https://img.shields.io/badge/Media3-1.4.1-FF6F00)
-![Version](https://img.shields.io/badge/version-2.16.0-1f6feb)
+![Version](https://img.shields.io/badge/version-2.16.1-1f6feb)
 [![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
-![Tests](https://img.shields.io/badge/tests-469-2ea043)
+![Tests](https://img.shields.io/badge/tests-472-2ea043)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 
 
@@ -103,6 +103,7 @@
 > **2.15.7**：新增收听统计页（For you 顶栏入口，7 天 / 30 天 / 全部，概览、Top 5 歌曲 / 专辑 / 艺术家、24 小时分布、30 天趋势、最近播放）；收听时长改为按实际播放时间累计（暂停不计，暂停 / 切歌 / 每约 30 秒自动保存，旧记录按曲目时长估算）；歌词页支持重新搜索歌词（QQ 音乐 + LRCLIB，点选应用为手动歌词，可移除，关闭自动在线歌词仍可手动搜索）；歌单支持导入 / 导出 M3U，歌单详情曲目改用左侧拖动手柄排序并移除上下箭头；工程目录更名为 `MelodyPlayer`。
 > **2.15.8**：For you 首页按 RetroMusicPlayer 重新对齐：顶栏保持双色标题 + 收听统计 + 设置；横幅可在设置 → 外观用「显示首页横幅」关成紧凑行（首字母头像 + 问候语 + 昵称）；快捷按钮为历史播放 / 最近添加 / 最多播放 / 我的最爱（无播放记录时「最多播放」置灰，无收藏时「我的最爱」置灰）；保留最多播放 / 最近播放的艺术家与专辑（每组最多 10 个，最近播放仍按最后播放时间）与我的最爱。新增三个本地功能：每日推荐（最多 12 首，按本地日期作种子，同一天结果稳定、跨天更新，综合收藏 / 常听艺术家与专辑 / 最近 30 天添加 / 未听过加权并排除最近 24 小时内听过的，标题可点进「每日推荐」列表页）、最近添加（最近添加的前 10 首）与最近 7 天收听摘要卡（收听时长、播放次数、最常听歌曲，最近 7 天没有播放记录时隐藏）。新音乐混音对齐上游：候选池为从未播放或最后一次播放距今超过 30 天的曲目，池不足 10 首时整段隐藏；改为 5 列斜切拼贴（8 张封面 + 1 张 2×2 文字卡），点文字卡把这 8 首作为队列从第 1 首开始播放、点单张封面插播到下一首，「换一批」按洗牌后的池循环取下一批。设置 → 外观新增「显示首页横幅」「显示新音乐混音」两个开关（默认开启），新增 10 条文案同步 8 种语言；收听统计的两个柱状图支持按住 / 拖动柱子查看对应时段的时间或日期、播放次数与实际收听时长（柱宽上限 24dp 并居中，最近 7 天趋势柱不再过粗）；修复空曲库时「重新扫描」按钮无响应、曲库不足 8 首时新音乐混音的空白格 / 「这 8 首」文案 / 起始下标问题；全部推荐只在本机离线计算，不上传任何数据。
 > **2.15.9**：修复歌单详情拖动左侧手柄排序时拖到底不会自动滚动的问题：拖到列表下边缘 / 上边缘会自动滚动（与播放队列同一套手感：72dp 边缘区、最大 1200px/s、越靠近边缘越快），长歌单可把曲目一拖到底 / 一拖到顶；被拖行改为固定手势层 + 上层浮层，浮层始终留在列表视口内（自动滚动时贴住上 / 下边缘，滚到顶 / 底后回到对应槽位），曲目行被滚出视口回收也不丢手势；播放队列拖动浮层同步修正为自动滚动途中不再短暂滚出视口；轻点手柄不误触，普通点歌 / 列表滑动不变。
+> **2.16.1**：圆形主题进度环支持按住 / 拖动调整进度（播放中保持播放、暂停时保持暂停）；收听统计新增「今日」统计卡片并与总览卡片样式统一；柱状图改为按住 0.3 秒显示详情，长按后上下滑可直接滚动页面；「我的音乐」随机播放改为圆形图标按钮、颜色跟随当前封面主色，每次点击随机挑选第一首歌；修复点击随机播放时迷你播放器闪一帧蓝色。
 > **2.16.0**：播放页主题精简为 12 套（移除全屏 / 卡片 / 迷你 / 模糊卡片 / 半露 / 经典），移除「封面样式」设置，只保留主题；播放页底部适配三键导航栏与手势导航，底部进度条、控制区与面板不再被系统导航栏遮挡，贴合与 MD3 的面板底边贴住导航栏；睡眠 / 倍速 / 收藏操作行移到歌曲信息正下方，上下留白更均匀；播放速度弹窗预设按钮改自绘单行、修复部分机型换行；更新日志正文字号放大并补齐 GitHub 发布过的全部历史版本（2.12.2 / 2.11.0 / 2.6.1）；迷你播放器深色模式收藏 / 上一曲 / 下一曲图标提亮。
 > 本版**没有**加入“封面区任意位置左右滑切歌”和“全屏沉浸模式”。
 
@@ -181,13 +182,13 @@ cd MelodyPlayer
 [Releases](https://github.com/Sanye223/Melody-Player/releases/latest) 下载 APK：
 
 ```bash
-adb install -r MelodyPlayer/dist/Melody-Player-2.16.0-release.apk
+adb install -r MelodyPlayer/dist/Melody-Player-2.16.1-release.apk
 ```
 
 > 从 2.15.6 起 Release 包使用**正式签名**；2.15.5 及更早版本为 debug 签名，旧版用户请先备份，再卸载旧版安装新版（本地数据会丢失）。
 > 从 2.12 起包名为 `com.melody.player`，和旧版 `com.melody.retro` 是两个独立应用，旧版数据不会自动迁移。
 
-跑测试（469 项，含真实联网冒烟测试，断网时自动跳过）：
+跑测试（472 项，含真实联网冒烟测试，断网时自动跳过）：
 
 ```bash
 ./gradlew.bat testDebugUnitTest
@@ -202,7 +203,7 @@ adb install -r MelodyPlayer/dist/Melody-Player-2.16.0-release.apk
 │   │   ├── data/          # MediaStore 扫描、封面、歌词、歌曲信息、DataStore
 │   │   ├── playback/      # MediaSessionService + PlayerManager
 │   │   └── ui/            # Compose 界面，theme/RetroColors.kt 是封面取色
-│   ├── app/src/test/      # 469 项单元测试（含真实联网冒烟）
+│   ├── app/src/test/      # 472 项单元测试（含真实联网冒烟）
 │   ├── tools/             # 真机验证脚本 + 测试音频
 │   └── dist/              # 打好的 APK
 ├── tools/                 # 环境自举 + 发布脚本 + 分享包打包脚本
@@ -314,6 +315,6 @@ the Free Software Foundation, either version 3 of the License, or
 
 <div align="center">
 
-<sub><code>com.melody.player</code> · versionCode 58 · 2.16.0</sub>
+<sub><code>com.melody.player</code> · versionCode 59 · 2.16.1</sub>
 
 </div>

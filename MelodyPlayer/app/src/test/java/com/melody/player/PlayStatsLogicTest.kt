@@ -42,6 +42,29 @@ class PlayStatsLogicTest {
     private fun event(trackId: Long, hoursAgo: Long, durationMs: Long = 200_000L) =
         PlayEvent(trackId = trackId, playedAt = now - hoursAgo * 3_600_000L, durationMs = durationMs)
 
+    @Test
+    fun `今天统计只算当天事件并按实际时长累加`() {
+        val tracks = listOf(track(1L, "A", durationMs = 200_000L), track(2L, "B", durationMs = 180_000L))
+        // now 是 12:00 UTC：3 小时前属于今天，13 小时前属于昨天
+        val events = listOf(
+            PlayEvent(1L, now - 3 * 3_600_000L, 200_000L, 65_000L),
+            PlayEvent(1L, now - 1 * 3_600_000L, 200_000L, 0L),
+            PlayEvent(2L, now - 2 * 3_600_000L, 180_000L, 42_000L),
+            PlayEvent(2L, now - 13 * 3_600_000L, 180_000L, 30_000L),
+            PlayEvent(999L, now - 1 * 3_600_000L, 100_000L, 10_000L),
+        )
+        val today = PlayStatsAnalytics.today(tracks, events, now, utc)
+        assertEquals(3, today.plays)
+        assertEquals(65_000L + 200_000L + 42_000L, today.listenedDurationMs)
+        assertEquals(2, today.uniqueTracks)
+        // 今天没有播放时全部为 0
+        val empty = PlayStatsAnalytics.today(tracks, emptyList(), now, utc)
+        assertEquals(0, empty.plays)
+        assertEquals(0L, empty.listenedDurationMs)
+        assertEquals(0, empty.uniqueTracks)
+        assertTrue(empty.isEmpty)
+    }
+
     // ------------------------------------------------------------------ 事件编解码 / 清洗
 
     @Test

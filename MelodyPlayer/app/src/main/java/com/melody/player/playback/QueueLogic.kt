@@ -70,6 +70,13 @@ fun shuffledOrder(
 }
 
 /**
+ * 随机播放按钮的起始曲目下标：每次点击随机挑一首作为第一首。
+ * [size] 为 0 或负数时返回 0。
+ */
+fun shuffleStartIndex(size: Int, random: Random = Random.Default): Int =
+    if (size <= 0) 0 else random.nextInt(size)
+
+/**
  * 随机模式下从排列里删掉基准下标 [baseIndex] 对应的曲目：
  * 把它移出排列，并把排在其后的旧下标整体前移一位（因为基准队列里它也已经被删掉了）。
  * [baseIndex] 非法时原样返回。

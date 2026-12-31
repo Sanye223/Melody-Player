@@ -5,6 +5,7 @@ import com.melody.player.playback.insertedItem
 import com.melody.player.playback.movedItem
 import com.melody.player.playback.removeFromShuffleOrder
 import com.melody.player.playback.removedItemAt
+import com.melody.player.playback.shuffleStartIndex
 import com.melody.player.playback.shuffledOrder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -63,6 +64,18 @@ class QueueLogicTest {
         val negative = shuffledOrder(5, -1, Random(3))
         assertEquals((0 until 5).toSet(), negative.toSet())
         assertEquals(5, negative.size)
+    }
+
+    @Test
+    fun `随机播放起始下标每次随机挑一首`() {
+        assertEquals(0, shuffleStartIndex(0, Random(1)))
+        assertEquals(0, shuffleStartIndex(-2, Random(1)))
+        assertEquals(0, shuffleStartIndex(1, Random(1)))
+        val starts = (0 until 60).map { shuffleStartIndex(7, Random(it)) }
+        assertTrue(starts.all { it in 0 until 7 })
+        // 第一首不应该永远是第一首歌
+        assertTrue(starts.any { it != 0 })
+        assertEquals((0 until 7).toSet(), starts.toSet())
     }
 
     // ---------------------------------------------------------------- 移动

@@ -33,6 +33,24 @@ internal data class ChangelogEntry(
 
 internal val changelogEntries: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "2.16.1",
+        date = "2026-12-31",
+        itemsZh = listOf(
+            "圆形主题进度环支持按住 / 拖动调整进度：点环上任意位置跳转，播放中保持继续播放、暂停时保持暂停",
+            "收听统计新增「今日」统计（今日播放次数 / 今日收听时长 / 今日听过的曲目），卡片样式与总览卡片统一",
+            "收听统计柱状图改为按住 0.3 秒显示详情，长按后直接上下滑即可滚动页面并收起提示",
+            "「我的音乐」随机播放按钮改为圆形纯图标，颜色跟随当前歌曲封面主色；每次点击随机挑选第一首歌",
+            "修复点击随机播放时迷你播放器闪一帧蓝色：提前预取并缓存封面主色，取色期间沿用上一首颜色",
+        ),
+        itemsEn = listOf(
+            "The Circle theme progress ring now supports pressing and dragging to seek: tap anywhere on the ring to jump, and playback keeps playing or stays paused as before",
+            "Listening stats gains a Today row (plays today / listening time today / tracks heard today) using the same card style as the overview row",
+            "The Listening stats bar charts now show details after a 0.3-second hold, and swiping vertically after holding scrolls the page and dismisses the tooltip",
+            "The Shuffle button on Songs is now a round icon-only button coloured from the current track's cover accent, and each tap picks a random first song",
+            "Fixed a single-frame blue flash in the mini player when tapping Shuffle: cover accents are prefetched and cached, and the previous colour is kept while the new one loads",
+        ),
+    ),
+    ChangelogEntry(
         version = "2.16.0",
         date = "2026-12-31",
         itemsZh = listOf(

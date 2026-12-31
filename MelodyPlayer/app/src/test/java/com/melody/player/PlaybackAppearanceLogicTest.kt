@@ -19,6 +19,7 @@ import com.melody.player.ui.components.nowplaying.carouselNeighbors
 import com.melody.player.ui.components.nowplaying.clampBlurAmount
 import com.melody.player.ui.components.nowplaying.effectiveBackdropBlurDp
 import com.melody.player.ui.components.nowplaying.resolveCover
+import com.melody.player.ui.components.nowplaying.ringProgress
 import com.melody.player.ui.components.nowplaying.shouldShowTopBarTitle
 import com.melody.player.ui.components.nowplaying.snowflakeSeeds
 import com.melody.player.ui.components.nowplaying.snowflakeX
@@ -437,6 +438,18 @@ class PlaybackAppearanceLogicTest {
             com.melody.player.ui.components.nowplaying.BottomPanelKind.TonalSheet,
             PlaybackThemes.forId(18).panel,
         )
+    }
+
+    @Test
+    fun `圆形主题进度环按角度换算进度`() {
+        // 12 点 = 0，3 点 = 0.25，6 点 = 0.5，9 点 = 0.75，顺时针增长
+        assertEquals(0f, ringProgress(0f, -100f), 0.001f)
+        assertEquals(0.25f, ringProgress(100f, 0f), 0.001f)
+        assertEquals(0.5f, ringProgress(0f, 100f), 0.001f)
+        assertEquals(0.75f, ringProgress(-100f, 0f), 0.001f)
+        // 12 点左侧一点点接近 1，右侧一点点接近 0，不会跳回中间
+        assertTrue(ringProgress(-1f, -100f) > 0.99f)
+        assertTrue(ringProgress(1f, -100f) < 0.01f)
     }
 
     @Test
