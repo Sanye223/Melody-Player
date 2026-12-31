@@ -180,7 +180,7 @@
 - [ ] 搜索面板：歌词页右上角搜索图标 → 面板预填歌名 / 歌手 → 点「搜索」→ 候选带「逐字 / 行级 + 来源 + 时长」标签；点选一个候选应用 → 来源变为「手动选择的歌词」，可从来源行移除；关闭自动在线歌词后仍可搜索
 - [ ] 手动导入：暂无歌词时点导入 → 分别选择 `.lrc`、`.ttml`、`.yrc`、`.qrc`、`.krc`（含增强 LRC）→ 解析成功并显示；损坏文件给出明确失败提示；已有歌词时隐藏导入图标
 - [ ] 缓存与负缓存：在线歌词命中后落盘 `.ttml / .yrc / .qrc / .krc`（行级 `.lrc`）与 `.source`；再次播放秒出不再联网；逐字结果替换旧行级缓存，行级回退不删除已有逐字缓存
-- [ ] 歌词设置：时间偏移 ±5 秒、字号 0.8–1.5×、上下间距 2–24dp 实时预览生效；点击歌词行可跳转
+- [ ] 歌词设置：时间偏移 ±5 秒、字号 0.8–2.8×（步进 0.05）、上下间距 2–24dp（步进 2dp，默认 8dp）实时预览生效；点击歌词行可跳转
 
 ### 15.2 播放模式按钮与默认歌词字号
 
@@ -195,7 +195,7 @@
 
 ### 15.4 功能验证记录（MuMu 模拟器，Android 15，1080×2400；验证构建为 2.17.0 / code 60 调试包）
 
-- [x] 真实逐字覆盖率探针（JVM，直接调用生产客户端链，20 首样本排除「童话镇」）：**20/20 全部命中真实逐字歌词** —— AMLL TTML 6 首、网易云 YRC 9 首、QQ QRC 5 首；各首链耗时约 1.5–5.2s；单测 624 项 / 57 类全部通过（`TtmlParserTest` 12、`YrcParserTest` 15、`QrcParserTest` 12、`QrcCryptoTest` 5、`KrcParserTest` 10、`KrcCryptoTest` 6、`EnhancedLrcParserTest` 6、`AmllMatcherTest` 12、`NeteaseYrcClientParseTest` 6、`QqQrcClientTest` 10、`KugouKrcClientTest` 9 等）
+- [x] 真实逐字覆盖率探针（JVM，直接调用生产客户端链，20 首样本排除「童话镇」）：**20/20 全部命中真实逐字歌词** —— AMLL TTML 6 首、网易云 YRC 9 首、QQ QRC 5 首；各首链耗时约 1.5–5.2s；单测 624 项 / 57 类全部通过（`TtmlParserTest` 12、`YrcParserTest` 15、`QrcParserTest` 12、`QrcCryptoTest` 5、`KrcParserTest` 10、`KrcCryptoTest` 6、`EnhancedLrcParserTest` 6、`AmllMatcherTest` 12、`NeteaseYrcClientParseTest` 6、`QqQrcClientTest` 10、`KugouKrcClientTest` 9 等）。**口径说明：探针运行于收尾两处补丁（`amll2-miss` 负缓存改名、内嵌行级作 quickLine）之前；之后重跑了全量单测与模拟器验证，但未重跑这 20 首探针；「童话镇」未命中真实逐字源，仍回退逐行歌词**
 - [x] 晴天：歌词来源「内嵌歌词」，逐字高亮生效，截图 `D:\Melody\exports\_lyrics_font_12.png`
 - [x] 说爱你：先显示内嵌行级歌词，后台最终落盘 `0a71a5241c0fcf9597ebc5fd.qrc` + `.source` = `QQ QRC|说爱你 - 蔡依林`
 - [x] 枫：旧行级缓存 `88f51a10c869027c0de1ef0c.lrc` 升级为 `.yrc` + `.source` = `网易云 YRC|枫 - 周杰伦`，旧 `.lrc` 已删除；歌词页显示「网易云 YRC · 枫 - 周杰伦」（`exports\amll-fullscreen\qa-20270101-lyrics-3.png`）
@@ -214,3 +214,5 @@
 - [x] `apksigner verify --print-certs`：v2 签名校验通过，证书 `CN=Melody Player, O=Melody, C=CN`，SHA-256 `05d518316ed912b19d588565f6df6571f0f7410055c34bb6f686cd312d05d908`，与 2.17.0 正式包一致
 - [x] 模拟器（MuMu Android 15）：卸载旧调试包 → 安装 2.17.0 正式包 → `adb install -r` 覆盖安装 2.18.0 正式包成功；`dumpsys package` 显示 versionCode 61 / versionName 2.18.0；首次启动自动弹出更新日志并包含「2.18.0」及逐字歌词 / 播放模式 / 开源致谢条目（截图 `D:\Melody\exports\release-2.18.0-changelog.png`）
 - [x] APK：`Melody-Player-2.18.0-release.apk`，5,183,868 字节，SHA-256 `d8e15a2eba65d21e4f7d7901484d2fcc2c7789546208e598fe6142d708c2d656`；mapping `Melody-Player-2.18.0-mapping.txt.gz`，SHA-256 `f811e11b8c41691f0f7888847743b036416854bef4faf74334fb7f54e12a497d`
+- [x] 发布记录：commit `76a5d77`（tag `v2.18.0`，Release id `505760047`），https://github.com/Sanye223/Melody-Player/releases/tag/v2.18.0 ；线上 APK / mapping 下载后 SHA-256 与本地一致；`releases/latest` 指向 v2.18.0
+- [x] 文档维护（2027-01-01）：三语根 README 重写为面向使用者并补入命中率、字号范围、隐私与检查更新说明；删除 `docs/screenshots/lyrics-qq.jpg` 及引用（commit `edace5b`）；`tools/release-notes/2.18.0.md` 同步命中率与范围说明；`MelodyPlayer/README.md` 修正签名、歌词设置档位、测试计数与工程结构；`MelodyPlayer/tools/i18n/README.md` 同步 586 键 / 671 提取 / 实际校验结果；`HANDOFF.md` 本机维护（不提交）

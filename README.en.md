@@ -43,10 +43,12 @@ The interface takes its colors from the cover of the song that's playing: change
 ### 🎤 Lyrics that keep up — word by word
 
 - Automatically matches **word-by-word lyrics** (AMLL TTML / NetEase YRC / QQ QRC / Kugou KRC), falling back to line-by-line lyrics (QQ Music / LRCLIB) when word timing isn't available.
-- Manually import `.lrc` (including enhanced LRC), `.ttml`, `.yrc`, `.qrc` and `.krc`; when lyrics are already showing, you can open the search panel, pick a word-by-word or line-by-line candidate and save it.
+- Manually import `.lrc` (including enhanced LRC), `.ttml`, `.yrc`, `.qrc` and `.krc`; encrypted KRC files are decrypted when possible. When lyrics are already showing, you can open the search panel, pick a word-by-word or line-by-line candidate and save it; manual search still works with automatic online lyrics turned off.
 - Local first: manually chosen / imported lyrics → same-name lyric files → lyrics embedded in the audio → online lyrics. Embedded line-by-line lyrics appear first and are seamlessly replaced when word-by-word lyrics arrive.
-- In the lyrics view you can tap a line to seek, adjust the timing by ±5 seconds (positive = lyrics appear later), set the font size from 0.8× to 1.5× and line spacing from 2 to 24 dp, with live preview.
+- In the lyrics view you can tap a line to seek, adjust the timing by ±5 seconds (positive = lyrics appear later), set the font size from 0.8× to 2.8× and line spacing from 2 to 24 dp, with live preview.
 - Online lyrics are cached on the device, so the next play doesn't need the network again.
+
+> **Word-by-word lyrics in testing**: excluding one song (童话镇) from 21 deduplicated samples from our library, the other 20 out of 20 matched real word-by-word lyrics automatically (AMLL TTML 6, NetEase YRC 9, QQ QRC 5), taking about 1.5–5.2 seconds per song. This is a small-sample result; actual hit rates vary by song and online service, and unmatched tracks still fall back to line-by-line lyrics.
 
 ### 🎧 Your local library, neatly organized
 
@@ -83,6 +85,7 @@ The interface takes its colors from the cover of the song that's playing: change
 - **8 languages**: Simplified Chinese, Traditional Chinese, English, Japanese, Korean, Spanish, French and German, or follow the system language. Changes take effect immediately.
 - **Backup & restore**: export settings, playlists, favorites, play history, listening stats and manually imported lyrics as JSON; restore by merging or overwriting. Music files, cover cache and the last playback session are not included.
 - **Changelog**: browse past releases in the About page; it also pops up once after an update or first install.
+- **Update check**: check manually in Settings → About, or leave automatic checks on (at most once a day on launch, and can be turned off); it only contacts GitHub release information.
 
 ## Download and install
 
@@ -105,14 +108,15 @@ Get the latest APK (currently version 2.18.0) from [Releases](https://github.com
 
 - No sign-up or login, no accounts, no ads or analytics SDKs.
 - Audio files, play history, playlists, favorites, settings and backups stay on your device.
-- Song title / artist / album / duration are sent to lyric services only when online lyrics are enabled; corresponding song info is sent to cover services only when online covers are enabled; update checks only contact GitHub release information. Device identifiers, account details and listening history are never sent.
+- Song title / artist / album / duration are sent to lyric services only when online lyrics are enabled or you search for lyrics manually; corresponding song info is sent to cover services only when online covers are enabled; update checks only contact GitHub release information. Device identifiers, account details and listening history are never sent.
 
 ## Known limitations
 
 - No tag editing, cross-device sync, Android Auto or full-screen immersive mode.
 - Online lyrics and covers rely on third-party public APIs, so they may fail if a service changes or the network is unavailable; lyric search occasionally returns covers or same-name tracks — check the artist and duration in the candidate list.
 - Word-by-word lyrics currently show the original lines only; translations, transliterations and backing vocals are not displayed yet.
-- Manually importing encrypted QQ QRC (QMC1) files is not supported; regular `.qrc` files and decryptable online QRC / KRC work normally.
+- Manually importing encrypted QQ QRC (QMC1) files is not supported; regular `.qrc` files, encrypted `.krc` files and decryptable online QRC / KRC work normally.
+- Some word-by-word lyric source labels, request error messages and manual-import validation messages added in 2.18.0 are not translated yet and may appear in Chinese in non-Chinese interfaces.
 - Widget controls rely on the app's playback session; if the system stops the app, the widget still shows the last song, but tapping a control will try to reopen the app.
 - Translations cover in-app UI and widget text; system-provided content such as the notification shade and lock screen follows the system language.
 - The equalizer silently falls back on devices or Bluetooth outputs that don't support it.

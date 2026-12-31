@@ -17,7 +17,7 @@
 ## 发布步骤
 
 1. 更新 `MelodyPlayer/app/build.gradle.kts` 的 `versionCode` / `versionName`，同步 `ChangelogSheet.kt` 的 `changelogEntries`（中英文）。
-2. 更新 `tools/release-notes/<version>.md`（只写当前版本）；需要时同步 README 的当前状态与测试计数。
+2. 更新 `tools/release-notes/<version>.md`（只写当前版本）；同步维护三份根 README（版本、截图与用户可见功能说明）、`MelodyPlayer/README.md`（开发细节、测试计数与工程结构）、`docs/REGRESSION.md`（回归记录）与本机 `HANDOFF.md`（版本、测试数、当前状态、工程结构与产物表；私有、不提交）。
 3. 本地构建、测试并打包：
 
    ```powershell
@@ -41,7 +41,7 @@
    ```
 
    脚本通过 `git credential fill` 取 token，不落盘、不打印；重复执行安全，已存在的 Release 和附件会跳过。
-7. 发布后在本地私有交接记录（不随仓库发布）中记录 commit / tag / Release id / APK 大小与 SHA256。
+7. 发布后在本地私有 `HANDOFF.md`（不随仓库发布）中记录 commit / tag / Release id / APK 与 mapping 大小及 SHA256，并更新第 5/6/8 节与文档状态。
 
 ## R8 mapping 归档
 

@@ -108,7 +108,7 @@ Kotlin + Jetpack Compose 重新实现（原项目是 `compileSdk 36` + KSP/Realm
 | 在线歌词 | 逐字来源：**AMLL TTML**（含 AMLL Hub 兜底）、**网易云 YRC**、**QQ QRC**、**酷狗 KRC**；行级来源：**QQ 音乐**、**LRCLIB**；按 标题 + 艺术家 + 时长 自动匹配，结果按来源缓存到本机（命中后下次不联网），负缓存 7 天；在线歌词可开关、可强制重搜；逐字结果会替换旧行级缓存，行级回退不会删除已有逐字缓存；内嵌行级歌词先显示，逐字命中后 Crossfade 无感替换 |
 | 在线封面 | 内嵌封面缺失时，按专辑名/艺术家从 **QQ 音乐 → iTunes** 检索并缓存，支持批量补全，可开关 |
 | 歌曲信息 | 歌手名下方一行小字显示 **格式 • 位深 • 码率 • 采样率**（Retro 同款排版，FLAC/WAV/AIFF 读文件头取位深，码率缺失时按体积估算），开关可关 |
-| 歌词设置 | 字号 0.8~1.5×（默认 1.2× / 19.2sp，旧默认自动迁移）、行间距 2~24dp 可调，带实时预览；高亮色跟随播放控件主色；**焦点行停在视口 24%，其余行缩小、渐隐并虚化**（只改绘制矩阵） |
+| 歌词设置 | 字号 0.8~2.8×（步进 0.05，默认 1.2× / 19.2sp，旧默认自动迁移）、行间距 2~24dp（步进 2dp，默认 8dp）可调，带实时预览；高亮色跟随播放控件主色；**焦点行停在视口 24%，其余行缩小、渐隐并虚化**（只改绘制矩阵） |
 | 播放页外观 | **12 套主题**（标准 / 扁平 / 简约 / 模糊 / 纯色 / 极简 / 自适应 / Material / 贴合 / 圆形 / 渐变 / MD3）、**8 种封面切换动效**、封面轮播、雪花、模糊强度（Android 12+ 真模糊，低版本遮罩降级）；圆形主题进度环可按住 / 拖动调整进度 |
 | 主题配色 | 封面取色（内存缓存 + 切歌预取，取色期间沿用上一首颜色，不闪默认色）、浅色 / 深色 / 跟随系统、**纯黑 AMOLED**、**Manrope 字体**、自定义主色、壁纸取色、深色降饱和、全应用封面取色；优先级与默认不回归见 `ui/theme/Theme.kt` |
 | 界面 | 手机底部 `NavigationBar`（标签强制单行，按可用宽度自动缩字，长语言不折行不跑位）、平板 / 横屏 `NavigationRail`；**多语言**（简体中文 / 繁體中文 / English / 日本語 / 한국어 / Español / Français / Deutsch / 跟随系统） |
@@ -125,7 +125,7 @@ Kotlin + Jetpack Compose 重新实现（原项目是 `compileSdk 36` + KSP/Realm
 - **Navigation Compose** + **DataStore**（主题 / 排序 / 歌词显示偏好持久化）
 - **Coil** 加载专辑封面；**Palette**（`palette-ktx`）从封面取色
 - 单 Activity、MVVM
-- 网络只在「在线歌词」（AMLL Hub / 网易云 / QQ / 酷狗 / LRCLIB）和「在线封面」（QQ 音乐 / iTunes）两处使用，两个开关都关掉后不发起任何请求
+- 网络只在「在线歌词」（AMLL Hub / 网易云 / QQ / 酷狗 / LRCLIB）、「在线封面」（QQ 音乐 / iTunes）与「检查更新」（GitHub Releases）处使用；关掉在线歌词与在线封面、关闭自动检查更新且不手动触发时，不发起任何请求（手动搜索歌词除外）
 
 ## 3. 构建
 
@@ -150,16 +150,17 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 也可以直接用 Android Studio（Ladybug 或更新版本）打开 `MelodyPlayer` 目录，Sync 后点击 Run。
-`release` 构建使用了 debug 签名以便直接安装体验，正式发布请替换为自己的签名配置。
+`release` 构建优先使用正式签名（`MelodyPlayer/keystore.properties` 或 `MELODY_KEYSTORE_*` 环境变量，见 [docs/SIGNING.md](../docs/SIGNING.md)）；未配置时回退 debug 签名，仅用于本地安装体验，不能用于覆盖已发布的正式版。
 
 最低支持 **Android 7.0（API 24）**，目标 **Android 15（API 35）**。
 
 ## 4. 歌词：本地优先 + 在线兜底
 
-歌词按以下顺序加载（2.18.0 起）：手动选择 / 导入 → 同名本地歌词文件 → 内嵌歌词 → 逐字磁盘缓存 → 快速行级（内存 / 旧 `.lrc` 缓存 / 内嵌行级）先显示 → 在线逐字源与在线行级源并行，逐字命中后替换并持久化：
+歌词按以下顺序加载（2.18.0 起）：手动选择 / 导入 → 内存逐字结果 → 同名本地歌词文件 → 内嵌歌词 → 逐字磁盘缓存 → 快速行级（内存 / 旧 `.lrc` 缓存 / 内嵌行级）先显示 → 在线逐字源与在线行级源并行，逐字命中后替换并持久化：
 
 ```
 0. 手动选择 / 手动导入的歌词（filesDir/manual_lyrics/<trackId>.lrc，文本可含 TTML / YRC / QRC / KRC / 增强 LRC）
+0.5 内存中已有逐字结果时直接返回（不重复联网）
 1. 同名本地文件 .lrc / .ttml / .yrc / .qrc / .krc / .txt
 2. 音频文件内嵌的歌词标签（FLAC 的 LYRICS / MP3 的 USLT，离线）；内嵌逐字直接返回，内嵌行级只作快速显示 / 兜底
 3. 逐字磁盘缓存（ttml / yrc / qrc / krc）
@@ -173,7 +174,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 歌词页**仅在暂无歌词时**提供导入按钮，系统文件选择器支持 `.lrc`（含增强 LRC）、`.ttml`、`.yrc`、`.qrc`、`.krc`；
 选中文件后统一走 `LyricRepository.parseAny`（TTML → KRC → YRC → QRC → 增强 LRC → 普通 LRC）校验，
 通过后复制到 `filesDir/manual_lyrics/<trackId>.lrc`（历史扩展名），优先于同名文件与内嵌标签。
-可解密的加密 KRC / QRC 会自动解密，失败会给出明确提示。已有歌词（手动、本地、内嵌或在线）时，
+可解密的加密 KRC 会自动解密；QRC 需为明文或解密后的 XML（加密的 QMC1 QRC 暂不支持），解析失败会给出明确提示。已有歌词（手动、本地、内嵌或在线）时，
 来源行不再显示本地导入图标；手动来源仍可从来源行移除。同名本地文件支持
 `.lrc / .ttml / .yrc / .qrc / .krc / .txt`。Android 13 起系统通常不允许读取音频同目录的文件，手动导入是更可靠的离线方案。
 
@@ -505,12 +506,11 @@ FLAC、部分 WAV 的容器头里没有 `KEY_BIT_RATE`（无损是恒定质量 V
 
 | 参数 | 范围 | 默认 | 效果 |
 | --- | --- | --- | --- |
-| 歌词字号 | 0.8× ~ 1.5×，7 档 | **1.2×** | 同时缩放 `fontSize` 与 `lineHeight`，行高不会挤在一起 |
-| 上下间距 | 2 ~ 24 dp，11 档 | **4 dp** | 歌词行垂直内边距；字号调大后默认收窄，整屏能多看两行 |
+| 歌词字号 | 0.8× ~ 2.8×，步进 0.05（41 档） | **1.2×** | 同时缩放 `fontSize` 与 `lineHeight`，行高不会挤在一起 |
+| 上下间距 | 2 ~ 24 dp，步进 2 dp（12 档） | **8 dp** | 歌词行垂直内边距；对齐 MeiloX 行内上下 8dp |
 | 歌词时间偏移 | −5.0 ~ +5.0 秒，步长 0.5 秒 | **0 秒** | 正数 = 歌词延后，负数 = 歌词提前；点击歌词行 seek 时会自动扣除偏移 |
 
-> 旧版本默认是 1.0× / 9dp。老用户升级时会做一次性迁移：
-> schema 1→2 只把仍停在旧默认或从未写过的歌词字号/间距改成 1.2× / 4dp，自己调过的数值保留；
+> 默认值迁移（`SETTINGS_SCHEMA = 5`）：字号仍是旧默认（1.0× / 1.75×）或从未写过的，升级后改为 1.2×；间距仍是旧默认（9dp / 4dp）或从未写过的，升级后改为 8dp；用户自选的其他值保留。
 > schema 2→3 会把首页专辑样式一次性恢复为默认的「方形卡片」（2.14.6 修复旧数据停在彩色卡片的问题），之后用户仍可在设置里重新选择。
 
 - 两个滑块下方有**实时预览**：两句歌词，当前行按真实样式（字号、间距、主色、半粗）渲染，
@@ -587,7 +587,7 @@ FLAC、部分 WAV 的容器头里没有 `KEY_BIT_RATE`（无损是恒定质量 V
 | 备份与恢复 | `BackupRepository` 输出 JSON（`format=melody-backup`、`version=1`），包含全部 `AppSettings`、歌单、收藏、播放统计与手动歌词；`BackupSettingsScreen` 用系统文件选择器导出 / 读取，恢复确认弹窗展示数量并提供合并恢复（去重）或覆盖恢复；恢复后刷新主题、语言与媒体库；不包含音乐文件与封面缓存，也不上传 |
 | 通知栏按钮 | `PlaybackService` 通过 `MediaSession.setCustomLayout` 下发随机与收藏两个 `CommandButton`；`onCustomCommand` 收到 `TOGGLE_SHUFFLE` 时调用 `PlayerManager.toggleShuffle()`（真实重排队列，不直接改 ExoPlayer shuffle），收到 `TOGGLE_FAVORITE` 时调用 `FavoriteRepository.toggle`；`observeNotificationControls` 监听播放器状态、收藏集合与语言设置，刷新图标（`ICON_SHUFFLE_OFF/ON`、`ICON_HEART_UNFILLED/FILLED`）与文案；`DefaultMediaNotificationProvider.setSmallIcon(R.drawable.ic_notification)` 替换小图标；纯状态逻辑在 `NotificationControls.kt`。Android 13+ 媒体控件最多 5 个动作位，播放/暂停、上一曲、下一曲占 3 个，两个自定义按钮在展开卡片显示；队列不放进通知栏 |
 | MD3 弹层 | 新增共享 `ui/components/Md3BottomSheet.kt`：外观使用 `BottomSheetDefaults`（28dp 顶部圆角、官方 `DragHandle()`、`ContainerColor`、`ScrimColor`、`Elevation`）；手势使用 `AnchoredDraggableState` 三锚点（Hidden / PartiallyExpanded / Expanded），MD3 的 56dp 位置阈值、125dp/s 速度阈值、300ms FastOutSlowIn 回弹；`NestedScrollConnection` 让内容滚动与弹层拖动协作（折叠时上滑先拉起弹层，展开后内容滚动，到顶继续下滑收回 / 关闭）；支持自定义折叠高度与 `expandable = false` 固定高度；全屏顶部停在状态栏下沿；关闭动画完成 / 拖出到 Hidden 时回调 `onDismissRequest` |
-| 更新日志弹层 | `ui/components/ChangelogSheet.kt` 基于 `Md3BottomSheet`：`CHANGELOG_COLLAPSED_HEIGHT_FRACTION = 0.50f`（默认 50% 屏高），上滑可展开到状态栏下沿且不覆盖状态栏；去掉右上角关闭按钮，点空白遮罩 / 返回键 / 按住手柄或列表下拉关闭；标题固定、内容滚动；`changelogEntries` 直接内置 2.17.0～2.6.1 更新内容与中英文条目，按 `AppLanguage.currentTag` 的 `zh*` 选中文、其它语言显示英文；`AboutScreen` 的「更新日志」通过 `onOpenChangelog` 打开同一个 `ChangelogBottomSheet`，不再 `openUrl(RELEASES_URL)`；`AppRoot` 在设置与权限就绪后读取 `SettingsRepository.lastSeenVersionCode()`，用 `shouldShowChangelogOnLaunch(BuildConfig.VERSION_CODE, lastSeen)` 判断（当前版本号大于上次已读，首次安装 0 也触发，debug 构建不弹），先写入当前版本号再弹出，同版本后续启动不再弹 |
+| 更新日志弹层 | `ui/components/ChangelogSheet.kt` 基于 `Md3BottomSheet`：`CHANGELOG_COLLAPSED_HEIGHT_FRACTION = 0.50f`（默认 50% 屏高），上滑可展开到状态栏下沿且不覆盖状态栏；去掉右上角关闭按钮，点空白遮罩 / 返回键 / 按住手柄或列表下拉关闭；标题固定、内容滚动；`changelogEntries` 直接内置 2.18.0～2.6.1 更新内容与中英文条目，按 `AppLanguage.currentTag` 的 `zh*` 选中文、其它语言显示英文；`AboutScreen` 的「更新日志」通过 `onOpenChangelog` 打开同一个 `ChangelogBottomSheet`，不再打开 `RELEASES_URL`；`AppRoot` 在设置与权限就绪后读取 `SettingsRepository.lastSeenVersionCode()`，用 `shouldShowChangelogOnLaunch(BuildConfig.VERSION_CODE, lastSeen)` 判断（当前版本号大于上次已读，首次安装 0 也触发，debug 构建不弹），先写入当前版本号再弹出，同版本后续启动不再弹 |
 | 播放队列弹层 | `ui/components/QueueSheet.kt` 基于 `Md3BottomSheet(expandable = false)`，`QueueCollapsedTopInset = 42.dp` 固定露出约 9 行；保留左侧 48dp 手柄拖动排序、边缘自动滚动、随机 / 删除 / 点选跳播；列表到顶继续下拉 / 按住手柄下拉关闭 |
 | 首屏记忆 | `SettingsRepository` 新增 `last_tab_route` 与 `lastTabRoute()` / `setLastTabRoute()`；`AppRoot` 启动时读取并校验为合法底部标签（For you / 歌曲 / 专辑 / 艺术家 / 歌单）后作为 `NavHost` 的 `startDestination`，`navigateTab` 时写入 |
 
@@ -620,7 +620,7 @@ FLAC、部分 WAV 的容器头里没有 `KEY_BIT_RATE`（无损是恒定质量 V
 | 模块 | 实现要点 |
 | --- | --- |
 | 逐字解析与模型 | 新增 `data/lyrics/` 下的 `TtmlParser`、`YrcParser`、`QrcParser`、`KrcParser`、`EnhancedLrcParser` 与 `WordLyricModels`；`LyricRepository.parseAny` 顺序为 TTML → KRC → YRC → QRC → 增强 LRC → 普通 LRC；逐字结果写 `Lyrics.words` 并带 `hasWordTiming` |
-| 加密歌词 | `QrcCrypto`（QQ 定制 3DES-EDE + zlib，参考 jixunmoe-go/qrc / MIT）与 `KrcCrypto`（`krc1` 循环 XOR + zlib，纯 Kotlin Base64）负责解密可解密的在线 / 导入文件；本地加密 QMC1 `.qrc` 暂不支持 |
+| 加密歌词 | `KrcCrypto`（`krc1` 循环 XOR + zlib，纯 Kotlin Base64）用于在线与手动导入的加密 KRC；`QrcCrypto`（QQ 定制 3DES-EDE + zlib，参考 jixunmoe-go/qrc / MIT）用于在线 QQ QRC 的十六进制密文；手动导入的本地加密 QMC1 `.qrc` 暂不支持 |
 | 在线逐字源 | `AmllTtmlClient`（AMLL TTML DB 直连 + AMLL Hub 搜索兜底）、`NeteaseYrcClient`（网易云 YRC）、`QqQrcClient`（QQ QRC）、`KugouKrcClient`（酷狗 KRC）；`WordLyricClient.fetch` / `searchCandidates`；缓存后缀 `ttml / yrc / qrc / krc`，负缓存 `amll2-miss / yrc-miss / qqqrc-miss / kugou-miss`（TTL 7 天） |
 | 加载链与缓存 | `LyricRepository.load`：手动 → 内存逐字 → 同名本地文件（`.lrc/.ttml/.yrc/.qrc/.krc/.txt`）→ 内嵌（逐字直接返回，行级作 quickLine）→ 逐字磁盘缓存 → 快速行级先 `onPartial` 显示 → 在线逐字与行级并行；逐字结果持久化并删除旧行级缓存，行级回退绝不删除已有逐字缓存；`forceRefresh` 绕过缓存与负缓存 |
 | 搜索面板 | `LyricsSearch` 并行搜索 QQ 行级、LRCLIB 与四个逐字源，`LyricsCandidate` 增加 `hasWordTiming`；排序为逐字优先 → 匹配分 → 逐字来源优先级（AMLL 0 / 网易云 1 / QQ QRC 2 / 酷狗 3）→ 时长差；`LyricsSearchSheet` 显示「逐字 / 行级 + 来源 + 时长」，点选保存为手动歌词 |
@@ -628,6 +628,8 @@ FLAC、部分 WAV 的容器头里没有 `KEY_BIT_RATE`（无损是恒定质量 V
 | 播放模式四态 | `playback/PlaybackMode.kt`：`ORDER / LOOP_ALL / LOOP_ONE / SHUFFLE`，`next()` 顺序播放 → 列表循环 → 单曲循环 → 随机播放，`of(shuffle, repeatMode)` 反推；`PlayerManager.cyclePlayMode()` 同步 ExoPlayer shuffle / repeatMode；`PlaybackControls` 三种 TransportStyle 统一使用新按钮、图标与 `AppLanguage.translate` Toast；`PlaybackModeTest` 覆盖 |
 | 默认歌词字号迁移 | `SettingsRepository`：`DEFAULT_LYRIC_FONT_SCALE = 1.2f`、`SETTINGS_SCHEMA = 5`，`isLegacyDefaultFontScale` 将旧默认 1.0 / 1.75 迁移到 1.2，用户自选其它值保留；`LyricLayout.MAIN_FONT_SP = 19.2f`；`LyricDefaultsMigrationTest` 与 `LyricLayoutSpecTest` 覆盖 |
 | 关于页开源致谢 | `AboutScreen` 新增「开源致谢」分组，条目整行可点击打开对应 GitHub 仓库；保留 RetroMusicPlayer、Halcyon，补充 MeiloX、accompanist-lyrics-ui、jixunmoe-go/qrc、Jetpack Compose、Media3、Coil、AMLL Hub、AMLL TTML DB、LRCLIB；移除旧的不可点击 `CreditItem`；7 套 `assets/i18n/*.json` 从 2.17.0 的 569 键增至 586 键（逐字歌词 4 键 + 播放模式 3 键 + 关于页致谢 10 键） |
+
+> 逐字歌词覆盖率实测（JVM 探针直接调用生产客户端链）：21 首去重样本中排除「童话镇」后 **20/20 命中真实逐字歌词**——AMLL TTML 6 首、网易云 YRC 9 首、QQ QRC 5 首，单首约 1.5–5.2 秒；「童话镇」未命中真实逐字源，按验收口径排除。探针运行于收尾两处补丁（`amll2-miss` 负缓存改名、内嵌行级作 quickLine）之前；之后已重跑全量单测与模拟器验证，但**未重跑这 20 首探针**。
 
 ## 7. 工程结构
 
@@ -641,8 +643,8 @@ app/src/main/java/com/melody/player/          # applicationId 与 namespace 都�
 │   ├── ArtworkStore.kt          # 封面提取（loadThumbnail / 内嵌图片）+ 内存/磁盘缓存
 │   ├── TrackInfo.kt             # 格式/位深/码率/采样率解析（MediaExtractor + 文件头）+ LRU
 │   ├── ArtworkProvider.kt       # content://<pkg>.artwork/album/<id> 供 Coil 与通知使用
-│   ├── LyricRepository.kt       # 歌词加载：手动 → 本地 .lrc → 内嵌 → 在线 → 空；LRC 解析 + 磁盘缓存
-│   ├── ManualLyricsRepository.kt# 手动导入 .lrc 校验/编码探测/落盘与删除
+│   ├── LyricRepository.kt       # 歌词加载：手动 → 内存逐字 → 同名本地文件 → 内嵌 → 逐字缓存 → 行级快显 → 在线逐字/行级并行；parseAny 支持 TTML/YRC/QRC/KRC/增强 LRC/LRC + 磁盘缓存
+│   ├── ManualLyricsRepository.kt# 手动导入歌词校验/编码探测/落盘与删除（解析走 LyricRepository.parseAny）
 │   ├── PlaylistRepository.kt    # 自建歌单 DataStore(JSON) 持久化与曲目解析
 │   ├── PlaylistModels.kt        # 歌单模型 + PlaylistCodec / PlaylistLogic 纯逻辑
 │   ├── QueryText.kt             # 搜索词清洗：去括号说明、拆合唱歌手、生成精简候选
@@ -651,9 +653,14 @@ app/src/main/java/com/melody/player/          # applicationId 与 namespace 都�
 │   ├── AppIconManager.kt        # 4 款应用图标 alias 切换（先建目标任务再禁用旧 alias，防闪退/重复任务）
 │   ├── BackupRepository.kt      # JSON 备份导出 / 读取 / 合并恢复 / 覆盖恢复
 │   ├── lyrics/
-│   │   ├── QqMusicClient.kt     # QQ 音乐搜索 + 歌词（主源）
-│   │   ├── LrclibClient.kt      # LRCLIB（备用源）
-│   │   └── LyricsHttp.kt        # 共用 HTTP GET + 异常模型
+│   │   ├── QqMusicClient.kt     # QQ 音乐搜索 + 行级歌词（主源）
+│   │   ├── LrclibClient.kt      # LRCLIB（行级备用源）
+│   │   ├── LyricsHttp.kt        # 共用 HTTP GET + 异常模型
+│   │   ├── WordLyricModels.kt   # WordLyricClient / 逐字命中与候选模型
+│   │   ├── TtmlParser.kt / YrcParser.kt / QrcParser.kt / KrcParser.kt / EnhancedLrcParser.kt # 逐字解析器
+│   │   ├── QrcCrypto.kt / KrcCrypto.kt # 在线 QRC / 在线与导入 KRC 的解密
+│   │   ├── AmllTtmlClient.kt / NeteaseYrcClient.kt / QqQrcClient.kt / KugouKrcClient.kt # 四个在线逐字源
+│   │   └── LyricsSearch.kt      # 手动搜索：逐字 + 行级候选合并与排序
 │   ├── artwork/
 │   │   ├── OnlineArtworkClient.kt # 封面检索（QQ → iTunes）、打分、下载与图片校验
 │   │   ├── OnlineArtworkStore.kt  # 磁盘缓存 + 负缓存 + 并发控制 + LRU
@@ -663,6 +670,7 @@ app/src/main/java/com/melody/player/          # applicationId 与 namespace 都�
 │   ├── PlaybackService.kt       # MediaSessionService（媒体通知、通知栏随机/收藏按钮与自定义小图标、音频焦点、后台播放）
 │   ├── PlayerManager.kt         # MediaController 封装，StateFlow<PlayerUiState>、真实队列/随机/睡眠定时、速度与音调；2.17.0：续播与睡眠定时增强接线
 │   ├── QueueLogic.kt            # 队列插入/移除/移动与随机排列纯逻辑
+│   ├── PlaybackMode.kt          # 播放模式四态（顺序 / 列表循环 / 单曲循环 / 随机）与循环切换纯逻辑
 │   ├── PlaybackSession.kt       # 【2.17.0】续播纯逻辑：快照模型 / JSON 编解码 / 按当前曲库恢复（删歌跳过、随机重映射、当前曲回退、进度夹取）
 │   ├── PlaybackSessionStore.kt  # 【2.17.0】续播快照独立 DataStore（playback_session / session 键），不进备份 JSON
 │   ├── EqualizerPresets.kt      # 5 段均衡器预设与音调半音换算
@@ -676,14 +684,14 @@ app/src/main/java/com/melody/player/          # applicationId 与 namespace 都�
 │   ├── LibraryViewModel.kt      # 媒体库状态
 │   ├── LyricsViewModel.kt       # 歌词加载状态（加载中 / 结果 / 来源 / 重试）
 │   ├── LyricsLocals.kt          # LocalLyricOffsetMs 歌词时间偏移
-│   ├── components/              # AlbumArt、MiniPlayer、Md3BottomSheet、QueueSheet、SongRow、PlaybackSpeedDialog、ChangelogSheet、睡眠定时对话框（2.17.0：自定义分钟输入）、空态/错误态
+│   ├── components/              # AlbumArt、MiniPlayer、Md3BottomSheet、QueueSheet、SongRow、PlaybackSpeedDialog、ChangelogSheet、LyricsSearchSheet、KaraokeLyricText、LyricLayout、LyricFocusMotion、睡眠定时对话框（2.17.0：自定义分钟输入）、空态/错误态
 │   ├── screens/                 # 歌曲、专辑、艺术家、歌单、详情、正在播放、设置（首页 + 分类子页）、播放设置、备份恢复、关于、许可证
 │   └── theme/
 │       ├── Theme.kt             # MD3 配色（取色失败时的兜底）+ 系统栏图标
 │       └── RetroColors.kt       # ★ 封面取色：accent / 渐变 / 迷你播放器底色
 └── util/                        # AudioPermission、Format（时长格式化）
 
-app/src/test/java/com/melody/player/          # 共 510 项 / 43 个测试类，见第 9 节
+app/src/test/java/com/melody/player/          # 共 624 项 / 57 个测试类，见第 9 节
 ├── LyricsLogicTest.kt           # LRC 解析 / 定位 / 在线候选排序（12 项）
 ├── QqMusicLogicTest.kt          # QQ 联想搜索 / 单曲详情 JSON / 实体还原 / 选歌（14 项）
 ├── QueryTextTest.kt             # 搜索词清洗与精简候选（7 项）
@@ -713,6 +721,20 @@ app/src/test/java/com/melody/player/          # 共 510 项 / 43 个测试类，
 ├── BackupLogicTest.kt           # 备份 JSON 编解码、校验、合并 / 覆盖恢复；2.17.0 新增续播开关往返（11 项）
 ├── NotificationControlsTest.kt  # 通知栏随机/收藏按钮状态与文案（5 项）
 ├── ChangelogSheetTest.kt        # 更新日志倒序、中英文条目完整、最新条目内容、自动弹窗判定（5 项）
+├── AmllMatcherTest.kt           # AMLL 严格 / 宽松匹配、歌手与时长打分（12 项）
+├── TtmlParserTest.kt            # TTML 解析、ruby 注音、时间格式与实体（12 项）
+├── YrcParserTest.kt             # YRC 逐字解析、空格与括号保留（15 项）
+├── QrcParserTest.kt             # QRC 解析、XML 提取与容错（12 项）
+├── QrcCryptoTest.kt             # QQ QRC 3DES + zlib 解密（5 项）
+├── KrcParserTest.kt             # KRC 明文 / 加密解析（10 项）
+├── KrcCryptoTest.kt             # KRC base64 + XOR + zlib 解密（6 项）
+├── EnhancedLrcParserTest.kt     # 增强 LRC 逐字解析（6 项）
+├── NeteaseYrcClientParseTest.kt # 网易云 YRC 解析（6 项）
+├── QqQrcClientTest.kt           # QQ QRC 请求、响应与候选（10 项）
+├── KugouKrcClientTest.kt        # 酷狗 KRC 搜索、下载与解析（9 项）
+├── PlaybackModeTest.kt          # 播放模式推导与循环顺序（3 项）
+├── KaraokeLyricLogicTest.kt     # 逐字渲染首帧与升级状态逻辑（2 项）
+├── LyricLayoutSpecTest.kt       # 歌词字号 / 行高 / 间距规格（4 项）
 └── UpdateCheckTest.kt           # 版本比较 / 24h 自动检查节流 / GitHub Release JSON 与跳转页解析（24 项）
 
 tools/
@@ -727,7 +749,7 @@ tools/
 | --- | --- |
 | `READ_MEDIA_AUDIO`（13+）/ `READ_EXTERNAL_STORAGE`（≤12） | 扫描本地音频 |
 | `POST_NOTIFICATIONS`（13+） | 显示媒体播放通知 |
-| `INTERNET` | 用于在线歌词（QQ 音乐 / LRCLIB）、在线封面（QQ 音乐 / iTunes）与检查更新（GitHub Releases）；在线歌词与在线封面两个开关都关掉且未触发/开启检查更新时不发起任何网络请求 |
+| `INTERNET` | 用于在线歌词（AMLL Hub / 网易云 / QQ / 酷狗 / LRCLIB）、在线封面（QQ 音乐 / iTunes）与检查更新（GitHub Releases）；在线歌词与在线封面两个开关都关掉且未触发/开启检查更新时不发起任何网络请求（手动搜索歌词除外） |
 | `FOREGROUND_SERVICE(_MEDIA_PLAYBACK)` | 后台播放 |
 | `WAKE_LOCK` | 息屏继续播放 |
 
@@ -754,7 +776,7 @@ tools/
 | 续播快照编解码、按曲库恢复（删歌跳过、随机重映射、当前曲回退、进度与循环夹取；2.17.0 新增） | 同上（`PlaybackSessionTest`） | 13 项通过 |
 | 歌单 M3U 编解码、路径 / URI / EXTINF 匹配与文件名 | 同上（`M3uCodecTest`） | 8 项通过 |
 | 收听统计聚合、事件编解码、实际收听时长与今日统计 | 同上（`PlayStatsLogicTest`） | 10 项通过 |
-| 歌词搜索候选合并与匹配 | 同上（`LyricsSearchLogicTest`） | 3 项通过 |
+| 歌词搜索候选合并与匹配 | 同上（`LyricsSearchLogicTest`） | 5 项通过 |
 | 逐字歌词解析与加解密（TTML / YRC / QRC / KRC / 增强 LRC / 加密夹具、AMLL 严格与宽松匹配） | 同上（`TtmlParserTest`、`YrcParserTest`、`QrcParserTest`、`QrcCryptoTest`、`KrcParserTest`、`KrcCryptoTest`、`EnhancedLrcParserTest`、`AmllMatcherTest`、`NeteaseYrcClientParseTest`、`QqQrcClientTest`、`KugouKrcClientTest`） | 均通过 |
 | 逐字搜索排序、手动导入与标题匹配 | 同上（`LyricsSearchLogicTest`、`ManualLyricsTest`） | 通过（含逐字候选来源优先级用例） |
 | 播放模式四态、逐字渲染首帧、歌词字体迁移与布局规格 | 同上（`PlaybackModeTest`、`KaraokeLyricLogicTest`、`LyricDefaultsMigrationTest`、`LyricLayoutSpecTest`） | 均通过 |
