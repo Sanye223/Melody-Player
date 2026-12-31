@@ -262,6 +262,9 @@
 - [x] 模拟器验证包（versionName 2.18.0 / versionCode 62，临时把 Release 接口指向本机模拟服务并用 `adb reverse` 转发；仅验证用，已全部还原）：手动检查更新 → 弹层出现，标题「发现新版本 v2.18.1」，正文只显示 2.18.1 的「更新」小节，粗体 / 反引号 / 链接均已清理，折叠态与展开态底部「前往下载」按钮均固定可见；展开后长正文（用 2.18.0 正文模拟）可在弹层内滚动（截图 `exports\update-popup-2.18.2\08-update-rich.png`、`09-update-expanded.png`、`14-long-scrolled.png`）
 - [x] 模拟器验证包点击「前往下载」：Chrome 打开 `github.com/Sanye223/Melody-Player/releases/tag/v2.18.1`，返回应用后弹层已关闭（UI 层级 `exports\update-popup-2.18.2\11-download-browser.xml`）
 - [x] 模拟器真实网络（GitHub API 返回 403 限流，走跳转页兜底）：弹层显示兜底说明「更新内容暂时无法获取，可前往 GitHub 查看完整说明并下载。」（截图 `exports\update-popup-2.18.2\04-update-sheet.png`）
-- [x] 最终 2.18.2 包在模拟器手动检查更新：因线上最新仍为 v2.18.1，显示「已是最新版本」，不弹层；关于页无行内「前往下载」按钮（`exports\update-popup-2.18.2\04-about-after-check.xml`）
-- [ ] 正式发布与线上覆盖升级验证（待发布后补）
+- [x] 发布前最终 2.18.2 包在模拟器手动检查更新：当时线上最新仍为 v2.18.1，显示「已是最新版本」，不弹层；关于页无行内「前往下载」按钮（`exports\update-popup-2.18.2\04-about-after-check.xml`）
+- [x] 发布记录：commit `952067e5f64b3fcf57c4a1e7d4c0c348d29797d7`（`main`），tag `v2.18.2`（tag 对象 `51839c5e2ff017779a141048971b05083583edb5`），Release id `505803468`，https://github.com/Sanye223/Melody-Player/releases/tag/v2.18.2 ；已认证 GitHub API 确认 `draft=false` / `prerelease=false`、最新 Release 为 v2.18.2、Release 正文与本地 `tools/release-notes/2.18.2.md` 一致（1144 字符）；未认证 `releases/latest` 跳转指向 v2.18.2
+- [x] 线上附件核对：重新下载 `Melody-Player-2.18.2-release.apk`（5,187,688 字节）SHA-256 与本地一致（`1aadc85b…`）；`Melody-Player-2.18.2-mapping.txt.gz`（4,840,777 字节）SHA-256 与本地一致（`4505ecc0…`）
+- [x] 模拟器（MuMu Android 15）发布后验证：重装 2.18.1 正式包并授权 → 关于页自动检查发现「发现新版本 v2.18.2」→ 直接 `adb install -r` 覆盖安装线上 2.18.2 正式包成功（`versionCode=63` / `versionName=2.18.2` / `lastUpdateTime=2027-01-01 04:26:41`）→ 首次启动自动弹出更新日志含 v2.18.2 三条改动（`exports\update-popup-2.18.2\25-upgrade-changelog.png`）→ 关于页手动检查更新显示「已是最新版本」，无行内「前往下载」按钮（`exports\update-popup-2.18.2\26-2182-about-check.xml`）
+- 说明：2.18.1 旧版关于页仍为旧界面（显示行内「前往下载」）；更新内容弹层从 2.18.2 起生效。由于模拟器与主机访问未认证 GitHub API 均被限流（HTTP 403），2.18.2 正式包上的更新检测走了 `releases/latest` 跳转页兜底；弹层正文展示与按钮行为已用临时正式签名验证包（模拟 API 正文）验证，最终 2.18.2 包首次启动与「已是最新版本」路径已在真实线上环境验证
 - [ ] 真机 / 逐语言 UI 逐项验证（弹层文案与兜底说明由静态校验 + 单测覆盖，模拟器仅验证中文界面）
