@@ -304,6 +304,9 @@
 - [x] 移除全部 5 个：子页显示空态、「添加动作」可点、「恢复默认」在（`17-empty-custom.png/.xml`）；播放页整行隐藏、封面重新居中放大、无空带（`19-player-zero-buttons.png/.xml`）；歌词页无操作行、留白归零（`20-lyrics-zero-buttons.png/.xml`）
 - [x] 「恢复默认」后子页与播放页回到默认 5 个顺序、外观摘要正确，均衡器因总开关仍开启保持高亮（`22-restored-default.xml`、`23-appearance-summary.xml`、`24-player-restored-default.png/.xml`）
 - [x] 备份 JSON `playerActionButtons` 字段往返 / 旧备份缺字段回退默认 / 空数组 / 未知重复超 5 清理由 `BackupLogicTest` 15 项覆盖（未在模拟器上做备份导出导入 UI 实测）
+- [x] 发布记录（2027-01-01）：commit `7b20f04914e1b8c8eea53f500cb374523db42b6f`（`main`），tag `v2.19.0`（tag 对象 `2536b3cd8bb147600aebb51793eeec85d7ab91c0`），Release id `505829524`，https://github.com/Sanye223/Melody-Player/releases/tag/v2.19.0 ；已认证 GitHub API 确认 `draft=false` / `prerelease=false`、`releases/latest` 为 v2.19.0、Release 正文与本地 `tools/release-notes/2.19.0.md` 完全一致（1294 字符）
+- [x] 线上附件核对：重新下载 `Melody-Player-2.19.0-release.apk`（5,206,148 字节）SHA256 与本地一致（`d5e2900e00db5fb888a5cab6e6c9ab4a2bf3acc81fdf00ab1b9113f7277dae6b`）；`Melody-Player-2.19.0-mapping.txt.gz`（4,868,539 字节）SHA256 与本地一致（`1d844002e2a265d3dbee5ff468706340abde7671c3609495cebbad29aa8e31ec`）
+- [x] 模拟器（MuMu Android 15，`127.0.0.1:16384`）发布后验证：从 2.18.2 正式包（versionCode 63）`adb install -r` 覆盖安装 2.19.0 正式包成功（保留数据；`versionCode=64` / `versionName=2.19.0` / `lastUpdateTime=2027-01-01 04:58:33`），首次启动自动弹出更新日志含「v2.19.0」与四条改动（截图 `exports\release-2.19.0\01-changelog.png`、UI 层级 `01-changelog.xml`）
 - [ ] 其余 11 套主题逐套实测（本次模拟器仅在自适应主题上验证操作行布局与留白回收）
 - [ ] 多语言逐语言 UI 实测（本次仅中文界面；新增 12 条译文由 `verify.py` 静态校验 + 单元测试覆盖）
 - [ ] 真机逐项验证（分享面板 / 歌曲详情 / 收藏 / 加入队列 / 桌面与系统返回手势等真机差异项）
