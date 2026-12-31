@@ -86,11 +86,22 @@ import com.melody.player.data.model.Lyrics
 import com.melody.player.data.model.LyricsQuery
 import com.melody.player.data.model.LyricsResult
 import com.melody.player.data.model.LyricsSource
+import com.melody.player.data.model.Track
+import com.melody.player.data.AppSettings
+import com.melody.player.data.PlayerActionButton
+import com.melody.player.data.PlayerActionButtons
 import com.melody.player.playback.NowPlaying
 import com.melody.player.playback.PlayerUiState
+import com.melody.player.ui.LocalToggleFavorite
+import com.melody.player.ui.components.AddToPlaylistDialog
+import com.melody.player.ui.components.EqualizerDialog
 import com.melody.player.ui.components.KaraokeLyricText
 import com.melody.player.ui.components.LyricLayout
 import com.melody.player.ui.components.rememberSmoothPositionMs
+import com.melody.player.ui.components.SongDetailsDialog
+import com.melody.player.ui.components.shareTrackAudio
+import com.melody.player.ui.components.shareTrackInfo
+import com.melody.player.ui.components.showAppToast
 import com.melody.player.ui.LocalDisplayPreferences
 import com.melody.player.ui.LocalLyricFontScale
 import com.melody.player.ui.LocalLyricOffsetMs
@@ -227,9 +238,16 @@ internal fun seekThumbCenterX(progress: Float, widthPx: Float, insetPx: Float): 
 fun NowPlayingScreen(
     onBack: () -> Unit,
     onOpenQueue: () -> Unit = {},
+    settings: AppSettings = AppSettings(),
+    currentTrack: Track? = null,
+    onEqualizerEnabled: (Boolean) -> Unit = {},
+    onEqualizerPreset: (String) -> Unit = {},
+    onEqualizerBands: (List<Int>) -> Unit = {},
 ) {
     val state = LocalPlayerState.current
     val actions = LocalPlayerActions.current
+    val context = LocalContext.current
+    val toggleFavorite = LocalToggleFavorite.current
     val current = state.current
 
     if (current == null) {
@@ -245,6 +263,32 @@ fun NowPlayingScreen(
 
     var showSleepTimer by remember { mutableStateOf(false) }
     var showSpeedDialog by remember { mutableStateOf(false) }
+    var showEqualizerDialog by remember { mutableStateOf(false) }
+    var playlistTrack by remember { mutableStateOf<Track?>(null) }
+    var detailsTrack by remember { mutableStateOf<Track?>(null) }
+    val actionButtons = remember(settings.playerActionButtons) {
+        PlayerActionButtons.sanitize(settings.playerActionButtons)
+    }
+    val onPlayerAction: (PlayerActionButton) -> Unit = { action ->
+        when (action) {
+            PlayerActionButton.SleepTimer -> showSleepTimer = true
+            PlayerActionButton.SpeedPitch -> showSpeedDialog = true
+            PlayerActionButton.Equalizer -> showEqualizerDialog = true
+            PlayerActionButton.Favorite -> toggleFavorite(current.id)
+            PlayerActionButton.AddToPlaylist -> currentTrack?.let { playlistTrack = it }
+            PlayerActionButton.TrackDetails -> currentTrack?.let { detailsTrack = it }
+            PlayerActionButton.ShareAudioFile -> currentTrack?.let { shareTrackAudio(context, it) }
+            PlayerActionButton.ShareSongInfo -> currentTrack?.let { shareTrackInfo(context, it) }
+            PlayerActionButton.PlayNext -> currentTrack?.let {
+                actions.playNext(it)
+                showAppToast(context, "已设为下一首播放")
+            }
+            PlayerActionButton.AddToQueue -> currentTrack?.let {
+                actions.addToQueue(it)
+                showAppToast(context, "已加入播放队列")
+            }
+        }
+    }
     val pagerState = rememberPagerState(pageCount = { 2 })
     val lyricsViewModel: LyricsViewModel = viewModel()
     val lyricsSearchState by lyricsViewModel.searchState.collectAsStateWithLifecycle()
@@ -292,8 +336,9 @@ fun NowPlayingScreen(
         darkSurface = darkSurface,
         lyricsPage = { LyricsPage(state, accent = retro.accent, viewModel = lyricsViewModel) },
         onBack = onBack,
-        onOpenSleepTimer = { showSleepTimer = true },
-        onOpenSpeedDialog = { showSpeedDialog = true },
+        actionButtons = actionButtons,
+        onPlayerAction = onPlayerAction,
+        equalizerEnabled = settings.equalizerEnabled,
         onOpenQueue = onOpenQueue,
         onSelectPage = { page -> scope.launch { pagerState.animateScrollToPage(page) } },
     )
@@ -336,6 +381,32 @@ fun NowPlayingScreen(
             onSpeedChange = actions.setPlaybackSpeed,
             onPitchChange = actions.setPlaybackPitchSemitones,
             onDismiss = { showSpeedDialog = false },
+        )
+    }
+
+    if (showEqualizerDialog) {
+        EqualizerDialog(
+            enabled = settings.equalizerEnabled,
+            preset = settings.equalizerPreset,
+            bandLevels = settings.equalizerBandLevels,
+            onEnabledChange = onEqualizerEnabled,
+            onPresetChange = onEqualizerPreset,
+            onBandsChange = onEqualizerBands,
+            onDismiss = { showEqualizerDialog = false },
+        )
+    }
+
+    playlistTrack?.let { track ->
+        AddToPlaylistDialog(
+            track = track,
+            onDismiss = { playlistTrack = null },
+        )
+    }
+
+    detailsTrack?.let { track ->
+        SongDetailsDialog(
+            track = track,
+            onDismiss = { detailsTrack = null },
         )
     }
 }

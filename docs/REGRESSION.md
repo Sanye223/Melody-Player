@@ -268,3 +268,43 @@
 - [x] 模拟器（MuMu Android 15）发布后验证：重装 2.18.1 正式包并授权 → 关于页自动检查发现「发现新版本 v2.18.2」→ 直接 `adb install -r` 覆盖安装线上 2.18.2 正式包成功（`versionCode=63` / `versionName=2.18.2` / `lastUpdateTime=2027-01-01 04:26:41`）→ 首次启动自动弹出更新日志含 v2.18.2 三条改动（`exports\update-popup-2.18.2\25-upgrade-changelog.png`）→ 关于页手动检查更新显示「已是最新版本」，无行内「前往下载」按钮（`exports\update-popup-2.18.2\26-2182-about-check.xml`）
 - 说明：2.18.1 旧版关于页仍为旧界面（显示行内「前往下载」）；更新内容弹层从 2.18.2 起生效。由于模拟器与主机访问未认证 GitHub API 均被限流（HTTP 403），2.18.2 正式包上的更新检测走了 `releases/latest` 跳转页兜底；弹层正文展示与按钮行为已用临时正式签名验证包（模拟 API 正文）验证，最终 2.18.2 包首次启动与「已是最新版本」路径已在真实线上环境验证
 - [ ] 真机 / 逐语言 UI 逐项验证（弹层文案与兜底说明由静态校验 + 单测覆盖，模拟器仅验证中文界面）
+
+## 18. 2.19.0 新功能：播放页操作按钮自定义
+
+> 本节对应 2.19.0（versionCode 64）。模拟器验证记录见 18.2（MuMu Android 15 / `127.0.0.1:16384`，1080×2400 / 3x，中文界面 + 自适应主题）。
+
+### 18.1 检查清单
+
+- [ ] 默认 5 个：播放页封面页操作行从左到右为 睡眠定时 / 倍速与音调 / 均衡器 / 收藏 / 添加到歌单；歌词页不显示操作行
+- [ ] 12 套主题统一挂载操作行；移除全部按钮（0 个）时整行隐藏、封面重新居中放大、无空带，歌词页留白同样归零
+- [ ] 1–4 个按钮维持原 24dp 图标间距与留白；5 个按钮保持 48dp 触控区，窄屏先收间距（下限 8dp）再收留白（下限 4dp），360dp 屏宽不溢出（实测 296dp 内宽 gap 8dp / padding 12dp）
+- [ ] 均衡器按钮点击直接弹出均衡器弹窗（总开关 / 预设 / 5 段滑杆 / 重置 / 完成）；开关开启并完成后按钮高亮为封面强调色（`activeActionTint`）
+- [ ] 其余动作：收藏切换心形；添加到歌单弹窗；歌曲详情弹窗；分享音频文件 / 分享歌曲信息走系统分享面板；下一首播放弹 Toast「已设为下一首播放」并插入队列下一首；加入队列弹 Toast「已加入播放队列」
+- [ ] 设置 → 播放页外观 →「正在播放」分组出现「播放页操作按钮」行，副标题以「 · 」拼各动作名，空时显示「已隐藏」，点击进入自定义子页
+- [ ] 自定义子页每行 = 拖动手柄 → 图标 → 名称 →「替换」「移除」；拖动手柄可跨槽排序；替换弹窗列出 10 个动作（当前已选打勾、被占用显示「互换」，选中占用动作后两者互换）
+- [ ] 移除后项数减少、可继续添加；满 5 个时「添加动作」置灰；添加弹窗只列未使用动作；移除到 0 个显示空态提示、「添加动作」可点、「恢复默认」仍在；「恢复默认」回到默认 5 个顺序
+- [ ] 自定义顺序 / 替换 / 移除 / 添加持久化（DataStore 键 `player_action_buttons`），杀进程重开后保持；播放页操作行按自定义顺序与动作生效
+- [ ] 备份导出 JSON 含 `playerActionButtons`，覆盖 / 合并恢复后操作按钮一致；旧备份缺字段按默认 5 个恢复；空数组恢复为 0 个；未知 / 重复 / 超 5 个经 `sanitize` 清理
+- [ ] 多语言：7 套 `assets/i18n/*.json` 新增 12 条文案（613 → 625 键），非中文界面下操作按钮名称 / 提示 / Toast / 子页文案有译文
+
+### 18.2 验证记录
+
+- [x] 环境：JDK `D:\Melody\.buildtools\jdk`、Android SDK `D:\Melody\.buildtools\sdk`，在 `D:\Melody\MelodyPlayer` 运行 `gradlew.bat --no-daemon --console=plain`
+- [x] `compileDebugKotlin` 成功；`testDebugUnitTest` 成功：**656 项 / 59 个测试类 / 0 失败 / 0 错误 / 0 跳过**（基线 636 项 / 58 类；新增 `PlayerActionButtonsTest` 16 项，`BackupLogicTest` 11 → 15 项）
+- [x] `tools/release.ps1`（未发布）：全量单测 **656 项 / 59 个测试类 / 0 失败 / 0 错误 / 0 跳过**；`assembleRelease` **BUILD SUCCESSFUL**（1m51s）；产物 `D:\Melody\MelodyPlayer\dist\Melody-Player-2.19.0-release.apk`，5,206,148 字节，SHA256 `d5e2900e00db5fb888a5cab6e6c9ab4a2bf3acc81fdf00ab1b9113f7277dae6b`；`aapt2` 显示 `com.melody.player` versionCode 64 / versionName 2.19.0；`apksigner` 证书 `CN=Melody Player, O=Melody, C=CN`，SHA-256 `05d518316ed912b19d588565f6df6571f0f7410055c34bb6f686cd312d05d908` 与 2.18.2 一致；`build==dist` 哈希一致；mapping 归档 `backup/mappings/Melody-Player-2.19.0-mapping.txt.gz`，4,868,539 字节，SHA256 `1d844002e2a265d3dbee5ff468706340abde7671c3609495cebbad29aa8e31ec`
+- [x] i18n：`verify.py` 7 套各 625 键；`extracted.json` 698 条；每语言 missing 104（91 条 `ChangelogSheet` 硬编码，含 2.19.0 更新日志新增 4 条中文文案 + 7 条 `AmllTtmlClient` 正则 + 6 条 `ReleaseNotes` 关键字，均非运行时文案）；模板 / 换行 / 片段 / 占位符错误 0；过期键每语言 31；zh-TW 同形 82（新增「移除」同形）、ja 9
+- [x] 模拟器（MuMu `127.0.0.1:16384`，1080×2400 / 3x）：`adb install -r` 覆盖安装本地 release 构建成功并保留数据
+- [x] 默认 5 按钮显示在播放页封面页，顺序 睡眠定时 / 倍速与音调 / 均衡器 / 收藏 / 添加到歌单，中心 x 坐标 204 / 372 / 540 / 708 / 876 px（`exports/action-buttons/01-player.png`、`01-player.xml`）
+- [x] 点均衡器弹出弹窗（开关 / 预设 / 5 滑杆 / 重置 / 完成），开启并完成后均衡器图标高亮（`02-equalizer-dialog.png/.xml`、`03-player-eq-active.png`）
+- [x] 点添加到歌单弹出「把《刀马旦》加入歌单」（`04-playlist-dialog.xml`）
+- [x] 设置 → 播放页外观出现「播放页操作按钮」行，副标题「睡眠定时 · 倍速与音调 · 均衡器 · 收藏 · 添加到歌单」（`07-playback-appearance.xml`）
+- [x] 自定义子页 5 行（手柄 / 图标 / 名称 / 替换 / 移除），满 5 个时「添加动作」置灰（`08-action-custom.png/.xml`）；替换弹窗列出 10 个动作、当前勾选、占用显示「互换」（`09-replace-dialog.xml`）；替换为「收藏」后槽 0 与槽 3 互换（`10-after-swap.xml`）
+- [x] 移除均衡器后剩 4 项、「添加动作」可用（`11-after-remove.xml`）；添加弹窗只列未用动作（`12-add-dialog.xml`）；添加「下一首播放」到末尾（`13-after-add.xml`）；拖动手柄把末行拖到首位成功（`14-after-drag.png/.xml`）
+- [x] 播放页按自定义顺序显示（下一首播放 / 收藏 / 播放速度与音调 / 睡眠定时 / 添加到歌单，均衡器已移除）（`15-player-custom-order.png/.xml`）；点「下一首播放」队列 22 → 23、logcat 有 Toast（`16-play-next-toast.xml`）
+- [x] 移除全部 5 个：子页显示空态、「添加动作」可点、「恢复默认」在（`17-empty-custom.png/.xml`）；播放页整行隐藏、封面重新居中放大、无空带（`19-player-zero-buttons.png/.xml`）；歌词页无操作行、留白归零（`20-lyrics-zero-buttons.png/.xml`）
+- [x] 「恢复默认」后子页与播放页回到默认 5 个顺序、外观摘要正确，均衡器因总开关仍开启保持高亮（`22-restored-default.xml`、`23-appearance-summary.xml`、`24-player-restored-default.png/.xml`）
+- [x] 备份 JSON `playerActionButtons` 字段往返 / 旧备份缺字段回退默认 / 空数组 / 未知重复超 5 清理由 `BackupLogicTest` 15 项覆盖（未在模拟器上做备份导出导入 UI 实测）
+- [ ] 其余 11 套主题逐套实测（本次模拟器仅在自适应主题上验证操作行布局与留白回收）
+- [ ] 多语言逐语言 UI 实测（本次仅中文界面；新增 12 条译文由 `verify.py` 静态校验 + 单元测试覆盖）
+- [ ] 真机逐项验证（分享面板 / 歌曲详情 / 收藏 / 加入队列 / 桌面与系统返回手势等真机差异项）
+- 说明：模拟器中系统 BACK 键未收起播放页（疑似被 NavController 弹出底层路由），属既有行为，本次未改动，改用页面「收起」按钮收起播放页

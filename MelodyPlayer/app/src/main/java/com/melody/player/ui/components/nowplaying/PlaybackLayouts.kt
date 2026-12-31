@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.melody.player.playback.NowPlaying
 import com.melody.player.playback.PlayerUiState
+import com.melody.player.data.PlayerActionButton
 import com.melody.player.ui.DisplayPreferences
 import com.melody.player.ui.NoInsets
 import com.melody.player.ui.PlayerActions
@@ -110,13 +111,16 @@ class PlaybackUi(
     val darkSurface: Boolean,
     val lyricsPage: @Composable () -> Unit,
     val onBack: () -> Unit,
-    val onOpenSleepTimer: () -> Unit,
-    val onOpenSpeedDialog: () -> Unit,
+    val actionButtons: List<PlayerActionButton> = emptyList(),
+    val onPlayerAction: (PlayerActionButton) -> Unit = {},
+    val equalizerEnabled: Boolean = false,
     val onOpenQueue: () -> Unit,
     val onSelectPage: (Int) -> Unit,
 ) {
     /** 轮播开关打开且有前后邻居时才真正露出两侧封面。 */
     val carouselActive: Boolean get() = prefs.carouselEffect && neighbors.hasAny
+    /** 操作行是否有按钮；0 个时各主题不渲染操作行，并回收原本预留的间距。 */
+    val hasActionButtons: Boolean get() = actionButtons.isNotEmpty()
 }
 
 /** 根背景 + 按主题家族分发到对应骨架。 */
@@ -490,24 +494,26 @@ private fun CoverPageFrame(
                 .weight(1f),
         ) {
             content()
-            if (actionOverlay) {
+            if (actionOverlay && ui.hasActionButtons) {
                 PlaybackActionRow(
                     state = ui.state,
                     current = ui.current,
-                    onOpenSleepTimer = ui.onOpenSleepTimer,
                     palette = palette,
                     modifier = Modifier.align(Alignment.BottomCenter),
-                    onOpenSpeedDialog = ui.onOpenSpeedDialog,
+                    buttons = ui.actionButtons,
+                    equalizerEnabled = ui.equalizerEnabled,
+                    onAction = ui.onPlayerAction,
                 )
             }
         }
-        if (inlineAction) {
+        if (inlineAction && ui.hasActionButtons) {
             PlaybackActionRow(
                 state = ui.state,
                 current = ui.current,
-                onOpenSleepTimer = ui.onOpenSleepTimer,
                 palette = palette,
-                onOpenSpeedDialog = ui.onOpenSpeedDialog,
+                buttons = ui.actionButtons,
+                equalizerEnabled = ui.equalizerEnabled,
+                onAction = ui.onPlayerAction,
             )
         }
         if (dotsAlignStart) {
@@ -530,9 +536,10 @@ private fun PageActionRow(ui: PlaybackUi, palette: PlaybackPalette = ui.palette)
     PlaybackActionRow(
         state = ui.state,
         current = ui.current,
-        onOpenSleepTimer = ui.onOpenSleepTimer,
         palette = palette,
-        onOpenSpeedDialog = ui.onOpenSpeedDialog,
+        buttons = ui.actionButtons,
+        equalizerEnabled = ui.equalizerEnabled,
+        onAction = ui.onPlayerAction,
     )
 }
 
@@ -674,8 +681,10 @@ private fun AdaptiveArtworkPage(ui: PlaybackUi) {
                 titleStyle = MaterialTheme.typography.titleLarge,
                 titleWeight = FontWeight.Bold,
             )
-            Spacer(Modifier.height(18.dp))
-            PageActionRow(ui, palette)
+            if (ui.hasActionButtons) {
+                Spacer(Modifier.height(18.dp))
+                PageActionRow(ui, palette)
+            }
         }
         return
     }
@@ -684,8 +693,9 @@ private fun AdaptiveArtworkPage(ui: PlaybackUi) {
         val hPad = if (ui.carouselActive) 12.dp else visual.horizontalPaddingDp.dp
         val availableW = (maxWidth - hPad * 2).coerceAtLeast(120.dp)
         val maxW = if (visual.maxWidthDp >= 1000f) availableW else minOf(availableW, visual.maxWidthDp.dp)
-        // 30dp 间距 + 信息块 + 操作行，矮屏上封面自动缩小
-        val heightLimit = (maxHeight - 224.dp).coerceAtLeast(120.dp)
+        // 30dp 间距 + 信息块 + 操作行，矮屏上封面自动缩小；操作行隐藏时把它的 70dp 还给封面
+        val heightLimit = (maxHeight - 224.dp + if (ui.hasActionButtons) 0.dp else 70.dp)
+            .coerceAtLeast(120.dp)
         val base = minOf(maxW, heightLimit).coerceAtLeast(96.dp)
         val central = if (ui.carouselActive) base * 0.68f else base
         Column(
@@ -712,8 +722,10 @@ private fun AdaptiveArtworkPage(ui: PlaybackUi) {
                 titleStyle = MaterialTheme.typography.titleLarge,
                 titleWeight = FontWeight.Bold,
             )
-            Spacer(Modifier.height(18.dp))
-            PageActionRow(ui, palette)
+            if (ui.hasActionButtons) {
+                Spacer(Modifier.height(18.dp))
+                PageActionRow(ui, palette)
+            }
         }
     }
 }
@@ -757,7 +769,7 @@ private fun StackedCoverPage(ui: PlaybackUi) {
     val palette = ui.palette
     val current = ui.current
     val visual = ui.cover.visual
-    val actionReserve = if (theme.actionOverlay) 68.dp else 0.dp
+    val actionReserve = if (theme.actionOverlay && ui.hasActionButtons) 68.dp else 0.dp
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val hPad = if (ui.carouselActive) 12.dp else visual.horizontalPaddingDp.dp
         val availableW = (maxWidth - hPad * 2).coerceAtLeast(120.dp)
@@ -792,7 +804,7 @@ private fun StackedCoverPage(ui: PlaybackUi) {
                 titleWeight = FontWeight.Bold,
                 showAlbum = theme.showAlbumInPageInfo,
             )
-            if (theme.actionOverlay) {
+            if (theme.actionOverlay && ui.hasActionButtons) {
                 Spacer(Modifier.height(20.dp))
                 PageActionRow(ui, palette)
             }
@@ -936,12 +948,16 @@ private fun FlatCoverPage(ui: PlaybackUi) {
         val hPad = if (ui.carouselActive) 12.dp else visual.horizontalPaddingDp.dp
         val availableW = (maxWidth - hPad * 2).coerceAtLeast(120.dp)
         val maxW = if (visual.maxWidthDp >= 1000f) availableW else minOf(availableW, visual.maxWidthDp.dp)
-        val base = minOf(maxW, (maxHeight - 236.dp).coerceAtLeast(120.dp)).coerceAtLeast(96.dp)
+        val base = minOf(
+            maxW,
+            (maxHeight - 236.dp + if (ui.hasActionButtons) 0.dp else 56.dp)
+                .coerceAtLeast(120.dp),
+        ).coerceAtLeast(96.dp)
         val central = if (ui.carouselActive) base * 0.68f else base
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = 56.dp)
+                .padding(bottom = if (ui.hasActionButtons) 56.dp else 0.dp)
                 .padding(horizontal = hPad),
             horizontalAlignment = Alignment.Start,
             verticalArrangement = Arrangement.Center,
@@ -1045,7 +1061,11 @@ private fun PlainCoverPage(ui: PlaybackUi) {
         val hPad = if (ui.carouselActive) 12.dp else visual.horizontalPaddingDp.dp
         val availableW = (maxWidth - hPad * 2).coerceAtLeast(120.dp)
         val maxW = if (visual.maxWidthDp >= 1000f) availableW else minOf(availableW, visual.maxWidthDp.dp)
-        val base = minOf(maxW, (maxHeight - 262.dp).coerceAtLeast(120.dp)).coerceAtLeast(96.dp)
+        val base = minOf(
+            maxW,
+            (maxHeight - 262.dp + if (ui.hasActionButtons) 0.dp else 70.dp)
+                .coerceAtLeast(120.dp),
+        ).coerceAtLeast(96.dp)
         val central = if (ui.carouselActive) base * 0.68f else base
         Column(
             modifier = Modifier
@@ -1089,8 +1109,10 @@ private fun PlainCoverPage(ui: PlaybackUi) {
                 horizontalPadding = 0.dp,
                 verticalPadding = 8.dp,
             )
-            Spacer(Modifier.height(18.dp))
-            PageActionRow(ui, palette)
+            if (ui.hasActionButtons) {
+                Spacer(Modifier.height(18.dp))
+                PageActionRow(ui, palette)
+            }
         }
     }
 }
@@ -1148,7 +1170,8 @@ private fun CircleCoverPage(ui: PlaybackUi) {
         val baseDia = minOf(
             (maxWidth - 64.dp).coerceAtLeast(120.dp),
             cover.visual.maxWidthDp.dp.coerceAtMost(320.dp),
-            (maxHeight - 238.dp).coerceAtLeast(120.dp),
+            (maxHeight - 238.dp + if (ui.hasActionButtons) 0.dp else 70.dp)
+                .coerceAtLeast(120.dp),
         )
         val centralDia = if (ui.carouselActive) baseDia * 0.68f else baseDia
         Column(
@@ -1210,8 +1233,10 @@ private fun CircleCoverPage(ui: PlaybackUi) {
             }
             Spacer(Modifier.height(14.dp))
             PlaybackTrackInfo(current = current, color = palette.mutedInk.copy(alpha = 0.8f))
-            Spacer(Modifier.height(18.dp))
-            PageActionRow(ui, palette)
+            if (ui.hasActionButtons) {
+                Spacer(Modifier.height(18.dp))
+                PageActionRow(ui, palette)
+            }
         }
     }
 }
@@ -1354,7 +1379,7 @@ private fun FullBleedPlaybackLayout(ui: PlaybackUi) {
                     } else {
                         LyricsPageWithSpacer(
                             ui,
-                            if (actionsInline) {
+                            if (actionsInline && ui.hasActionButtons) {
                                 CoverActionRowSlotHeight + CoverDotsSlotHeight
                             } else {
                                 CoverDotsSlotHeight

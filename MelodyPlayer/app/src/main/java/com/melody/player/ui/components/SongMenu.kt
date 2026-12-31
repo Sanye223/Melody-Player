@@ -240,31 +240,12 @@ fun SongMenu(
 
     /** 分享音频文件本身：content:// Uri + 读权限授予，由系统选择目标应用。 */
     fun shareAudioFile() {
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "audio/*"
-            putExtra(Intent.EXTRA_STREAM, track.uri)
-            // 带上 ClipData 与读权限，Chooser 会把授权一并转发给目标应用
-            clipData = ClipData.newUri(context.contentResolver, track.title, track.uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        if (!startChooser(context, intent, "分享歌曲文件")) {
-            toast("没有可用的分享应用")
-        }
+        shareTrackAudio(context, track)
     }
 
     /** 分享文字信息：「正在听：歌名 - 歌手」。 */
     fun shareSongInfo() {
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(
-                Intent.EXTRA_TEXT,
-                AppLanguage.translate(SongMenuLogic.shareText(track.title, track.artist)),
-            )
-            putExtra(Intent.EXTRA_SUBJECT, track.title)
-        }
-        if (!startChooser(context, intent, "分享歌曲信息")) {
-            toast("没有可用的分享应用")
-        }
+        shareTrackInfo(context, track)
     }
 
     DropdownMenu(
@@ -478,15 +459,6 @@ private fun MenuDivider() {
         modifier = Modifier.padding(vertical = 4.dp),
         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
     )
-}
-
-/** 拉起系统分享选择器；没有可用目标（或上下文不合法）时返回 false。 */
-private fun startChooser(context: Context, target: Intent, title: String): Boolean {
-    return runCatching {
-        val chooser = Intent.createChooser(target, AppLanguage.translate(title))
-        if (context !is Activity) chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(chooser)
-    }.isSuccess
 }
 
 /**

@@ -11,19 +11,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Speed
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,14 +26,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.melody.player.data.AppSettings
-import com.melody.player.data.SettingsRepository
-import com.melody.player.playback.EqualizerPresets
+import com.melody.player.ui.components.EqualizerBandSliders
+import com.melody.player.ui.components.EqualizerPresetPickerDialog
+import com.melody.player.ui.components.EqualizerPresetRow
 import com.melody.player.ui.components.PlaybackSpeedDialog
 import com.melody.player.ui.i18n.Text
-import kotlin.math.roundToInt
 
 /** 播放设置：上次播放续播、播放速度与音调、系统 5 段均衡器。 */
 @Composable
@@ -54,9 +48,6 @@ fun PlaybackSettingsScreen(
 ) {
     var showSpeedDialog by remember { mutableStateOf(false) }
     var showPresetPicker by remember { mutableStateOf(false) }
-    val effectiveBands = remember(settings.equalizerPreset, settings.equalizerBandLevels) {
-        EqualizerPresets.levelsFor(settings.equalizerPreset, settings.equalizerBandLevels)
-    }
 
     SettingsSubScreen(title = "播放", onBack = onBack) { modifier ->
         LazyColumn(
@@ -130,28 +121,8 @@ fun PlaybackSettingsScreen(
                         color = MaterialTheme.colorScheme.outlineVariant,
                     )
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { showPresetPicker = true }
-                            .padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = "均衡器预设",
-                            style = MaterialTheme.typography.titleSmall,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            text = equalizerPresetLabel(settings.equalizerPreset),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        Icon(
-                            imageVector = Icons.Rounded.ChevronRight,
-                            contentDescription = "打开均衡器预设",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                    EqualizerPresetRow(preset = settings.equalizerPreset) {
+                        showPresetPicker = true
                     }
 
                     HorizontalDivider(
@@ -159,46 +130,12 @@ fun PlaybackSettingsScreen(
                         color = MaterialTheme.colorScheme.outlineVariant,
                     )
 
-                    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                        EqualizerPresets.bandLabels.forEachIndexed { index, label ->
-                            val level = effectiveBands.getOrElse(index) { 0 }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(label, style = MaterialTheme.typography.titleSmall)
-                                Text(
-                                    text = formatEqualizerLevel(level),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                            Slider(
-                                value = (level / 100f).coerceIn(-15f, 15f),
-                                onValueChange = { raw ->
-                                    val updated = effectiveBands.toMutableList()
-                                    updated[index] = (raw.roundToInt() * 100)
-                                        .coerceIn(
-                                            SettingsRepository.MIN_EQ_BAND_LEVEL,
-                                            SettingsRepository.MAX_EQ_BAND_LEVEL,
-                                        )
-                                    onEqualizerBands(updated)
-                                },
-                                valueRange = -15f..15f,
-                                steps = 29,
-                            )
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End,
-                        ) {
-                            TextButton(onClick = {
-                                onEqualizerPreset(EqualizerPresets.PRESET_FLAT)
-                                onEqualizerBands(List(SettingsRepository.EQUALIZER_BAND_COUNT) { 0 })
-                            }) { Text("重置均衡器") }
-                        }
-                    }
+                    EqualizerBandSliders(
+                        preset = settings.equalizerPreset,
+                        bandLevels = settings.equalizerBandLevels,
+                        onPresetChange = onEqualizerPreset,
+                        onBandsChange = onEqualizerBands,
+                    )
                 }
             }
         }
@@ -215,61 +152,13 @@ fun PlaybackSettingsScreen(
     }
 
     if (showPresetPicker) {
-        AlertDialog(
-            onDismissRequest = { showPresetPicker = false },
-            title = { Text("均衡器预设") },
-            text = {
-                Column {
-                    EqualizerPresets.presetIds().forEach { presetId ->
-                        val selected = settings.equalizerPreset == presetId
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .selectable(
-                                    selected = selected,
-                                    role = Role.RadioButton,
-                                    onClick = {
-                                        onEqualizerPreset(presetId)
-                                        showPresetPicker = false
-                                    },
-                                )
-                                .padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RadioButton(selected = selected, onClick = null)
-                            Text(
-                                text = equalizerPresetLabel(presetId),
-                                style = MaterialTheme.typography.bodyLarge,
-                                modifier = Modifier.padding(start = 10.dp),
-                            )
-                        }
-                    }
-                }
+        EqualizerPresetPickerDialog(
+            selectedPreset = settings.equalizerPreset,
+            onSelect = { presetId ->
+                onEqualizerPreset(presetId)
+                showPresetPicker = false
             },
-            confirmButton = {
-                TextButton(onClick = { showPresetPicker = false }) { Text("关闭") }
-            },
+            onDismiss = { showPresetPicker = false },
         )
     }
-}
-
-private fun equalizerPresetLabel(presetId: String): String = when (presetId) {
-    EqualizerPresets.PRESET_POP -> "流行"
-    EqualizerPresets.PRESET_ROCK -> "摇滚"
-    EqualizerPresets.PRESET_JAZZ -> "爵士"
-    EqualizerPresets.PRESET_CLASSICAL -> "古典"
-    EqualizerPresets.PRESET_VOCAL -> "人声"
-    EqualizerPresets.PRESET_CUSTOM -> "自定义"
-    else -> "平直"
-}
-
-internal fun formatEqualizerLevel(millibel: Int): String {
-    val db = millibel / 100f
-    val text = if (millibel % 100 == 0) {
-        String.format(java.util.Locale.US, "%+.0f", db)
-    } else {
-        String.format(java.util.Locale.US, "%+.1f", db)
-    }
-    val normalized = if (millibel == 0) "0" else text
-    return "$normalized dB"
 }

@@ -6,6 +6,7 @@ import com.melody.player.data.BackupRepository
 import com.melody.player.data.PlayEvent
 import com.melody.player.data.PlayStat
 import com.melody.player.data.Playlist
+import com.melody.player.data.PlayerActionButtons
 import com.melody.player.data.SettingsRepository
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -35,6 +36,7 @@ class BackupLogicTest {
             equalizerPreset = "rock",
             equalizerBandLevels = listOf(400, 200, -100, 200, 400),
             appIcon = "dark",
+            playerActionButtons = listOf("favorite", "equalizer", "sleep_timer"),
         ),
         playlists = listOf(
             Playlist(id = 1, name = "深夜循环", trackIds = listOf(11, 22, 33), createdAt = 100L),
@@ -64,6 +66,10 @@ class BackupLogicTest {
         assertEquals(BackupRepository.VERSION, decoded.version)
         assertEquals("2.15.0", decoded.appVersion)
         assertEquals(sampleData().settings, decoded.settings)
+        assertEquals(
+            listOf("favorite", "equalizer", "sleep_timer"),
+            decoded.settings.playerActionButtons,
+        )
         assertEquals(sampleData().playlists, decoded.playlists)
         assertEquals(setOf(11L, 44L), decoded.favorites)
         assertEquals(5, decoded.playStats[11L]?.count)
@@ -262,5 +268,88 @@ class BackupLogicTest {
             mapOf(1L to "新", 3L to "新增", 4L to "  "),
         )
         assertEquals(mapOf(1L to "新", 2L to "保留", 3L to "新增"), merged)
+    }
+
+    // ------------------------------------------------------------------ 播放页操作按钮
+
+    /** 用指定的 playerActionButtons JSON 数组构造 version 1 备份，只返回解码后的设置。 */
+    private fun decodeActionButtons(arrayJson: String): AppSettings {
+        val raw = """{"format":"melody-backup","version":1,"settings":{"playerActionButtons":$arrayJson}}"""
+        val decoded = BackupRepository.decode(raw)
+        assertNotNull(decoded)
+        return decoded!!.settings
+    }
+
+    @Test
+    fun `旧备份缺少操作按钮字段时使用默认 5 个`() {
+        // 旧版本备份的 settings 里没有 playerActionButtons 字段
+        val legacy = BackupRepository.decode(
+            """{"format":"melody-backup","version":1,"settings":{"themeMode":2}}""",
+        )
+        assertNotNull(legacy)
+        assertEquals(PlayerActionButtons.DEFAULT_IDS, legacy!!.settings.playerActionButtons)
+        assertEquals(
+            listOf("sleep_timer", "speed_pitch", "equalizer", "favorite", "playlist_add"),
+            legacy.settings.playerActionButtons,
+        )
+
+        // 连 settings 对象都没有的更旧备份同样按默认处理
+        val noSettings = BackupRepository.decode("""{"format":"melody-backup","version":1}""")
+        assertNotNull(noSettings)
+        assertEquals(PlayerActionButtons.DEFAULT_IDS, noSettings!!.settings.playerActionButtons)
+
+        // 字段显式为 null 也按缺省处理
+        val nullField = BackupRepository.decode(
+            """{"format":"melody-backup","version":1,"settings":{"playerActionButtons":null}}""",
+        )
+        assertNotNull(nullField)
+        assertEquals(PlayerActionButtons.DEFAULT_IDS, nullField!!.settings.playerActionButtons)
+    }
+
+    @Test
+    fun `操作按钮显式空数组解码为空列表`() {
+        val settings = decodeActionButtons("[]")
+        assertTrue(settings.playerActionButtons.isEmpty())
+    }
+
+    @Test
+    fun `操作按钮数组跳过未知去重并最多保留 5 个`() {
+        val settings = decodeActionButtons(
+            """
+            [
+              "favorite", "unknown_action", "favorite", "equalizer", "track_details",
+              "share_audio_file", "play_next", "add_to_queue", "share_song_info"
+            ]
+            """.trimIndent(),
+        )
+        assertEquals(
+            listOf("favorite", "equalizer", "track_details", "share_audio_file", "play_next"),
+            settings.playerActionButtons,
+        )
+        assertEquals(5, settings.playerActionButtons.size)
+
+        // 数组非空但没有任何合法 id 时回退默认 5 个，避免脏数据让操作行凭空消失
+        val allUnknown = decodeActionButtons("""["nope","also_nope"]""")
+        assertEquals(PlayerActionButtons.DEFAULT_IDS, allUnknown.playerActionButtons)
+    }
+
+    @Test
+    fun `操作按钮自定义顺序随备份往返保持`() {
+        val order = listOf("play_next", "favorite", "equalizer", "sleep_timer", "add_to_queue")
+        val encoded = BackupRepository.encode(
+            sampleData().copy(
+                settings = sampleData().settings.copy(playerActionButtons = order),
+            ),
+        )
+        val root = JSONObject(encoded)
+        val exported = root.getJSONObject("settings")
+        assertTrue(exported.has("playerActionButtons"))
+        val array = exported.getJSONArray("playerActionButtons")
+        assertEquals(order.size, array.length())
+        order.forEachIndexed { index, id -> assertEquals(id, array.getString(index)) }
+
+        val decoded = BackupRepository.decode(encoded)
+        assertNotNull(decoded)
+        assertEquals(order, decoded!!.settings.playerActionButtons)
     }
 }

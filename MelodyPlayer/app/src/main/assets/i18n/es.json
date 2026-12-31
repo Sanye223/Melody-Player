@@ -611,5 +611,17 @@
   "无法识别文件编码，请使用 UTF-8 或 GB18030 编码的歌词文件": "No se pudo detectar la codificación. Usa un archivo de letra en UTF-8 o GB18030",
   "文件看起来不是文本歌词，请选择有效的 .lrc/.ttml/.yrc/.qrc/.krc 歌词文件": "El archivo no parece contener letras de texto. Elige un archivo de letra válido .lrc/.ttml/.yrc/.qrc/.krc",
   "没有解析出歌词内容，请确认是有效的 .lrc/.ttml/.yrc/.qrc/.krc 歌词文件": "No se pudo extraer la letra. Comprueba que sea un archivo de letra válido .lrc/.ttml/.yrc/.qrc/.krc",
-  "更新内容暂时无法获取，可前往 GitHub 查看完整说明并下载。": "No se pudo obtener la información de la actualización por ahora. Abre GitHub para ver las notas completas y descargar la actualización."
+  "更新内容暂时无法获取，可前往 GitHub 查看完整说明并下载。": "No se pudo obtener la información de la actualización por ahora. Abre GitHub para ver las notas completas y descargar la actualización.",
+  "播放页操作按钮": "Botones de acción del reproductor",
+  "倍速与音调": "Velocidad y tono",
+  "替换": "Reemplazar",
+  "替换动作": "Reemplazar acción",
+  "移除": "Quitar",
+  "添加动作": "Añadir acción",
+  "已隐藏": "Ocultos",
+  "拖动左侧手柄调整顺序；点「替换」选择其他动作，选择已占用的动作会与对应位置互换。": "Arrastra el asa de la izquierda para reordenar; toca Reemplazar para elegir otra acción. Si eliges una acción ya usada, ambas posiciones se intercambian.",
+  "还没有操作按钮，点「添加动作」或「恢复默认」添加": "Aún no hay botones de acción. Toca Añadir acción o Restablecer valores predeterminados para añadirlos.",
+  "已设为下一首播放": "Se reproducirá a continuación",
+  "已加入播放队列": "Añadido a la cola",
+  "互换": "Intercambiar"
 }

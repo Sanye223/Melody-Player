@@ -66,6 +66,9 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import com.melody.player.ui.i18n.Text
+import com.melody.player.ui.i18n.AppLanguage
+import com.melody.player.data.PlayerActionButtons
+import com.melody.player.ui.components.playerActionLabel
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -630,10 +633,24 @@ fun PlaybackAppearanceSettingsScreen(
     onCarouselEffect: (Boolean) -> Unit,
     onSnowfall: (Boolean) -> Unit,
     onBlurAmount: (Int) -> Unit,
+    onOpenActionButtons: () -> Unit,
     onBack: () -> Unit,
 ) {
     var showSleepTimer by remember { mutableStateOf(false) }
     var optionPicker by remember { mutableStateOf<OptionPickerState?>(null) }
+    val actionButtons = remember(settings.playerActionButtons) {
+        PlayerActionButtons.sanitize(settings.playerActionButtons)
+    }
+    val languageTag = AppLanguage.currentTag.value
+    val actionButtonsSummary = remember(actionButtons, languageTag) {
+        if (actionButtons.isEmpty()) {
+            AppLanguage.translate("已隐藏")
+        } else {
+            actionButtons.joinToString(" · ") { action ->
+                AppLanguage.translate(playerActionLabel(action))
+            }
+        }
+    }
 
     SettingsSubScreen(title = "播放页外观", onBack = onBack) { modifier ->
         LazyColumn(
@@ -758,6 +775,39 @@ fun PlaybackAppearanceSettingsScreen(
                         Switch(
                             checked = settings.showTrackInfo,
                             onCheckedChange = onShowTrackInfo,
+                        )
+                    }
+
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(onClick = onOpenActionButtons)
+                            .padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Tune,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Spacer(Modifier.width(16.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("播放页操作按钮", style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                text = actionButtonsSummary,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.Rounded.ChevronRight,
+                            contentDescription = "播放页操作按钮",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
 

@@ -7,7 +7,7 @@
 只想把本地音乐放好的 Android 播放器。
 
 ![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)
-![Version](https://img.shields.io/badge/version-2.18.2-1f6feb)
+![Version](https://img.shields.io/badge/version-2.19.0-1f6feb)
 ![Size](https://img.shields.io/badge/APK-~5.2%20MB-2ea043)
 [![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
@@ -61,6 +61,7 @@
 - 播放模式一键循环：顺序播放 → 列表循环 → 单曲循环 → 随机播放。
 - 播放速度 0.5–2.0×（步进 0.05）、音调 ±6 半音、系统 5 段均衡器（7 种预设；部分机型或蓝牙设备不支持时自动降级）。
 - 睡眠定时：15 / 30 / 60 分钟、自定义 1–720 分钟、播完当前歌曲或当前队列后停止，最后 10 秒渐弱淡出。
+- 播放页操作行默认 5 个按钮：睡眠定时、倍速与音调、均衡器、收藏、添加到歌单；可在 设置 → 播放页外观 →「正在播放」→「播放页操作按钮」里拖动排序、替换、移除、添加（最多 5 个，另含歌曲详情、分享音频文件、分享歌曲信息、下一首播放、加入播放队列）或恢复默认；12 套主题统一，歌词页不显示。
 
 ### 🎨 每一首歌都有自己的颜色
 
@@ -83,7 +84,7 @@
 
 ## 下载与安装
 
-前往 [Releases](https://github.com/Sanye223/Melody-Player/releases/latest) 下载最新版 APK（当前版本 2.18.2，约 5.2 MB），在手机上安装即可。
+前往 [Releases](https://github.com/Sanye223/Melody-Player/releases/latest) 下载最新版 APK（当前版本 2.19.0，约 5.2 MB），在手机上安装即可。
 
 - 需要 **Android 7.0 或更高版本**。
 - 首次启动请允许访问「音乐和音频」（旧版系统为存储权限）；Android 13+ 还会请求通知权限，用于媒体播放通知。
@@ -152,6 +153,6 @@ APK 输出在 `MelodyPlayer/app/build/outputs/apk/debug/app-debug.apk`。已有 
 
 <div align="center">
 
-<sub><code>com.melody.player</code> · v2.18.2</sub>
+<sub><code>com.melody.player</code> · v2.19.0</sub>
 
 </div>

@@ -611,5 +611,17 @@
   "无法识别文件编码，请使用 UTF-8 或 GB18030 编码的歌词文件": "Dateikodierung nicht erkannt. Verwende eine Liedtextdatei in UTF-8 oder GB18030",
   "文件看起来不是文本歌词，请选择有效的 .lrc/.ttml/.yrc/.qrc/.krc 歌词文件": "Die Datei scheint kein Text-Liedtext zu sein. Wähle eine gültige .lrc/.ttml/.yrc/.qrc/.krc-Liedtextdatei",
   "没有解析出歌词内容，请确认是有效的 .lrc/.ttml/.yrc/.qrc/.krc 歌词文件": "Es wurde kein Liedtext extrahiert. Prüfe, ob es sich um eine gültige .lrc/.ttml/.yrc/.qrc/.krc-Liedtextdatei handelt",
-  "更新内容暂时无法获取，可前往 GitHub 查看完整说明并下载。": "Die Update-Details sind derzeit nicht verfügbar. Öffne GitHub, um die vollständigen Versionshinweise zu lesen und das Update herunterzuladen."
+  "更新内容暂时无法获取，可前往 GitHub 查看完整说明并下载。": "Die Update-Details sind derzeit nicht verfügbar. Öffne GitHub, um die vollständigen Versionshinweise zu lesen und das Update herunterzuladen.",
+  "播放页操作按钮": "Aktionsschaltflächen der Wiedergabeseite",
+  "倍速与音调": "Geschwindigkeit & Tonhöhe",
+  "替换": "Ersetzen",
+  "替换动作": "Aktion ersetzen",
+  "移除": "Entfernen",
+  "添加动作": "Aktion hinzufügen",
+  "已隐藏": "Ausgeblendet",
+  "拖动左侧手柄调整顺序；点「替换」选择其他动作，选择已占用的动作会与对应位置互换。": "Ziehe den Griff links, um die Reihenfolge zu ändern; tippe auf Ersetzen, um eine andere Aktion zu wählen. Wählst du eine bereits verwendete Aktion, werden beide Positionen getauscht.",
+  "还没有操作按钮，点「添加动作」或「恢复默认」添加": "Noch keine Aktionsschaltflächen. Tippe auf Aktion hinzufügen oder Standard wiederherstellen, um welche hinzuzufügen.",
+  "已设为下一首播放": "Wird als Nächstes abgespielt",
+  "已加入播放队列": "Zur Warteschlange hinzugefügt",
+  "互换": "Tauschen"
 }

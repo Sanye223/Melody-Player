@@ -33,6 +33,22 @@ internal data class ChangelogEntry(
 
 internal val changelogEntries: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "2.19.0",
+        date = "2027-01-01",
+        itemsZh = listOf(
+            "播放页操作按钮补齐为默认 5 个：睡眠定时、倍速与音调、均衡器、收藏、添加到歌单；12 套主题统一，歌词页不显示",
+            "新增「播放页操作按钮」自定义页（设置 → 播放页外观 → 正在播放）：支持拖动排序、替换（替换成已占用动作时两者互换）、移除（可减到 0 个，整行隐藏并回收留白）、添加（最多 5 个，满 5 个置灰）与恢复默认；动作池 10 个，另含歌曲详情、分享音频文件、分享歌曲信息、下一首播放、加入播放队列",
+            "播放页的均衡器按钮点击直接弹出均衡器弹窗（总开关、预设、5 段滑杆、重置、完成），总开关开启时按钮高亮；添加到歌单、歌曲详情、分享与 Toast 提示同步接入",
+            "按钮顺序与选择随备份 JSON 导出 / 恢复（旧备份按默认 5 个），7 套语言新增 12 条操作按钮相关译文",
+        ),
+        itemsEn = listOf(
+            "The now-playing action row now shows 5 buttons by default: Sleep timer, Speed & pitch, Equalizer, Add to favorites and Add to playlist; all 12 themes are supported and the lyrics page hides the row",
+            "Added a Player page action buttons screen (Settings → Now playing appearance → Now playing): drag to reorder, Replace (when the target action is already used, the two swap), Remove (down to 0, hiding the whole row and reclaiming its space), Add action (up to 5, greyed out when full) and Restore defaults; the pool has 10 actions, including Song details, Share audio file, Share song info, Play next and Add to queue",
+            "Tapping the Equalizer button on the now-playing screen now opens the equalizer dialog directly (master switch, presets, 5 band sliders, reset and done), and the button is highlighted when the master switch is on; add-to-playlist, song details, sharing and toast prompts are wired in as well",
+            "The button order and selection are included in backup export / restore (older backups use the default 5), and 12 new action-button strings are translated into 7 languages",
+        ),
+    ),
+    ChangelogEntry(
         version = "2.18.2",
         date = "2027-01-01",
         itemsZh = listOf(

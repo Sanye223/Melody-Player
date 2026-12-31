@@ -7,7 +7,7 @@
 ローカル音楽を、気持ちよく聴くためだけの Android プレイヤー。
 
 ![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)
-![Version](https://img.shields.io/badge/version-2.18.2-1f6feb)
+![Version](https://img.shields.io/badge/version-2.19.0-1f6feb)
 ![Size](https://img.shields.io/badge/APK-~5.2%20MB-2ea043)
 [![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
@@ -61,6 +61,7 @@
 - 再生モードはワンタップで循環：順番に再生 → リストリピート → 1 曲リピート → シャッフル。
 - 再生速度 0.5～2.0 倍（0.05 刻み）、ピッチ ±6 半音、システム 5 バンドイコライザー（プリセット 7 種。端末や Bluetooth 機器が対応していない場合は静かにフォールバック）。
 - スリープタイマー：15 / 30 / 60 分、1～720 分のカスタム、現在の曲の終了後、現在のキューの終了後に停止。最後の 10 秒はフェードアウトします。
+- 再生画面の操作列は標準で 5 ボタン：スリープタイマー、再生速度とピッチ、イコライザー、お気に入りに追加、プレイリストに追加。設定 → 再生画面の外観 →「再生中」→「再生画面の操作ボタン」で、ドラッグによる並べ替え、置換、削除、追加（最大 5 個。曲の詳細、共有、次に再生、再生キューに追加も選べます）、デフォルトに戻すが可能です。12 種のテーマに対応し、歌詞ページには表示しません。
 
 ### 🎨 曲ごとに、その曲だけの色を
 
@@ -83,7 +84,7 @@
 
 ## ダウンロードとインストール
 
-[Releases](https://github.com/Sanye223/Melody-Player/releases/latest) から最新の APK（現在のバージョン 2.18.2、約 5.2 MB）をダウンロードし、スマートフォンにインストールしてください。
+[Releases](https://github.com/Sanye223/Melody-Player/releases/latest) から最新の APK（現在のバージョン 2.19.0、約 5.2 MB）をダウンロードし、スマートフォンにインストールしてください。
 
 - **Android 7.0 以上**が必要です。
 - 初回起動時に「音楽とオーディオ」へのアクセスを許可してください（古い Android ではストレージ権限）。Android 13 以降では、メディア再生通知のための通知権限も求められます。
@@ -152,6 +153,6 @@ APK は `MelodyPlayer/app/build/outputs/apk/debug/app-debug.apk` に出力され
 
 <div align="center">
 
-<sub><code>com.melody.player</code> · v2.18.2</sub>
+<sub><code>com.melody.player</code> · v2.19.0</sub>
 
 </div>

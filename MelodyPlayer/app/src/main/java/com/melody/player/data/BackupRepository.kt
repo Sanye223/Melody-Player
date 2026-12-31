@@ -129,6 +129,7 @@ object BackupRepository {
         put("carouselEffect", s.carouselEffect)
         put("snowfall", s.snowfall)
         put("blurAmount", s.blurAmount)
+        put("playerActionButtons", JSONArray(s.playerActionButtons))
         put("amoledBlack", s.amoledBlack)
         put("useManropeFont", s.useManropeFont)
         put("accentColor", s.accentColor)
@@ -230,6 +231,20 @@ object BackupRepository {
                 }
             }
         } ?: emptySet()
+        val actionButtonIds = obj.optJSONArray("playerActionButtons")?.let { array ->
+            buildList {
+                for (i in 0 until array.length()) {
+                    val raw = array.optString(i, "")
+                    if (raw.isNotBlank()) add(raw)
+                }
+            }
+        }
+        val playerActionButtons = when {
+            actionButtonIds == null -> defaults.playerActionButtons
+            actionButtonIds.isEmpty() -> emptyList()
+            else -> PlayerActionButtons.sanitizeIds(actionButtonIds)
+                .ifEmpty { PlayerActionButtons.DEFAULT_IDS }
+        }
         return AppSettings(
             themeMode = obj.optInt("themeMode", defaults.themeMode).coerceIn(0, 2),
             dynamicColor = obj.optBoolean("dynamicColor", defaults.dynamicColor),
@@ -303,6 +318,7 @@ object BackupRepository {
             blurAmount = SettingsRepository.clampBlurAmount(
                 obj.optInt("blurAmount", defaults.blurAmount)
             ),
+            playerActionButtons = playerActionButtons,
             amoledBlack = obj.optBoolean("amoledBlack", defaults.amoledBlack),
             useManropeFont = obj.optBoolean("useManropeFont", defaults.useManropeFont),
             accentColor = obj.optInt("accentColor", defaults.accentColor),

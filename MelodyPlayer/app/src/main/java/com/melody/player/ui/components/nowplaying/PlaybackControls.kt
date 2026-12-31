@@ -12,6 +12,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -78,6 +79,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.melody.player.data.TrackInfo
 import com.melody.player.data.TrackInfoStore
+import com.melody.player.data.PlayerActionButton
+import com.melody.player.data.PlayerActionButtons
 import com.melody.player.playback.NowPlaying
 import com.melody.player.playback.PlaybackMode
 import com.melody.player.playback.PlayerUiState
@@ -86,6 +89,9 @@ import com.melody.player.ui.LocalFavoriteIds
 import com.melody.player.ui.LocalShowTrackInfo
 import com.melody.player.ui.LocalToggleFavorite
 import com.melody.player.ui.PlayerActions
+import com.melody.player.ui.components.playerActionActiveIcon
+import com.melody.player.ui.components.playerActionIcon
+import com.melody.player.ui.components.playerActionLabel
 import com.melody.player.ui.screens.SeekThumbInset
 import com.melody.player.ui.screens.SeekThumbRadius
 import com.melody.player.ui.screens.SeekThumbRadiusActive
@@ -652,90 +658,123 @@ fun PlaybackTransport(
     }
 }
 
-// ------------------------------------------------------------------ 睡眠 / 收藏
+// ------------------------------------------------------------------ 播放页操作行
+
+internal data class PlaybackActionRowMetrics(
+    val gapDp: Float,
+    val edgePaddingDp: Float,
+)
 
 /**
- * 睡眠定时（月亮）与收藏（爱心）操作行。
+ * 操作行在给定宽度下的间距与左右留白。
  *
- * 默认参数与 2.13.3 的 PlayerActionRow 完全一致（48dp 触控区、居中、中间 24dp 间距）；
- * 激活态用封面强调色（accent）；其它主题可以把它叠在 Pager 底部、独立成行或缩进卡片的信息行里。
+ * 5 个按钮放不下时先收按钮间距（最小 8dp）、再收左右留白（最小 4dp），
+ * 每个按钮的 48dp 触控区保持不变；1~4 个按钮沿用原来的 24dp 间距与 24dp 左右留白。
+ */
+internal fun playbackActionRowMetrics(
+    count: Int,
+    widthDp: Float,
+    preferredGapDp: Float,
+    preferredPaddingDp: Float,
+): PlaybackActionRowMetrics {
+    if (count <= 0) return PlaybackActionRowMetrics(preferredGapDp, preferredPaddingDp)
+    val touch = 48f
+    val needed = count * touch + (count - 1) * preferredGapDp + 2f * preferredPaddingDp
+    if (widthDp <= 0f || needed <= widthDp) {
+        return PlaybackActionRowMetrics(preferredGapDp, preferredPaddingDp)
+    }
+    var overflow = needed - widthDp
+    val minGap = 8f
+    val minPadding = 4f
+    val gapReducible = (preferredGapDp - minGap).coerceAtLeast(0f) * (count - 1)
+    val gapCut = minOf(overflow, gapReducible)
+    val gap = if (count > 1) preferredGapDp - gapCut / (count - 1) else preferredGapDp
+    overflow -= gapCut
+    val edge = (preferredPaddingDp - overflow / 2f).coerceAtLeast(minPadding)
+    return PlaybackActionRowMetrics(gap, edge)
+}
+
+/**
+ * 播放页操作行：默认 5 个按钮（睡眠定时、倍速与音调、均衡器、收藏、添加到歌单）。
  *
- * 各主题把本行放进封面页（Pager 第 0 页）里，切到歌词页时随封面一起滑出、不在歌词页出现；
- * 歌词页用等高空位补齐，所以切页时封面、歌词与下方进度条都不会上下移动。
+ * 按钮集合与顺序来自「设置 → 播放页外观 → 播放页操作按钮」，支持 0~5 个、不可重复；
+ * 默认参数与 2.13.3 的 PlayerActionRow 一致（48dp 触控区、居中、24dp 间距、激活态用封面强调色）。
+ * 各主题把本行放进封面页（Pager 第 0 页）里，切到歌词页时随封面一起滑出；
+ * 0 个按钮时本组件不渲染任何内容，由各主题回收原本给操作行预留的高度。
  */
 @Composable
 fun PlaybackActionRow(
     state: PlayerUiState,
     current: NowPlaying,
-    onOpenSleepTimer: () -> Unit,
     palette: PlaybackPalette,
     modifier: Modifier = Modifier,
     fillWidth: Boolean = true,
     horizontalPadding: Dp = 24.dp,
     verticalPadding: Dp = 2.dp,
     iconSpacing: Dp = 24.dp,
-    onOpenSpeedDialog: () -> Unit = {},
+    buttons: List<PlayerActionButton> = PlayerActionButtons.DEFAULT,
+    equalizerEnabled: Boolean = false,
+    onAction: (PlayerActionButton) -> Unit = {},
 ) {
+    if (buttons.isEmpty()) return
     val favIds = LocalFavoriteIds.current
-    val toggle = LocalToggleFavorite.current
     val fav = current.id in favIds
     val speedActive = kotlin.math.abs(state.playbackSpeed - 1.0f) > 0.001f ||
         state.playbackPitchSemitones != 0
-    Row(
-        modifier = modifier
-            .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
-            .padding(horizontal = horizontalPadding, vertical = verticalPadding),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(onClick = onOpenSleepTimer) {
-            Icon(
-                imageVector = if (state.sleepTimer.isActive) {
-                    Icons.Rounded.FilledBedtime
+    val boxModifier = modifier.then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
+    BoxWithConstraints(modifier = boxModifier) {
+        val metrics = playbackActionRowMetrics(
+            count = buttons.size,
+            widthDp = maxWidth.value,
+            preferredGapDp = iconSpacing.value,
+            preferredPaddingDp = horizontalPadding.value,
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = metrics.edgePaddingDp.dp, vertical = verticalPadding),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            buttons.forEachIndexed { index, action ->
+                if (index > 0) Spacer(Modifier.width(metrics.gapDp.dp))
+                val active = when (action) {
+                    PlayerActionButton.SleepTimer -> state.sleepTimer.isActive
+                    PlayerActionButton.SpeedPitch -> speedActive
+                    PlayerActionButton.Equalizer -> equalizerEnabled
+                    PlayerActionButton.Favorite -> fav
+                    else -> false
+                }
+                val icon = if (active) {
+                    playerActionActiveIcon(action)
                 } else {
-                    Icons.Outlined.Bedtime
-                },
-                contentDescription = if (state.sleepTimer.isActive) {
-                    "睡眠定时：${sleepTimerSummary(state.sleepTimer)}"
-                } else {
-                    "睡眠定时"
-                },
-                tint = if (state.sleepTimer.isActive) {
-                    palette.activeActionTint
-                } else {
-                    palette.ink
-                },
-            )
-        }
-        // 按钮之间留出间距，避免 48dp 触控区贴在一起误触
-        Spacer(Modifier.width(iconSpacing))
-        IconButton(onClick = onOpenSpeedDialog) {
-            Icon(
-                imageVector = Icons.Rounded.Speed,
-                contentDescription = if (speedActive) {
-                    "播放速度 ${com.melody.player.ui.screens.formatPlaybackSpeed(state.playbackSpeed)}"
-                } else {
-                    "播放速度与音调"
-                },
-                tint = if (speedActive) {
-                    palette.activeActionTint
-                } else {
-                    palette.ink
-                },
-            )
-        }
-        Spacer(Modifier.width(iconSpacing))
-        // 收藏当前歌（Retro 播放页同样位置有一颗心）
-        IconButton(onClick = { toggle(current.id) }) {
-            Icon(
-                imageVector = if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                contentDescription = if (fav) "取消收藏" else "收藏",
-                tint = if (fav) {
-                    palette.activeActionTint
-                } else {
-                    palette.ink
-                },
-            )
+                    playerActionIcon(action)
+                }
+                val description = when (action) {
+                    PlayerActionButton.SleepTimer -> if (active) {
+                        "睡眠定时：${sleepTimerSummary(state.sleepTimer)}"
+                    } else {
+                        "睡眠定时"
+                    }
+                    PlayerActionButton.SpeedPitch -> if (active) {
+                        "播放速度 ${com.melody.player.ui.screens.formatPlaybackSpeed(state.playbackSpeed)}"
+                    } else {
+                        "播放速度与音调"
+                    }
+                    PlayerActionButton.Favorite -> if (fav) "取消收藏" else "收藏"
+                    else -> playerActionLabel(action)
+                }
+                IconButton(
+                    onClick = { onAction(action) },
+                    modifier = Modifier.size(48.dp),
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = description,
+                        tint = if (active) palette.activeActionTint else palette.ink,
+                    )
+                }
+            }
         }
     }
 }

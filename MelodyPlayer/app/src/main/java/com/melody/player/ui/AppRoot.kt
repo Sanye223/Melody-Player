@@ -76,6 +76,9 @@ import androidx.navigation.navArgument
 import com.melody.player.BuildConfig
 import com.melody.player.data.AppIconManager
 import com.melody.player.data.AppSettings
+import com.melody.player.data.PlayerActionButtons
+import com.melody.player.data.model.Track
+import com.melody.player.ui.screens.PlaybackActionButtonsScreen
 import com.melody.player.data.M3uImportResult
 import com.melody.player.data.M3uRepository
 import com.melody.player.data.Playlist
@@ -155,6 +158,7 @@ private object Routes {
     const val SETTINGS_APPEARANCE = "settings/appearance"
     const val SETTINGS_PLAYBACK = "settings/playback"
     const val SETTINGS_PLAYBACK_SETTINGS = "settings/playback-settings"
+    const val SETTINGS_PLAYBACK_ACTIONS = "settings/playback-actions"
     const val SETTINGS_LYRICS = "settings/lyrics"
     const val SETTINGS_LIBRARY = "settings/library"
     const val SETTINGS_BACKUP = "settings/backup"
@@ -887,6 +891,9 @@ fun AppRoot(settings: AppSettings) {
                                     onBlurAmount = { amount ->
                                         scope.launch { SettingsRepository.setBlurAmount(context, amount) }
                                     },
+                                    onOpenActionButtons = {
+                                        navController.navigate(Routes.SETTINGS_PLAYBACK_ACTIONS)
+                                    },
                                     onBack = { navController.popBackStack() },
                                 )
                             }
@@ -915,6 +922,21 @@ fun AppRoot(settings: AppSettings) {
                                         scope.launch {
                                             SettingsRepository.setEqualizerPreset(context, "custom")
                                             SettingsRepository.setEqualizerBandLevels(context, levels)
+                                        }
+                                    },
+                                    onBack = { navController.popBackStack() },
+                                )
+                            }
+
+                            composable(Routes.SETTINGS_PLAYBACK_ACTIONS) {
+                                PlaybackActionButtonsScreen(
+                                    buttons = PlayerActionButtons.sanitize(settings.playerActionButtons),
+                                    onChange = { list ->
+                                        scope.launch {
+                                            SettingsRepository.setPlayerActionButtons(
+                                                context,
+                                                list.map { it.id },
+                                            )
                                         }
                                     },
                                     onBack = { navController.popBackStack() },
@@ -1015,6 +1037,20 @@ fun AppRoot(settings: AppSettings) {
                         playerState = playerState,
                         actions = actions,
                         albumId = playerState.current?.albumId ?: 0L,
+                        settings = settings,
+                        currentTrack = tracksById[playerState.current?.id],
+                        onEqualizerEnabled = { enabled ->
+                            scope.launch { SettingsRepository.setEqualizerEnabled(context, enabled) }
+                        },
+                        onEqualizerPreset = { preset ->
+                            scope.launch { SettingsRepository.setEqualizerPreset(context, preset) }
+                        },
+                        onEqualizerBands = { levels ->
+                            scope.launch {
+                                SettingsRepository.setEqualizerPreset(context, "custom")
+                                SettingsRepository.setEqualizerBandLevels(context, levels)
+                            }
+                        },
                         onCollapse = { sheetState.collapse(scope) },
                         onExpand = { sheetState.expand(scope) },
                         onOpenQueue = { showQueue = true },
@@ -1078,6 +1114,11 @@ private fun PlayerSheetContent(
     playerState: PlayerUiState,
     actions: PlayerActions,
     albumId: Long,
+    settings: AppSettings,
+    currentTrack: Track?,
+    onEqualizerEnabled: (Boolean) -> Unit,
+    onEqualizerPreset: (String) -> Unit,
+    onEqualizerBands: (List<Int>) -> Unit,
     onCollapse: () -> Unit,
     onExpand: () -> Unit,
     onOpenQueue: () -> Unit,
@@ -1102,7 +1143,15 @@ private fun PlayerSheetContent(
                 .fillMaxSize()
                 .graphicsLayer { alpha = playerAlphaAt(state.progress) },
         ) {
-            NowPlayingScreen(onBack = onCollapse, onOpenQueue = onOpenQueue)
+            NowPlayingScreen(
+                onBack = onCollapse,
+                onOpenQueue = onOpenQueue,
+                settings = settings,
+                currentTrack = currentTrack,
+                onEqualizerEnabled = onEqualizerEnabled,
+                onEqualizerPreset = onEqualizerPreset,
+                onEqualizerBands = onEqualizerBands,
+            )
         }
 
         // 迷你播放器完全淡出后卸载（等价上游的 isGone），

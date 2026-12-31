@@ -4,7 +4,7 @@
 **视觉层完全按 [RetroMusicPlayer](https://github.com/RetroMusicPlayer/RetroMusicPlayer) 的设计语言重做**：
 配色由当前歌曲封面决定、整屏竖向渐变、通栏迷你播放器、紧凑网格。
 
-- 包名 `com.melody.player`，应用名「Melody Player」，版本 **2.18.2**，目录 `MelodyPlayer/`
+- 包名 `com.melody.player`，应用名「Melody Player」，版本 **2.19.0**，目录 `MelodyPlayer/`
 - 最低支持 **Android 7.0（API 24）**，目标 **Android 15（API 35）**
 - 这是项目当前**唯一**的版本。早期基于 Material Design 3 动态取色的「旋律」曾使用
   `com.melody.player`，1.6.2 版已移除；2.12 起 **Melody Player** 重新使用这个 applicationId。
@@ -110,6 +110,7 @@ Kotlin + Jetpack Compose 重新实现（原项目是 `compileSdk 36` + KSP/Realm
 | 歌曲信息 | 歌手名下方一行小字显示 **格式 • 位深 • 码率 • 采样率**（Retro 同款排版，FLAC/WAV/AIFF 读文件头取位深，码率缺失时按体积估算），开关可关 |
 | 歌词设置 | 字号 0.8~2.8×（步进 0.05，默认 1.2× / 19.2sp，旧默认自动迁移）、行间距 2~24dp（步进 2dp，默认 8dp）可调，带实时预览；高亮色跟随播放控件主色；**焦点行停在视口 24%，其余行缩小、渐隐并虚化**（只改绘制矩阵） |
 | 播放页外观 | **12 套主题**（标准 / 扁平 / 简约 / 模糊 / 纯色 / 极简 / 自适应 / Material / 贴合 / 圆形 / 渐变 / MD3）、**8 种封面切换动效**、封面轮播、雪花、模糊强度（Android 12+ 真模糊，低版本遮罩降级）；圆形主题进度环可按住 / 拖动调整进度 |
+| 播放页操作按钮 | 封面页操作行默认 5 个：睡眠定时 / 倍速与音调 / 均衡器 / 收藏 / 添加到歌单；可在 设置 → 播放页外观 →「播放页操作按钮」自定义顺序（拖动）、替换（与已占用动作互换）、移除（最少 0 个，整行隐藏、歌词页始终不显示）、添加（最多 5 个）或恢复默认；10 个动作池另含歌曲详情、分享音频文件、分享歌曲信息、下一首播放、加入播放队列（后两者带 Toast 提示）；均衡器按钮在开关开启时高亮，点击直接弹出均衡器弹窗；12 套主题统一，1–4 个保持 24dp 图标间距，5 个保持 48dp 触控区（窄屏先收间距再收留白，最小 8dp / 4dp）；持久化键 `player_action_buttons`，备份 JSON 字段 `playerActionButtons`（旧备份缺字段按默认 5 个） |
 | 主题配色 | 封面取色（内存缓存 + 切歌预取，取色期间沿用上一首颜色，不闪默认色）、浅色 / 深色 / 跟随系统、**纯黑 AMOLED**、**Manrope 字体**、自定义主色、壁纸取色、深色降饱和、全应用封面取色；优先级与默认不回归见 `ui/theme/Theme.kt` |
 | 界面 | 手机底部 `NavigationBar`（标签强制单行，按可用宽度自动缩字，长语言不折行不跑位）、平板 / 横屏 `NavigationRail`；**多语言**（简体中文 / 繁體中文 / English / 日本語 / 한국어 / Español / Français / Deutsch / 跟随系统） |
 | 桌面小组件 | **7 款**：全图封面 / 卡片 / 圆形封面 / 经典 / MD3 卡片 / 小尺寸 / 极简文字；支持播放 / 上一曲 / 下一曲与快照持久化 |
@@ -646,6 +647,22 @@ FLAC、部分 WAV 的容器头里没有 `KEY_BIT_RATE`（无损是恒定质量 V
 | 关于页与导航 | `AboutScreen` 增加 `onUpdateAvailable: (UpdateInfo) -> Unit`，手动检查发现新版本时先记录检查结果再回调；移除行内单独的「前往下载」按钮，检查更新行仍显示「发现新版本 vX」。`AppRoot` 持有 `availableUpdate` 状态并在最外层 Box 渲染 `UpdateAvailableBottomSheet`；点击「前往下载」用 `ACTION_VIEW` 打开 `releaseUrl`（为空回退 `UpdateChecker.LATEST_RELEASE_PAGE_URL`），打开成功后关闭弹层。 |
 | 测试与文案 | 新增 `ReleaseNotesTest`（9 项），`UpdateCheckTest` 24 → 27 项（正文解析、缺失 / 空 / 非字符串、跳转页兜底无正文）；7 套 `assets/i18n/*.json` 新增 1 条兜底文案（612 → 613 键，覆盖 zh-TW / en / ja / ko / es / fr / de）。`build.gradle.kts` versionCode 63 / versionName 2.18.2；`ChangelogSheet` 新增 2.18.2 中英条目，`ChangelogSheetTest` 最新版本断言改为 `2.18.2`。 |
 
+### 6.11 2.19.0 改动：播放页操作按钮自定义
+
+> 2.19.0（versionCode 64）新增：播放页操作按钮从 3 个补齐为默认 5 个并支持自定义，动作池 10 个。2.19.0 在 2.18.2 基础上仅新增本功能，其余行为不变。
+
+| 模块 | 实现要点 |
+| --- | --- |
+| 数据与持久化 | 新增 `data/PlayerActionButtons.kt`：`PlayerActionButton` 枚举 10 个动作（`sleep_timer` / `speed_pitch` / `equalizer` / `favorite` / `playlist_add` / `track_details` / `share_audio_file` / `share_song_info` / `play_next` / `add_to_queue`），`DEFAULT_IDS` 默认 5 个顺序为睡眠定时 → 倍速与音调 → 均衡器 → 收藏 → 添加到歌单；`MAX_SLOTS = 5`；纯逻辑 `sanitize`（去重、去未知、截断到 5）/ `decode`（损坏 JSON 回退默认）/ `encode` / `sanitizeIds` / `replace`（替换成已占用动作时两者互换）/ `removeAt`（可减到 0）/ `add`（未满 5 才可加，重复返回原列表）/ `move`（拖动跨槽）/ `available`（未使用动作）/ `reset`。`SettingsRepository` 新增 `AppSettings.playerActionButtons`（默认 `DEFAULT_IDS`）、DataStore 键 `player_action_buttons`、`setPlayerActionButtons`；`BackupRepository` 备份 JSON 新增字段 `playerActionButtons`，旧备份缺字段按默认 5 个、非法值经 `sanitize` 清理。 |
+| 播放页操作行 | `ui/components/PlayerActionMeta.kt`：动作到文案 / 图标 / 激活图标的映射（`playerActionLabel` / `playerActionIcon` / `playerActionActiveIcon`，睡眠定时用 Bedtime 空心 / 实心）。`ui/components/nowplaying/PlaybackControls.kt` 的 `PlaybackActionRow` 改为按传入的 `List<PlayerActionButton>` 渲染：空列表整行隐藏；`BoxWithConstraints` + `playbackActionRowMetrics(count, widthDp, preferredGapDp, preferredPaddingDp)` 自适应——1–4 个维持原 24dp 图标间距与留白，5 个保持 48dp 触控区、窄屏先收间距（下限 8dp）再收留白（下限 4dp，360dp 内宽 296dp 时 gap 8dp / padding 12dp）。按钮按动作取激活态（均衡器开启用 `palette.activeActionTint`）。 |
+| 12 套主题接线 | `ui/components/nowplaying/PlaybackLayouts.kt`：`PlaybackUi` 去掉单独的 `onOpenSleepTimer` / `onOpenSpeedDialog`，新增 `actionButtons`、`onPlayerAction`、`equalizerEnabled`、`hasActionButtons`；`CoverPageFrame` / `PageActionRow` 统一传参；Adaptive / Stacked / Flat / Plain / Circle / FullBleed 在 0 个按钮时整行不渲染并回收留白（歌词页始终不挂操作行）。 |
+| 播放页分发 | `ui/screens/NowPlayingScreen.kt`：新增参数 `settings`、`currentTrack`、`onEqualizerEnabled` / `onEqualizerPreset` / `onEqualizerBands`；`actionButtons` 由 `settings.playerActionButtons` 经 `sanitize` 得到；`onPlayerAction` 分发——睡眠定时 / 倍速与音调 / 均衡器弹窗，收藏走 `LocalToggleFavorite`，添加到歌单与歌曲详情复用 `AddToPlaylistDialog` / `SongDetailsDialog`，分享走 `TrackShare`（`shareTrackAudio` / `shareTrackInfo`），下一首播放 / 加入队列调 `PlayerManager` 并弹 Toast「已设为下一首播放」/「已加入播放队列」。 |
+| 均衡器弹窗共享 | 新增 `ui/components/EqualizerDialog.kt`：从 `PlaybackSettingsScreen` 抽出共享的 `equalizerPresetLabel`、`formatEqualizerLevel`、`EqualizerPresetRow`、`EqualizerBandSliders`、`EqualizerPresetPickerDialog`、`EqualizerDialog`（总开关 / 预设 / 5 段滑杆 / 重置 / 完成），设置页与播放页共用；`PlaybackSettingsScreen` 改为复用，行为不变。 |
+| 分享工具 | 新增 `ui/components/TrackShare.kt`：`showAppToast` / `shareTrackAudio`（`FileProvider` 分享音频文件）/ `shareTrackInfo`（分享歌名、歌手、专辑文字）；`SongMenu.kt` 的分享委托过去，系统分享面板行为不变。 |
+| 设置入口与自定义子页 | `ui/screens/SettingsScreen.kt` 的 `PlaybackAppearanceSettingsScreen` 在「正在播放」分组新增「播放页操作按钮」行（`Icons.Rounded.Tune`），副标题以「 · 」拼各动作名，空时显示「已隐藏」。新增 `ui/screens/PlaybackActionButtonsScreen.kt`：行 = 拖动手柄 → 图标 → 名称 →「替换」「移除」，拖动手柄经 `detectDragGestures` 跨槽调用 `PlayerActionButtons.move` 排序；替换弹 10 动作列表（当前已选打勾、被占用项显示「互换」）；底部固定「添加动作」「恢复默认」（满 5 个时添加置灰）；空态提示「还没有操作按钮」。`ui/AppRoot.kt` 新增路由 `Routes.SETTINGS_PLAYBACK_ACTIONS = "settings/playback-actions"`，并把 `settings` / `currentTrack` / 均衡器回调传给 `PlayerSheetContent`。 |
+| 多语言 | 7 套 `assets/i18n/*.json` 新增 12 条文案（613 → 625 键）：播放页操作按钮、正在播放、替换、移除、添加动作、恢复默认、已隐藏、已设为下一首播放、已加入播放队列，以及分享相关文案；`tools/i18n/extracted.json` 更新为 698 条；`verify.py` 每语言 625 键、缺失 104（91 条 `ChangelogSheet` 硬编码，含 2.19.0 更新日志 4 条 + 7 条 `AmllTtmlClient` 正则 + 6 条 `ReleaseNotes` 关键字，均非运行时文案）、模板 / 换行 / 片段 / 占位符错误 0。 |
+| 测试 | 新增 `PlayerActionButtonsTest`（16 项：默认 5 个、编解码、去重截断、替换互换、移除 / 添加 / 恢复默认、拖动 move、可用动作、`playbackActionRowMetrics` 在 360dp / 320dp / 280dp / 250dp 与 0 个按钮时的自适应）；`BackupLogicTest` 11 → 15 项（`playerActionButtons` 往返、旧备份缺字段回退默认、空数组、未知 / 重复 / 超 5 清理、自定义顺序往返）。全量 `testDebugUnitTest` **656 项 / 59 个测试类 / 0 失败 / 0 错误 / 0 跳过**；`assembleRelease` 成功（同版本 2.18.2 / versionCode 63、同正式签名，产物 5,206,148 字节，未覆盖 `dist/` 已发布包）。 |
+
 ## 7. 工程结构
 
 ```
@@ -663,9 +680,10 @@ app/src/main/java/com/melody/player/          # applicationId 与 namespace 都�
 │   ├── PlaylistRepository.kt    # 自建歌单 DataStore(JSON) 持久化与曲目解析
 │   ├── PlaylistModels.kt        # 歌单模型 + PlaylistCodec / PlaylistLogic 纯逻辑
 │   ├── QueryText.kt             # 搜索词清洗：去括号说明、拆合唱歌手、生成精简候选
-│   ├── SettingsRepository.kt    # DataStore：主题 / 排序 / 歌曲信息 / 歌词字号间距偏移 / 扫描设置 / 检查更新 / 速度音调 / 均衡器 / 应用图标 / 上次底部标签 / 备份编解码；2.17.0：resume_playback（记住上次播放，默认开启）
+│   ├── SettingsRepository.kt    # DataStore：主题 / 排序 / 歌曲信息 / 歌词字号间距偏移 / 扫描设置 / 检查更新 / 速度音调 / 均衡器 / 应用图标 / 上次底部标签 / 备份编解码；2.17.0：resume_playback（记住上次播放，默认开启）；2.19.0：player_action_buttons（播放页操作按钮）
 │   ├── UpdateChecker.kt         # GitHub Releases 最新版本查询、版本比较、24h 节流、JSON 解析
 │   ├── ReleaseNotes.kt          # 【2.18.2】GitHub Release 正文（Markdown）解析为更新弹层块列表
+│   ├── PlayerActionButtons.kt   # 【2.19.0】播放页操作按钮：10 动作池、默认 5 个、0~5 槽位纯逻辑（sanitize / replace 互换 / removeAt / add / move / reset / encode / decode）
 │   ├── AppIconManager.kt        # 4 款应用图标 alias 切换（先建目标任务再禁用旧 alias，防闪退/重复任务）
 │   ├── BackupRepository.kt      # JSON 备份导出 / 读取 / 合并恢复 / 覆盖恢复
 │   ├── lyrics/
@@ -700,14 +718,14 @@ app/src/main/java/com/melody/player/          # applicationId 与 namespace 都�
 │   ├── LibraryViewModel.kt      # 媒体库状态
 │   ├── LyricsViewModel.kt       # 歌词加载状态（加载中 / 结果 / 来源 / 重试）
 │   ├── LyricsLocals.kt          # LocalLyricOffsetMs 歌词时间偏移
-│   ├── components/              # AlbumArt、MiniPlayer、Md3BottomSheet、QueueSheet、SongRow、PlaybackSpeedDialog、ChangelogSheet、UpdateAvailableSheet（2.18.2）、LyricsSearchSheet、KaraokeLyricText、LyricLayout、LyricFocusMotion、睡眠定时对话框（2.17.0：自定义分钟输入）、空态/错误态
-│   ├── screens/                 # 歌曲、专辑、艺术家、歌单、详情、正在播放、设置（首页 + 分类子页）、播放设置、备份恢复、关于、许可证
+│   ├── components/              # AlbumArt、MiniPlayer、Md3BottomSheet、QueueSheet、SongRow、PlaybackSpeedDialog、ChangelogSheet、UpdateAvailableSheet（2.18.2）、LyricsSearchSheet、KaraokeLyricText、LyricLayout、LyricFocusMotion、睡眠定时对话框（2.17.0：自定义分钟输入）、EqualizerDialog / PlayerActionMeta / TrackShare（2.19.0：播放页操作按钮）、空态/错误态
+│   ├── screens/                 # 歌曲、专辑、艺术家、歌单、详情、正在播放、设置（首页 + 分类子页）、播放设置、备份恢复、关于、许可证、播放页操作按钮自定义（2.19.0 PlaybackActionButtonsScreen）
 │   └── theme/
 │       ├── Theme.kt             # MD3 配色（取色失败时的兜底）+ 系统栏图标
 │       └── RetroColors.kt       # ★ 封面取色：accent / 渐变 / 迷你播放器底色
 └── util/                        # AudioPermission、Format（时长格式化）
 
-app/src/test/java/com/melody/player/          # 共 636 项 / 58 个测试类，见第 9 节
+app/src/test/java/com/melody/player/          # 共 656 项 / 59 个测试类，见第 9 节
 ├── LyricsLogicTest.kt           # LRC 解析 / 定位 / 在线候选排序（12 项）
 ├── QqMusicLogicTest.kt          # QQ 联想搜索 / 单曲详情 JSON / 实体还原 / 选歌（14 项）
 ├── QueryTextTest.kt             # 搜索词清洗与精简候选（7 项）
@@ -734,7 +752,7 @@ app/src/test/java/com/melody/player/          # 共 636 项 / 58 个测试类，
 ├── PlaylistReorderTest.kt       # 歌单拖动排序：手柄命中曲目下标、越界不命中、自动滚动后被拖浮层位置与视口夹取（10 项）
 ├── AppIconTest.kt               # 4 款应用图标 alias 与预览资源（3 项）
 ├── EqualizerPresetsTest.kt      # 5 段均衡器预设、增益、音调半音与频率换算（5 项）
-├── BackupLogicTest.kt           # 备份 JSON 编解码、校验、合并 / 覆盖恢复；2.17.0 新增续播开关往返（11 项）
+├── BackupLogicTest.kt           # 备份 JSON 编解码、校验、合并 / 覆盖恢复；2.17.0 续播开关往返；2.19.0：playerActionButtons 往返与旧备份回退（15 项）
 ├── NotificationControlsTest.kt  # 通知栏随机/收藏按钮状态与文案（5 项）
 ├── ChangelogSheetTest.kt        # 更新日志倒序、中英文条目完整、最新条目内容、自动弹窗判定（5 项）
 ├── AmllMatcherTest.kt           # AMLL 严格 / 宽松匹配、歌手与时长打分（12 项）
@@ -752,7 +770,8 @@ app/src/test/java/com/melody/player/          # 共 636 项 / 58 个测试类，
 ├── KaraokeLyricLogicTest.kt     # 逐字渲染首帧与升级状态逻辑（2 项）
 ├── LyricLayoutSpecTest.kt       # 歌词字号 / 行高 / 间距规格（4 项）
 ├── UpdateCheckTest.kt           # 版本比较 / 24h 自动检查节流 / GitHub Release JSON 与跳转页解析（27 项）
-└── ReleaseNotesTest.kt          # 【2.18.2】Release 正文抽取更新小节、行内 Markdown 清理与边界容错（9 项）
+├── ReleaseNotesTest.kt          # 【2.18.2】Release 正文抽取更新小节、行内 Markdown 清理与边界容错（9 项）
+└── PlayerActionButtonsTest.kt   # 【2.19.0】播放页操作按钮：默认 5 个、替换互换、增删移 / 排序 / 恢复默认、备份清理与窄屏间距度量（16 项）
 
 tools/
 ├── verify_online_lyrics.sh      # 一键在真机上验证在线歌词（装机 + 授权 + 推音频）
@@ -779,7 +798,7 @@ tools/
 
 ### 9.1 已完成的自动化验证
 
-全部用例：**636 项通过 / 0 失败 / 0 错误 / 0 跳过**（58 个测试类，含真实联网冒烟；断网或接口不可达时联网用例会自动跳过）。2.18.2 新增 `ReleaseNotesTest`（9 项）并把 `UpdateCheckTest` 扩到 27 项；2.18.0 新增 14 个逐字歌词 / 播放模式 / 布局相关测试类并扩充若干现有测试；2.17.0 发布时为 510 项 / 43 类；2.16.1 发布时为 472 项 / 42 类。
+全部用例：**656 项通过 / 0 失败 / 0 错误 / 0 跳过**（59 个测试类，含真实联网冒烟；断网或接口不可达时联网用例会自动跳过）。2.19.0 新增 `PlayerActionButtonsTest`（16 项）并把 `BackupLogicTest` 扩到 15 项（2.18.2 发布时为 636 项 / 58 类）；2.18.2 新增 `ReleaseNotesTest`（9 项）并把 `UpdateCheckTest` 扩到 27 项；2.18.0 新增 14 个逐字歌词 / 播放模式 / 布局相关测试类并扩充若干现有测试；2.17.0 发布时为 510 项 / 43 类；2.16.1 发布时为 472 项 / 42 类。
 
 | 项目 | 命令 | 结果 |
 | --- | --- | --- |
@@ -817,7 +836,8 @@ tools/
 | 歌单详情拖动排序：手柄命中曲目下标（跳过头部 / 缺失提示 / 底部提示）、越界不命中、自动滚动后被拖浮层位置换算、浮层夹在视口内（贴住上 / 下边缘、滚到顶 / 底回到槽位） | 同上（`PlaylistReorderTest`） | 10 项通过 |
 | 4 款应用图标 alias 与预览资源 | 同上（`AppIconTest`） | 3 项通过 |
 | 5 段均衡器预设 / 增益 / 音调半音与频率换算 | 同上（`EqualizerPresetsTest`） | 5 项通过 |
-| 备份 JSON 编解码 / 校验 / 合并与覆盖恢复（2.17.0 新增续播开关往返） | 同上（`BackupLogicTest`） | 11 项通过 |
+| 备份 JSON 编解码 / 校验 / 合并与覆盖恢复（2.17.0 续播开关往返；2.19.0：playerActionButtons 往返、旧备份缺字段回退、未知 / 重复 / 超 5 清理） | 同上（`BackupLogicTest`） | 15 项通过 |
+| 播放页操作按钮：默认 5 个、10 动作池、去重截断、替换互换、移除到 0 / 添加 / 恢复默认、拖动 move、`playbackActionRowMetrics` 在 360dp / 320dp / 280dp / 250dp 与 0 个按钮时的间距 / 留白自适应 | 同上（`PlayerActionButtonsTest`） | 16 项通过 |
 | 通知栏随机/收藏按钮状态与文案 | 同上（`NotificationControlsTest`） | 5 项通过 |
 | 更新日志倒序 / 中英文条目完整 / 最新条目内容 / 首次安装与更新自动弹窗判定 | 同上（`ChangelogSheetTest`） | 5 项通过 |
 | 位深解析（FLAC/WAV/AIFF）/ 码率估算 / 格式化 | 同上（`TrackInfoTest`） | 13 项通过 |

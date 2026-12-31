@@ -7,7 +7,7 @@
 An Android player that just wants your local music to sound good.
 
 ![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)
-![Version](https://img.shields.io/badge/version-2.18.2-1f6feb)
+![Version](https://img.shields.io/badge/version-2.19.0-1f6feb)
 ![Size](https://img.shields.io/badge/APK-~5.2%20MB-2ea043)
 [![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
@@ -61,6 +61,7 @@ No accounts, no ads, no analytics SDKs. Songs, playlists, favorites, settings an
 - Cycle playback modes with one tap: Play in order → Repeat all → Repeat one → Shuffle.
 - Playback speed 0.5–2.0× (in 0.05 steps), pitch ±6 semitones and a system 5-band equalizer (7 presets; silently falls back on unsupported devices or Bluetooth outputs).
 - Sleep timer: stop after 15 / 30 / 60 minutes, a custom 1–720 minutes, the current song or the current queue, with a 10-second fade-out.
+- The now-playing action row has 5 buttons by default: Sleep timer, Speed & pitch, Equalizer, Add to favorites and Add to playlist; reorder, replace, remove or add up to 5 (also Song details, Share audio file, Share song info, Play next and Add to queue) or restore defaults in Settings → Now playing appearance → Now playing → Player page action buttons; all 12 themes are supported and the lyrics page hides the row.
 
 ### 🎨 Every song gets its own color
 
@@ -83,7 +84,7 @@ No accounts, no ads, no analytics SDKs. Songs, playlists, favorites, settings an
 
 ## Download and install
 
-Get the latest APK (currently version 2.18.2, about 5.2 MB) from [Releases](https://github.com/Sanye223/Melody-Player/releases/latest) and install it on your phone.
+Get the latest APK (currently version 2.19.0, about 5.2 MB) from [Releases](https://github.com/Sanye223/Melody-Player/releases/latest) and install it on your phone.
 
 - Requires **Android 7.0 or later**.
 - On first launch, allow access to "Music and audio" (storage permission on older Android versions); Android 13+ also asks for notification permission for the media playback notification.
@@ -152,6 +153,6 @@ The APK is written to `MelodyPlayer/app/build/outputs/apk/debug/app-debug.apk`. 
 
 <div align="center">
 
-<sub><code>com.melody.player</code> · v2.18.2</sub>
+<sub><code>com.melody.player</code> · v2.19.0</sub>
 
 </div>

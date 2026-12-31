@@ -82,6 +82,8 @@ data class AppSettings(
     val snowfall: Boolean = false,
     /** 模糊主题的模糊强度（0~25）。 */
     val blurAmount: Int = SettingsRepository.DEFAULT_BLUR_AMOUNT,
+    /** 播放页操作行按钮（有序，0~5 个，不重复）；默认见 [PlayerActionButtons.DEFAULT_IDS]。 */
+    val playerActionButtons: List<String> = PlayerActionButtons.DEFAULT_IDS,
 
     // ------------------------------------------------------------ 主题与配色
     /** 纯黑 AMOLED 主题（仅深色模式生效）。 */
@@ -326,6 +328,7 @@ object SettingsRepository {
         val EQUALIZER_ENABLED = booleanPreferencesKey("equalizer_enabled")
         val EQUALIZER_PRESET = stringPreferencesKey("equalizer_preset")
         val EQUALIZER_BAND_LEVELS = stringPreferencesKey("equalizer_band_levels")
+        val PLAYER_ACTION_BUTTONS = stringPreferencesKey("player_action_buttons")
         val APP_ICON = stringPreferencesKey("app_icon")
         val RESUME_PLAYBACK = booleanPreferencesKey("resume_playback")
         val SCHEMA = intPreferencesKey("settings_schema")
@@ -540,6 +543,9 @@ object SettingsRepository {
                 carouselEffect = prefs[Keys.CAROUSEL_EFFECT] ?: false,
                 snowfall = prefs[Keys.SNOWFALL] ?: false,
                 blurAmount = clampBlurAmount(prefs[Keys.BLUR_AMOUNT] ?: DEFAULT_BLUR_AMOUNT),
+                playerActionButtons = PlayerActionButtons.decode(
+                    prefs[Keys.PLAYER_ACTION_BUTTONS]
+                ).map { it.id },
                 amoledBlack = prefs[Keys.AMOLED_BLACK] ?: false,
                 useManropeFont = prefs[Keys.USE_MANROPE_FONT] ?: false,
                 accentColor = prefs[Keys.ACCENT_COLOR] ?: 0,
@@ -830,6 +836,13 @@ object SettingsRepository {
         }
     }
 
+    /** 保存播放页操作行的按钮列表（有序、去重、0~5 个；未知 id 会被丢弃）。 */
+    suspend fun setPlayerActionButtons(context: Context, ids: List<String>) {
+        context.settingsDataStore.edit {
+            it[Keys.PLAYER_ACTION_BUTTONS] = PlayerActionButtons.sanitizeIds(ids).joinToString(",")
+        }
+    }
+
     suspend fun setAppIcon(context: Context, icon: String) {
         context.settingsDataStore.edit { it[Keys.APP_ICON] = clampAppIcon(icon) }
     }
@@ -879,6 +892,9 @@ object SettingsRepository {
             prefs[Keys.CAROUSEL_EFFECT] = settings.carouselEffect
             prefs[Keys.SNOWFALL] = settings.snowfall
             prefs[Keys.BLUR_AMOUNT] = clampBlurAmount(settings.blurAmount)
+            prefs[Keys.PLAYER_ACTION_BUTTONS] = PlayerActionButtons.encode(
+                PlayerActionButtons.sanitize(settings.playerActionButtons)
+            )
             prefs[Keys.AMOLED_BLACK] = settings.amoledBlack
             prefs[Keys.USE_MANROPE_FONT] = settings.useManropeFont
             prefs[Keys.ACCENT_COLOR] = settings.accentColor
