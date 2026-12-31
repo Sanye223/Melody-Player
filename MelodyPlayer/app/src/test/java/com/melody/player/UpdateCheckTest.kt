@@ -303,5 +303,28 @@ class UpdateCheckTest {
 
     // endregion
 
+    // region releaseNotesRawUrl
+
+    @Test
+    fun `raw 发布说明地址按 tag 与版本号拼接`() {
+        assertEquals(
+            "https://raw.githubusercontent.com/Sanye223/Melody-Player/v2.19.0/tools/release-notes/2.19.0.md",
+            UpdateChecker.releaseNotesRawUrl("v2.19.0", "2.19.0"),
+        )
+        assertEquals(
+            "https://raw.githubusercontent.com/Sanye223/Melody-Player/2.19.1/tools/release-notes/2.19.1.md",
+            UpdateChecker.releaseNotesRawUrl("2.19.1", "2.19.1"),
+        )
+    }
+
+    @Test
+    fun `raw 发布说明地址参数为空时返回 null`() {
+        assertNull(UpdateChecker.releaseNotesRawUrl("", "2.19.0"))
+        assertNull(UpdateChecker.releaseNotesRawUrl("v2.19.0", ""))
+        assertNull(UpdateChecker.releaseNotesRawUrl("  ", "2.19.0"))
+    }
+
+    // endregion
+
     // endregion
 }

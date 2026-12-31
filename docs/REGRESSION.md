@@ -311,3 +311,28 @@
 - [ ] 多语言逐语言 UI 实测（本次仅中文界面；新增 12 条译文由 `verify.py` 静态校验 + 单元测试覆盖）
 - [ ] 真机逐项验证（分享面板 / 歌曲详情 / 收藏 / 加入队列 / 桌面与系统返回手势等真机差异项）
 - 说明：模拟器中系统 BACK 键未收起播放页（疑似被 NavController 弹出底层路由），属既有行为，本次未改动，改用页面「收起」按钮收起播放页
+
+## 19. 2.19.1 修复：检查更新正文获取兜底（GitHub API 限流时仍显示更新内容）
+
+> 本节对应 2.19.1（versionCode 65）。问题来源：2.18.2 / 2.19.0 的检查更新只从 GitHub API 的 `body` 取发布正文；手机网络下 API 被匿名限流（HTTP 403）时走 `releases/latest` 跳转页兜底，只有版本号与链接、没有正文，弹层显示「更新内容暂时无法获取，可前往 GitHub 查看完整说明并下载。」。
+
+### 19.1 检查清单
+
+- [ ] GitHub API 正常返回 `body`：弹层照旧显示 Release 正文的「更新」小节，不触发额外请求
+- [ ] API 被限流 / 失败（跳转页兜底）：按 tag 读取 `https://raw.githubusercontent.com/Sanye223/Melody-Player/<tag>/tools/release-notes/<version>.md`，弹层显示该版本更新内容与底部「前往下载」按钮，不再显示兜底说明
+- [ ] raw 文件不可用（404 / 网络失败）时抓取 `releaseUrl` 的 Release 页面 HTML，提取 `markdown-body` 正文并转为弹层内容（标题 / 条目 / 段落 / 粗体 / 斜体 / 行内代码 / 链接 / 换行）
+- [ ] 只有 API、raw、Release 页面 HTML 全部拿不到正文时，弹层才显示兜底说明「更新内容暂时无法获取，可前往 GitHub 查看完整说明并下载。」
+- [ ] HTML 兜底只保留「更新」小节（安装 / 文档 / 致谢不显示），嵌套 `<div>` 不截断正文，HTML 实体（`&amp;` / `&lt;` / `&#39;` 等）正确还原
+- [ ] 行内代码中的下划线与星号（如 `player_action_buttons`）不再被误当作斜体 / 粗体标记清理
+- [ ] 关于页「检查更新」发现新版本后仍弹出更新内容弹层，标题「发现新版本 vX.Y.Z」与底部「前往下载」固定；前往下载打开对应 Release 页面
+- [ ] 更新日志顶部出现 2.19.1 两条中英条目；首次启动 / 更新后自动弹出更新日志
+- [ ] 2.19.0 的播放页操作按钮自定义等功能不受影响
+
+### 19.2 验证记录
+
+- [x] `tools/release.ps1`（未发布）：全量单测 **667 项 / 60 个测试类 / 0 失败 / 0 错误 / 0 跳过**（2.19.0 基线 656 项 / 59 类；新增 `ReleaseNotesHtmlTest` 8 项，`ReleaseNotesTest` 9 → 10 项，`UpdateCheckTest` 27 → 29 项）；`assembleRelease` **BUILD SUCCESSFUL**（2m）；产物 `MelodyPlayer/dist/Melody-Player-2.19.1-release.apk`，5,206,148 字节，SHA256 `73a1fd10035217e6374310fa7fb3e41cb4512dd689cc805e04434eeb289215b0`；`aapt2` 显示 `com.melody.player` versionCode 65 / versionName 2.19.1；`apksigner` 证书 `CN=Melody Player, O=Melody, C=CN`，SHA-256 `05d518316ed912b19d588565f6df6571f0f7410055c34bb6f686cd312d05d908` 与 2.19.0 一致；`build==dist` 哈希一致；mapping 归档 `backup/mappings/Melody-Player-2.19.1-mapping.txt.gz`，4,873,049 字节，SHA256 `1db317c31ad1a562d4af18466c0e8ee8699031179a14092dc70b0fee63f5cce7`
+- [x] 宿主机网络实测：`api.github.com/.../releases/latest` 匿名请求返回 **HTTP 403**；`raw.githubusercontent.com/.../v2.19.0/tools/release-notes/2.19.0.md` 返回 200（2389 字节）；`github.com/.../releases/tag/v2.19.0` 返回 200 且页面含 `markdown-body` 与「2.19.0 更新」正文
+- [x] 模拟器（MuMu `127.0.0.1:16384`）真实网络验证：临时构建标签 `2.18.0 (65)`（仅用于把线上 v2.19.0 识别为「新版本」，含本次修复代码；验证后已改为最终 2.19.1）覆盖安装后，关于页手动点「检查更新」→ 弹层标题「发现新版本 v2.19.0」，正文显示「2.19.0：播放页操作按钮自定义」标题与各条更新内容（不再显示兜底说明），底部「前往下载」按钮可见，截图 `exports/update-fix-2.19.1/01-popup.png`、UI 层级 `exports/update-fix-2.19.1/01-popup.xml`
+- [x] i18n：`verify.py` 7 套各 625 键；`extracted.json` 700 条；每语言 missing 106（93 条 `ChangelogSheet` 硬编码，含 2.19.0 / 2.19.1 更新日志新增 6 条中文文案 + 7 条 `AmllTtmlClient` 正则 + 6 条 `ReleaseNotes` 关键字，均非运行时文案）；模板 / 换行 / 片段 / 占位符错误 0；过期键每语言 31；zh-TW 同形 82、ja 9
+- [ ] 真机 / 逐语言 UI 实测（弹层文案与兜底说明由静态校验 + 单测覆盖，模拟器仅验证中文界面）
+- 说明：2.18.2 / 2.19.0 旧版本客户端仍使用旧代码，在 API 被限流时仍会显示兜底说明；安装 2.19.1 后恢复

@@ -31,6 +31,7 @@ object ReleaseNotesParser {
     private val inlineCode = Regex("`([^`]+)`")
     private val italicStars = Regex("(?<!\\*)\\*([^*\\n]+)\\*(?!\\*)")
     private val italicUnderscores = Regex("(?<!_)_([^_\\n]+)_(?!_)")
+    private val codePlaceholder = Regex("\u0000(\\d+)\u0000")
 
     private val updateHeadingKeywords = listOf("更新", "update", "what's new", "whats new")
     private val auxiliaryHeadingKeywords = listOf(
@@ -60,6 +61,12 @@ object ReleaseNotesParser {
     /** 清理行内 Markdown：图片 / 链接只保留可见文字，去掉粗体、斜体与行内代码标记。 */
     internal fun cleanInline(raw: String): String {
         var text = raw.trim()
+        // 先把行内代码整段收起来：代码里的下划线 / 星号（如 player_action_buttons）不是斜体标记。
+        val codeSpans = mutableListOf<String>()
+        text = inlineCode.replace(text) { match ->
+            codeSpans += match.groupValues[1]
+            "\u0000${codeSpans.lastIndex}\u0000"
+        }
         text = image.replace(text) { match ->
             val alt = match.groupValues[1].trim()
             if (alt.isEmpty()) "" else alt
@@ -75,10 +82,12 @@ object ReleaseNotesParser {
         }
         text = boldStars.replace(text) { it.groupValues[1] }
         text = boldUnderscores.replace(text) { it.groupValues[1] }
-        text = inlineCode.replace(text) { it.groupValues[1] }
         text = italicStars.replace(text) { it.groupValues[1] }
         text = italicUnderscores.replace(text) { it.groupValues[1] }
         text = text.replace(Regex("\\s+"), " ")
+        text = codePlaceholder.replace(text) { match ->
+            codeSpans.getOrElse(match.groupValues[1].toInt()) { "" }
+        }
         return text.trim()
     }
 

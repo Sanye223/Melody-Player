@@ -7,7 +7,7 @@
 ローカル音楽を、気持ちよく聴くためだけの Android プレイヤー。
 
 ![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)
-![Version](https://img.shields.io/badge/version-2.19.0-1f6feb)
+![Version](https://img.shields.io/badge/version-2.19.1-1f6feb)
 ![Size](https://img.shields.io/badge/APK-~5.2%20MB-2ea043)
 [![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
@@ -84,7 +84,7 @@
 
 ## ダウンロードとインストール
 
-[Releases](https://github.com/Sanye223/Melody-Player/releases/latest) から最新の APK（現在のバージョン 2.19.0、約 5.2 MB）をダウンロードし、スマートフォンにインストールしてください。
+[Releases](https://github.com/Sanye223/Melody-Player/releases/latest) から最新の APK（現在のバージョン 2.19.1、約 5.2 MB）をダウンロードし、スマートフォンにインストールしてください。
 
 - **Android 7.0 以上**が必要です。
 - 初回起動時に「音楽とオーディオ」へのアクセスを許可してください（古い Android ではストレージ権限）。Android 13 以降では、メディア再生通知のための通知権限も求められます。
@@ -153,6 +153,6 @@ APK は `MelodyPlayer/app/build/outputs/apk/debug/app-debug.apk` に出力され
 
 <div align="center">
 
-<sub><code>com.melody.player</code> · v2.19.0</sub>
+<sub><code>com.melody.player</code> · v2.19.1</sub>
 
 </div>

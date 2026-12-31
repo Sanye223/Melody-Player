@@ -7,13 +7,17 @@ import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
+import java.net.URLEncoder
 
 /** 从 GitHub Releases 解析出的最新版本信息。 */
 data class UpdateInfo(
     val latestVersion: String,
     val tagName: String,
     val releaseUrl: String,
-    /** Release 正文（Markdown）；通过 API 解析时取 `body`，跳转页兜底与缺失时为空字符串。 */
+    /**
+     * Release 正文（Markdown）。优先取 API 的 `body`；API 被限流或没有正文时，
+     * 依次回退到 raw 发布说明文件与 Release 页面 HTML，全部失败时为空字符串。
+     */
     val releaseNotes: String = "",
 )
 
@@ -30,6 +34,10 @@ object UpdateChecker {
     /** GitHub 最新 Release 跳转页：API 被匿名限流时的兜底来源。 */
     const val LATEST_RELEASE_PAGE_URL =
         "https://github.com/Sanye223/Melody-Player/releases/latest"
+
+    /** raw 发布说明文件（每个版本的 tag 内 `tools/release-notes/<version>.md`）的前缀。 */
+    const val RAW_RELEASE_NOTES_BASE =
+        "https://raw.githubusercontent.com/Sanye223/Melody-Player"
 
     private const val RELEASE_TAG_BASE =
         "https://github.com/Sanye223/Melody-Player/releases/tag/"
@@ -127,15 +135,79 @@ object UpdateChecker {
     }
 
     /**
+     * 某个 tag 的 raw 发布说明地址：`<RAW_RELEASE_NOTES_BASE>/<tag>/tools/release-notes/<version>.md`。
+     *
+     * 版本号或 tag 为空时返回 null。
+     */
+    fun releaseNotesRawUrl(tagName: String, version: String): String? {
+        val tag = tagName.trim()
+        val ver = version.trim()
+        if (tag.isEmpty() || ver.isEmpty()) return null
+        val encodedTag = URLEncoder.encode(tag, "UTF-8").replace("+", "%20")
+        val encodedVersion = URLEncoder.encode(ver, "UTF-8").replace("+", "%20")
+        return "$RAW_RELEASE_NOTES_BASE/$encodedTag/tools/release-notes/$encodedVersion.md"
+    }
+
+    /**
      * 请求 GitHub 最新 Release；任何失败都封装为 [Result.failure]，不向上抛异常。
      *
-     * 先请求 API（能拿到 `html_url`），失败时回退到 `releases/latest` 跳转页，
+     * 先请求 API（能拿到 `html_url` 与 `body`），失败时回退到 `releases/latest` 跳转页，
      * 避免匿名 API 限流（HTTP 403）导致检查更新直接失败。
+     *
+     * 拿到的正文为空时（API 失败或 Release 没有 `body`），再依次尝试：
+     * 1) 该 tag 下的 raw 发布说明文件 `tools/release-notes/<version>.md`；
+     * 2) 抓取 Release 页面 HTML，提取 `markdown-body` 正文并转为 Markdown。
+     * 这样即使 API 被匿名限流，手动检查更新的弹层也能显示更新内容。
      */
     suspend fun fetchLatestRelease(): Result<UpdateInfo> = withContext(Dispatchers.IO) {
         val apiResult = fetchLatestReleaseFromApi()
-        if (apiResult.isSuccess) return@withContext apiResult
-        fetchLatestReleaseFromPage()
+        val base = if (apiResult.isSuccess) apiResult else fetchLatestReleaseFromPage()
+        if (base.isFailure) return@withContext base
+        Result.success(withReleaseNotes(base.getOrThrow()))
+    }
+
+    /** 正文缺失时按 raw 发布说明 → Release 页面 HTML 的顺序补齐，全部失败保持空串。 */
+    private fun withReleaseNotes(info: UpdateInfo): UpdateInfo {
+        if (info.releaseNotes.isNotBlank()) return info
+        val notes = fetchReleaseNotesFromRaw(info.tagName, info.latestVersion)
+            ?: fetchReleaseNotesFromReleasePage(info.releaseUrl)
+            ?: return info
+        return info.copy(releaseNotes = notes)
+    }
+
+    private fun fetchReleaseNotesFromRaw(tagName: String, version: String): String? {
+        val url = releaseNotesRawUrl(tagName, version) ?: return null
+        return fetchText(url, "text/plain")?.trim()?.takeIf { it.isNotEmpty() }
+    }
+
+    private fun fetchReleaseNotesFromReleasePage(releaseUrl: String): String? {
+        val url = releaseUrl.trim()
+        if (!url.startsWith("https://github.com/") && !url.startsWith("http://github.com/")) {
+            return null
+        }
+        val html = fetchText(url, "text/html") ?: return null
+        return ReleaseNotesHtml.extractMarkdown(html).trim().takeIf { it.isNotEmpty() }
+    }
+
+    /** GET 一个文本资源；非 200、网络异常或空响应返回 null，不向上抛异常（取消除外）。 */
+    private fun fetchText(url: String, accept: String): String? {
+        var connection: HttpURLConnection? = null
+        return try {
+            connection = openConnection(url, accept)
+            val code = connection.responseCode
+            if (code != HttpURLConnection.HTTP_OK) {
+                null
+            } else {
+                connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    .takeIf { it.isNotBlank() }
+            }
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            null
+        } finally {
+            runCatching { connection?.disconnect() }
+        }
     }
 
     private fun fetchLatestReleaseFromApi(): Result<UpdateInfo> {

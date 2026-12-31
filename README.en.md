@@ -7,7 +7,7 @@
 An Android player that just wants your local music to sound good.
 
 ![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)
-![Version](https://img.shields.io/badge/version-2.19.0-1f6feb)
+![Version](https://img.shields.io/badge/version-2.19.1-1f6feb)
 ![Size](https://img.shields.io/badge/APK-~5.2%20MB-2ea043)
 [![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
@@ -84,7 +84,7 @@ No accounts, no ads, no analytics SDKs. Songs, playlists, favorites, settings an
 
 ## Download and install
 
-Get the latest APK (currently version 2.19.0, about 5.2 MB) from [Releases](https://github.com/Sanye223/Melody-Player/releases/latest) and install it on your phone.
+Get the latest APK (currently version 2.19.1, about 5.2 MB) from [Releases](https://github.com/Sanye223/Melody-Player/releases/latest) and install it on your phone.
 
 - Requires **Android 7.0 or later**.
 - On first launch, allow access to "Music and audio" (storage permission on older Android versions); Android 13+ also asks for notification permission for the media playback notification.
@@ -153,6 +153,6 @@ The APK is written to `MelodyPlayer/app/build/outputs/apk/debug/app-debug.apk`. 
 
 <div align="center">
 
-<sub><code>com.melody.player</code> · v2.19.0</sub>
+<sub><code>com.melody.player</code> · v2.19.1</sub>
 
 </div>

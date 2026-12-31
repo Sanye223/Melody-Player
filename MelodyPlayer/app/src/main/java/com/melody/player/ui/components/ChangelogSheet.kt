@@ -33,6 +33,18 @@ internal data class ChangelogEntry(
 
 internal val changelogEntries: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "2.19.1",
+        date = "2027-01-01",
+        itemsZh = listOf(
+            "修复检查更新弹层拿不到更新内容：GitHub API 被匿名限流或没有返回正文时，改为读取该版本标签下的 raw 发布说明文件；仍不可用时抓取 Release 页面正文并解析，只有全部来源都失败才显示兜底说明",
+            "更新内容解析修正：行内代码里的下划线与星号（如 player_action_buttons）不再被误当作斜体 / 粗体标记清理；HTML 兜底中的标题、条目与行内标记正确还原",
+        ),
+        itemsEn = listOf(
+            "Fixed the update-details sheet failing to load release notes: when the GitHub API is rate-limited or returns no body, the app now reads tools/release-notes/<version>.md from that release tag, then falls back to extracting the rendered release page HTML; the fallback notice only appears when every source fails",
+            "Fixed release-note parsing: underscores and asterisks inside inline code (such as player_action_buttons) are no longer treated as italic / bold markers, and headings, bullets and inline markup from the HTML fallback are restored correctly",
+        ),
+    ),
+    ChangelogEntry(
         version = "2.19.0",
         date = "2027-01-01",
         itemsZh = listOf(

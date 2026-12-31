@@ -1,6 +1,6 @@
 {
   "generatedFrom": "MelodyPlayer/app/src/main/java",
-  "total": 698,
+  "total": 700,
   "entries": [
     {
       "key": "QQ音乐",
@@ -610,58 +610,58 @@
       "key": "更新",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/data/ReleaseNotes.kt:35"
+        "app/src/main/java/com/melody/player/data/ReleaseNotes.kt:36"
       ]
     },
     {
       "key": "安装",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/data/ReleaseNotes.kt:37"
+        "app/src/main/java/com/melody/player/data/ReleaseNotes.kt:38"
       ]
     },
     {
       "key": "下载",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/data/ReleaseNotes.kt:37"
+        "app/src/main/java/com/melody/player/data/ReleaseNotes.kt:38"
       ]
     },
     {
       "key": "文档",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/data/ReleaseNotes.kt:37"
+        "app/src/main/java/com/melody/player/data/ReleaseNotes.kt:38"
       ]
     },
     {
       "key": "致谢",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/data/ReleaseNotes.kt:37"
+        "app/src/main/java/com/melody/player/data/ReleaseNotes.kt:38"
       ]
     },
     {
       "key": "许可",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/data/ReleaseNotes.kt:37"
+        "app/src/main/java/com/melody/player/data/ReleaseNotes.kt:38"
       ]
     },
     {
       "key": "更新检查失败（HTTP $code）",
       "occurrences": 2,
       "locations": [
-        "app/src/main/java/com/melody/player/data/UpdateChecker.kt:147",
-        "app/src/main/java/com/melody/player/data/UpdateChecker.kt:172"
+        "app/src/main/java/com/melody/player/data/UpdateChecker.kt:219",
+        "app/src/main/java/com/melody/player/data/UpdateChecker.kt:244"
       ]
     },
     {
       "key": "无法解析最新版本信息",
       "occurrences": 2,
       "locations": [
-        "app/src/main/java/com/melody/player/data/UpdateChecker.kt:154",
-        "app/src/main/java/com/melody/player/data/UpdateChecker.kt:178"
+        "app/src/main/java/com/melody/player/data/UpdateChecker.kt:226",
+        "app/src/main/java/com/melody/player/data/UpdateChecker.kt:250"
       ]
     },
     {
@@ -1036,648 +1036,662 @@
       ]
     },
     {
-      "key": "播放页操作按钮补齐为默认 5 个：睡眠定时、倍速与音调、均衡器、收藏、添加到歌单；12 套主题统一，歌词页不显示",
+      "key": "修复检查更新弹层拿不到更新内容：GitHub API 被匿名限流或没有返回正文时，改为读取该版本标签下的 raw 发布说明文件；仍不可用时抓取 Release 页面正文并解析，只有全部来源都失败才显示兜底说明",
       "occurrences": 1,
       "locations": [
         "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:39"
       ]
     },
     {
-      "key": "新增「播放页操作按钮」自定义页（设置 → 播放页外观 → 正在播放）：支持拖动排序、替换（替换成已占用动作时两者互换）、移除（可减到 0 个，整行隐藏并回收留白）、添加（最多 5 个，满 5 个置灰）与恢复默认；动作池 10 个，另含歌曲详情、分享音频文件、分享歌曲信息、下一首播放、加入播放队列",
+      "key": "更新内容解析修正：行内代码里的下划线与星号（如 player_action_buttons）不再被误当作斜体 / 粗体标记清理；HTML 兜底中的标题、条目与行内标记正确还原",
       "occurrences": 1,
       "locations": [
         "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:40"
       ]
     },
     {
+      "key": "播放页操作按钮补齐为默认 5 个：睡眠定时、倍速与音调、均衡器、收藏、添加到歌单；12 套主题统一，歌词页不显示",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:51"
+      ]
+    },
+    {
+      "key": "新增「播放页操作按钮」自定义页（设置 → 播放页外观 → 正在播放）：支持拖动排序、替换（替换成已占用动作时两者互换）、移除（可减到 0 个，整行隐藏并回收留白）、添加（最多 5 个，满 5 个置灰）与恢复默认；动作池 10 个，另含歌曲详情、分享音频文件、分享歌曲信息、下一首播放、加入播放队列",
+      "occurrences": 1,
+      "locations": [
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:52"
+      ]
+    },
+    {
       "key": "播放页的均衡器按钮点击直接弹出均衡器弹窗（总开关、预设、5 段滑杆、重置、完成），总开关开启时按钮高亮；添加到歌单、歌曲详情、分享与 Toast 提示同步接入",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:41"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:53"
       ]
     },
     {
       "key": "按钮顺序与选择随备份 JSON 导出 / 恢复（旧备份按默认 5 个），7 套语言新增 12 条操作按钮相关译文",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:42"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:54"
       ]
     },
     {
       "key": "关于页检查更新发现新版本时，弹出更新内容弹层（与更新日志同款底部弹层）：默认露出约 50% 屏高，上滑可展开至状态栏下沿，点遮罩、按返回键或下拉关闭",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:55"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:67"
       ]
     },
     {
       "key": "弹层读取 GitHub Release 正文并只展示其中的「更新」内容：自动清理粗体、行内代码、链接与图片等 Markdown 标记；底部固定「前往下载」按钮（关于页行内不再单独显示下载按钮），点击直接打开对应版本的 Release 页面",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:56"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:68"
       ]
     },
     {
       "key": "只能拿到版本号、拿不到发布正文时（例如接口被限流走了跳转页兜底），弹层显示说明文字，仍可前往 GitHub 查看完整内容并下载",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:57"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:69"
       ]
     },
     {
       "key": "修复逐字歌词与手动导入的翻译：补齐 AMLL / 网易云 YRC / QQ QRC / 酷狗 KRC 来源标签、请求超时 / 失败提示与歌词文件校验提示在 7 套语言中的译文，非中文界面不再回退显示中文原文",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:69"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:81"
       ]
     },
     {
       "key": "新增逐字歌词：自动匹配 AMLL TTML / 网易云 YRC / QQ QRC / 酷狗 KRC，跟随播放逐字高亮；没有逐字时间轴时回退到逐行歌词（QQ 音乐 / LRCLIB）",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:79"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:91"
       ]
     },
     {
       "key": "手动导入支持 .lrc（含增强 LRC）、.ttml、.yrc、.qrc、.krc；同名的本地逐字歌词文件优先加载；可解密的加密 KRC / QRC 自动解密，解析失败会明确提示",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:80"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:92"
       ]
     },
     {
       "key": "歌词搜索面板可同时搜索逐字与逐行来源：候选显示逐字 / 行级、来源与时长，点选即保存为手动歌词并优先使用；关闭自动在线歌词时仍可手动搜索",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:81"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:93"
       ]
     },
     {
       "key": "内嵌的逐行歌词会先显示，后台逐字歌词命中后平滑替换、不再闪一下；在线歌词按来源缓存到本机，下次播放无需重新联网",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:82"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:94"
       ]
     },
     {
       "key": "播放页的播放模式按钮补全为四态循环：顺序播放 → 列表循环 → 单曲循环 → 随机播放，图标与提示同步变化",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:83"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:95"
       ]
     },
     {
       "key": "默认歌词字号调整为 1.2×（19.2sp）；升级时旧的默认字号会自动迁移到新默认，自己设置过的字号保留",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:84"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:96"
       ]
     },
     {
       "key": "关于页新增「开源致谢」分组：所有条目可点击跳转到对应的 GitHub 仓库；Jetpack Compose 与 Media3 拆分为独立条目，并补充 MeiloX、accompanist-lyrics-ui、jixunmoe-go/qrc、Coil、AMLL Hub、AMLL TTML DB 与 LRCLIB 等的致谢",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:85"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:97"
       ]
     },
     {
       "key": "新增「上次播放续播」：重新打开 App（包括进程被杀 / 重启后）恢复上次的歌曲、播放队列、进度、随机顺序与循环模式；停在原进度、不自动播放，曲库中已不存在的曲目自动跳过",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:101"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:113"
       ]
     },
     {
       "key": "设置 → 播放新增「记住上次播放」开关（默认开启）：关闭后不保存也不恢复播放现场；播放队列与进度不写入备份 JSON",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:102"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:114"
       ]
     },
     {
       "key": "睡眠定时增强：新增自定义 1~720 分钟、播完当前歌曲与播完当前队列；停止前最后 10 秒线性渐弱淡出",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:103"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:115"
       ]
     },
     {
       "key": "播放页睡眠定时 / 倍速 / 收藏的激活态改为跟随当前歌曲封面主色（不再是主题蓝）；播放队列的随机开关、当前曲高亮与拖动手柄也跟随封面主色",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:104"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:116"
       ]
     },
     {
       "key": "圆形主题进度环支持按住 / 拖动调整进度：点环上任意位置跳转，播放中保持继续播放、暂停时保持暂停",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:117"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:129"
       ]
     },
     {
       "key": "收听统计新增「今日」统计（今日播放次数 / 今日收听时长 / 今日听过的曲目），卡片样式与总览卡片统一",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:118"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:130"
       ]
     },
     {
       "key": "收听统计柱状图改为按住 0.3 秒显示详情，长按后直接上下滑即可滚动页面并收起提示",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:119"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:131"
       ]
     },
     {
       "key": "「我的音乐」随机播放按钮改为圆形纯图标，颜色跟随当前歌曲封面主色；每次点击随机挑选第一首歌",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:120"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:132"
       ]
     },
     {
       "key": "修复点击随机播放时迷你播放器闪一帧蓝色：提前预取并缓存封面主色，取色期间沿用上一首颜色",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:121"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:133"
       ]
     },
     {
       "key": "播放页主题精简为 12 套：移除全屏、卡片、迷你、模糊卡片、半露与经典；移除「封面样式」设置，各主题按自带封面位置显示封面，旧设置自动回退到自适应",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:135"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:147"
       ]
     },
     {
       "key": "播放页底部适配三键导航栏与手势导航：进度条、控制区与底部面板不再被系统导航栏遮挡，带底部面板的主题面板底边贴住导航栏",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:136"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:148"
       ]
     },
     {
       "key": "调整播放页留白：睡眠 / 倍速 / 收藏操作行移到歌曲信息正下方，上下留白更均匀；顶栏歌名不再与封面页信息重复",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:137"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:149"
       ]
     },
     {
       "key": "修复播放速度弹窗在部分机型上预设按钮文字换行，并加大播放速度与音调弹窗的行距",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:138"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:150"
       ]
     },
     {
       "key": "更新日志正文字号放大，并补齐 GitHub 上发布过的全部历史版本（2.12.2 / 2.11.0 / 2.6.1）",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:139"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:151"
       ]
     },
     {
       "key": "迷你播放器深色模式下收藏、上一曲、下一曲图标提亮；极简主题底部进度条底部留白加大",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:140"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:152"
       ]
     },
     {
       "key": "歌单详情拖动左侧手柄排序时，拖到列表下边缘或上边缘会自动滚动（与播放队列同一手感：越靠近边缘越快），长歌单可以把曲目一拖到底 / 一拖到顶",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:155"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:167"
       ]
     },
     {
       "key": "被拖动的曲目改为浮在列表上层跟随手指，浮层始终留在列表视口内：自动滚动时贴住上 / 下边缘，列表滚到顶 / 底后回到对应槽位；即使原位置滚出屏幕也不会中断拖动，轻点手柄不会误触发拖动",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:156"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:168"
       ]
     },
     {
       "key": "同步修正播放队列拖动排序：自动滚动途中被拖行同样贴住列表上 / 下边缘，不再短暂滚出视口",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:157"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:169"
       ]
     },
     {
       "key": "For you「新音乐混音」对齐上游：只从没听过或 30 天没听过的曲目里抽取，候选不足 10 首时整块隐藏；改为 5 列斜切拼贴（8 张封面 + 2×2 文字卡），点文字卡从第 1 首起按顺序播放，点单张封面则插播到下一首",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:169"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:181"
       ]
     },
     {
       "key": "For you 快捷按钮升级为历史播放 / 最近添加 / 最多播放 / 我的最爱：恢复「最多播放」入口，「我的最爱」回到快捷区并取代「随机播放」",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:170"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:182"
       ]
     },
     {
       "key": "新增「每日推荐」（按收听统计与收藏每日更新，最多 12 首，点标题查看全部）、「最近添加」分区与「最近 7 天」收听摘要卡片（点卡片进入收听统计）",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:171"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:183"
       ]
     },
     {
       "key": "设置 → 外观新增「显示首页横幅」「显示新音乐混音」开关（默认开启）；关闭横幅后首页只显示紧凑的头像、问候语与昵称行",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:172"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:184"
       ]
     },
     {
       "key": "收听统计的「收听时段分布」与「最近 30 天播放趋势」柱状图支持按住 / 拖动柱子，在该柱子上方查看时间或日期、播放次数与实际收听时长；柱宽上限 24dp 并在槽位居中，最近 7 天趋势图的柱子不再过粗",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:173"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:185"
       ]
     },
     {
       "key": "修复：空曲库下「重新扫描」无响应；新音乐混音在曲库不足 8 首时的空白格、文案与起始下标问题；无播放记录时「最多播放」不可点",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:174"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:186"
       ]
     },
     {
       "key": "新增收听统计页：For you 顶栏柱状图入口，支持最近 7 天 / 30 天 / 全部；展示总播放次数、收听时长、听过的曲目数、最常听歌曲 / 专辑 / 艺术家、24 小时时段分布、30 天趋势与最近播放",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:189"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:201"
       ]
     },
     {
       "key": "收听时长改为按实际播放时间累计：暂停不计，暂停 / 切歌 / 每约 30 秒自动保存；旧播放记录没有实际时长时按曲目时长估算",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:190"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:202"
       ]
     },
     {
       "key": "歌词页支持重新搜索歌词：合并搜索 QQ 音乐与 LRCLIB，点选结果即可应用为手动歌词，并可在歌词来源处移除；关闭自动在线歌词时仍可手动搜索",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:191"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:203"
       ]
     },
     {
       "key": "歌单支持导入 / 导出 M3U：歌单页菜单导入新建歌单（重名自动加序号），详情页菜单导出 UTF-8 M3U；歌单详情曲目改用左侧拖动手柄排序，移除上下箭头",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:192"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:204"
       ]
     },
     {
       "key": "播放统计随备份与恢复导出导入并兼容旧备份；新增文案同步 8 种语言；工程目录更名为 MelodyPlayer",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:193"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:205"
       ]
     },
     {
       "key": "主页面记住上次滚动位置：For you、歌曲、专辑、艺术家、歌单重新打开后回到上次浏览位置（列表与网格分别记忆）",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:207"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:219"
       ]
     },
     {
       "key": "播放队列与更新日志弹层支持预测性返回手势跟手拖动，取消回弹、提交关闭；补充无障碍标题与关闭操作描述",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:208"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:220"
       ]
     },
     {
       "key": "改用正式签名发布：后续版本可直接覆盖升级；旧 debug 签名版本需先卸载重装，建议先导出备份",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:209"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:221"
       ]
     },
     {
       "key": "新增 GitHub Actions CI、仓库内发布脚本与 R8 mapping 归档",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:210"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:222"
       ]
     },
     {
       "key": "播放队列与更新日志弹层按 Material 3 标准重做：28dp 顶部圆角、MD3 拖拽手柄、标准遮罩与色调高度",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:223"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:235"
       ]
     },
     {
       "key": "交互改为 MD3 标准：拖动跟手、56dp 位置阈值 / 125dp/s 速度阈值、300ms FastOutSlowIn 回弹；播放队列固定露出约 9 行，不再展开全屏",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:224"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:236"
       ]
     },
     {
       "key": "更新日志默认 50% 屏高，上滑可展开至状态栏下沿；点击空白处、按返回键、按住手柄或列表下拉即可关闭，不再显示右上角关闭按钮",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:225"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:237"
       ]
     },
     {
       "key": "打开软件时记忆上次停留的底部页面（For you / 歌曲 / 专辑 / 艺术家 / 歌单）",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:226"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:238"
       ]
     },
     {
       "key": "开启 R8 代码压缩与资源压缩，安装包体积从约 16MB 降到约 4.8MB，功能与界面保持不变",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:239"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:251"
       ]
     },
     {
       "key": "更新日志弹窗改为参考播放队列的自定义底部弹层：默认约 60% 屏高，上滑跟手展开至状态栏下沿，不覆盖通知栏 / 状态栏",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:249"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:261"
       ]
     },
     {
       "key": "全屏态下滑先收回约 60% 并停住，再下滑关闭；标题固定、内容区滚动，点遮罩 / 关闭按钮 / 返回键均可收起",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:250"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:262"
       ]
     },
     {
       "key": "更新或首次安装后第一次打开自动弹出更新日志，记录已读版本后不再重复弹出",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:261"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:273"
       ]
     },
     {
       "key": "更新日志弹窗默认约 60% 屏高，在顶部继续上滑可展开到全屏，内容在弹窗内滚动查看",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:262"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:274"
       ]
     },
     {
       "key": "通知栏新增「随机播放」与「收藏当前歌曲」按钮，图标状态与 App 内实时同步",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:273"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:285"
       ]
     },
     {
       "key": "通知栏小图标换成应用自己的音符图标",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:274"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:286"
       ]
     },
     {
       "key": "关于页「更新日志」改为应用内底部弹窗，直接查看历史更新内容",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:275"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:287"
       ]
     },
     {
       "key": "播放队列拖到列表边缘自动滚动，折叠态随滚动展开到全屏",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:287"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:299"
       ]
     },
     {
       "key": "新增 4 款 MD3 风格应用图标（浅蓝 / 紫色 / 深色 / 单色），切换不闪退",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:288"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:300"
       ]
     },
     {
       "key": "播放页睡眠按钮改为未开启空心、开启实心，颜色与相邻按钮一致",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:289"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:301"
       ]
     },
     {
       "key": "新增播放速度（0.5–2.0×）与音调（-6~+6 半音）、5 段均衡器与预设",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:290"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:302"
       ]
     },
     {
       "key": "新增备份与恢复（JSON 导出 / 导入，支持合并恢复与覆盖恢复）",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:291"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:303"
       ]
     },
     {
       "key": "设置页改为按类型归类的二级菜单，语言入口留在首页",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:305"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:317"
       ]
     },
     {
       "key": "新增独立关于页、GPL-3.0 许可证页与检查更新",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:306"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:318"
       ]
     },
     {
       "key": "网格大小精简为 1~4 列，For you 首页专辑恢复默认方形卡片",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:317"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:329"
       ]
     },
     {
       "key": "全部 18 套主题的睡眠 / 收藏按钮与分页圆点跟随封面滑动",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:318"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:330"
       ]
     },
     {
       "key": "播放队列手势重做：折叠态上滑展开、下滑两段式收起",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:319"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:331"
       ]
     },
     {
       "key": "歌曲 / 专辑 / 艺术家 / 歌单右上角改为两级菜单，艺术家可显示专辑艺术家",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:331"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:343"
       ]
     },
     {
       "key": "修复歌词页切换时封面下移与底栏标签折行错位",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:332"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:344"
       ]
     },
     {
       "key": "重做歌词页进度条跳转弹簧动效，高亮行落点回到视口 24%",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:343"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:355"
       ]
     },
     {
       "key": "修复大幅滑动歌词后滚入末尾空白、2 秒后才回正的问题",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:353"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:365"
       ]
     },
     {
       "key": "歌词页隐藏睡眠 / 收藏按钮与分页圆点；网格样式与排序移到各页右上角菜单",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:363"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:375"
       ]
     },
     {
       "key": "歌单页新增卡片列表 / 双列网格样式",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:364"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:376"
       ]
     },
     {
       "key": "新增 18 套播放页主题、6 种封面样式、8 种切换动效与 7 款桌面小组件",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:375"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:387"
       ]
     },
     {
       "key": "新增 AMOLED、Manrope 字体、自定义主色与 8 种语言",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:376"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:388"
       ]
     },
     {
       "key": "应用名改为 Melody Player，包名统一为 com.melody.player；旧版 Melody Retro（com.melody.retro）保留为独立应用，收藏、播放历史和设置不会自动迁移",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:387"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:399"
       ]
     },
     {
       "key": "新增睡眠定时：15 / 30 / 60 分钟后自动暂停，或播完当前歌曲后暂停，关闭播放页后仍然有效",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:388"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:400"
       ]
     },
     {
       "key": "修复在线歌词与封面搜索：改用联想搜索 + 单曲详情补齐专辑、时长与封面，标题带括号等说明时自动精简关键词，LRCLIB 支持精简标题重试",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:389"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:401"
       ]
     },
     {
       "key": "切歌时请求取消不再误报错误或覆盖新歌歌词；无音频权限时权限页底部不再露出多余面板",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:390"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:402"
       ]
     },
     {
       "key": "新增 For you 首页：最近播放歌手的横幅与问候语、历史播放 / 最近添加 / 我的最爱 / 随机播放入口、新音乐混音拼贴、最多播放与最近播放的专辑 / 艺术家分组，全部可点进对应列表",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:403"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:415"
       ]
     },
     {
       "key": "新增收藏（我的最爱）：播放页顶栏与迷你播放器的心形收藏，收藏列表显示每首的播放次数",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:404"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:416"
       ]
     },
     {
       "key": "播放历史与次数分离：点开播放立即进历史，播放满 30 秒才计一次数；历史页可切换「最近播放排序 / 播放次数排序」",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:405"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:417"
       ]
     },
     {
       "key": "新增个人资料：自定义 For you 横幅图与昵称",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:406"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:418"
       ]
     },
     {
       "key": "统一圆角梯度、迷你播放器顶边分界线、专辑与艺术家页补刷新入口、歌词来源标轻量化；修复二级页返回后不能立刻触控",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:407"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:419"
       ]
     },
     {
       "key": "首个公开发布版本（Melody Retro）：本地音乐播放器，主题色随当前歌曲封面实时提取",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:421"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:433"
       ]
     },
     {
       "key": "歌曲页顶栏常驻，搜索按钮固定在右上角，点开在标题下方展开搜索栏",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:422"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:434"
       ]
     },
     {
       "key": "播放页抽屉整块跟手平移，迷你播放器长在面板顶部，跟着手指一起上移、淡出",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:423"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:435"
       ]
     },
     {
       "key": "修复抽屉收起位置算错导致面板连同迷你播放器被推出屏幕",
       "occurrences": 1,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:424"
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:436"
       ]
     },
     {
       "key": "更新日志",
       "occurrences": 3,
       "locations": [
-        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:456",
         "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:468",
+        "app/src/main/java/com/melody/player/ui/components/ChangelogSheet.kt:480",
         "app/src/main/java/com/melody/player/ui/screens/AboutScreen.kt:373"
       ]
     },

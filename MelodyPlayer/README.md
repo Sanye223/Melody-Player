@@ -4,7 +4,7 @@
 **视觉层完全按 [RetroMusicPlayer](https://github.com/RetroMusicPlayer/RetroMusicPlayer) 的设计语言重做**：
 配色由当前歌曲封面决定、整屏竖向渐变、通栏迷你播放器、紧凑网格。
 
-- 包名 `com.melody.player`，应用名「Melody Player」，版本 **2.19.0**，目录 `MelodyPlayer/`
+- 包名 `com.melody.player`，应用名「Melody Player」，版本 **2.19.1**，目录 `MelodyPlayer/`
 - 最低支持 **Android 7.0（API 24）**，目标 **Android 15（API 35）**
 - 这是项目当前**唯一**的版本。早期基于 Material Design 3 动态取色的「旋律」曾使用
   `com.melody.player`，1.6.2 版已移除；2.12 起 **Melody Player** 重新使用这个 applicationId。
@@ -660,8 +660,17 @@ FLAC、部分 WAV 的容器头里没有 `KEY_BIT_RATE`（无损是恒定质量 V
 | 均衡器弹窗共享 | 新增 `ui/components/EqualizerDialog.kt`：从 `PlaybackSettingsScreen` 抽出共享的 `equalizerPresetLabel`、`formatEqualizerLevel`、`EqualizerPresetRow`、`EqualizerBandSliders`、`EqualizerPresetPickerDialog`、`EqualizerDialog`（总开关 / 预设 / 5 段滑杆 / 重置 / 完成），设置页与播放页共用；`PlaybackSettingsScreen` 改为复用，行为不变。 |
 | 分享工具 | 新增 `ui/components/TrackShare.kt`：`showAppToast` / `shareTrackAudio`（`FileProvider` 分享音频文件）/ `shareTrackInfo`（分享歌名、歌手、专辑文字）；`SongMenu.kt` 的分享委托过去，系统分享面板行为不变。 |
 | 设置入口与自定义子页 | `ui/screens/SettingsScreen.kt` 的 `PlaybackAppearanceSettingsScreen` 在「正在播放」分组新增「播放页操作按钮」行（`Icons.Rounded.Tune`），副标题以「 · 」拼各动作名，空时显示「已隐藏」。新增 `ui/screens/PlaybackActionButtonsScreen.kt`：行 = 拖动手柄 → 图标 → 名称 →「替换」「移除」，拖动手柄经 `detectDragGestures` 跨槽调用 `PlayerActionButtons.move` 排序；替换弹 10 动作列表（当前已选打勾、被占用项显示「互换」）；底部固定「添加动作」「恢复默认」（满 5 个时添加置灰）；空态提示「还没有操作按钮」。`ui/AppRoot.kt` 新增路由 `Routes.SETTINGS_PLAYBACK_ACTIONS = "settings/playback-actions"`，并把 `settings` / `currentTrack` / 均衡器回调传给 `PlayerSheetContent`。 |
-| 多语言 | 7 套 `assets/i18n/*.json` 新增 12 条文案（613 → 625 键）：播放页操作按钮、正在播放、替换、移除、添加动作、恢复默认、已隐藏、已设为下一首播放、已加入播放队列，以及分享相关文案；`tools/i18n/extracted.json` 更新为 698 条；`verify.py` 每语言 625 键、缺失 104（91 条 `ChangelogSheet` 硬编码，含 2.19.0 更新日志 4 条 + 7 条 `AmllTtmlClient` 正则 + 6 条 `ReleaseNotes` 关键字，均非运行时文案）、模板 / 换行 / 片段 / 占位符错误 0。 |
+| 多语言 | 7 套 `assets/i18n/*.json` 新增 12 条文案（613 → 625 键）：播放页操作按钮、正在播放、替换、移除、添加动作、恢复默认、已隐藏、已设为下一首播放、已加入播放队列，以及分享相关文案；`tools/i18n/extracted.json` 更新为 698 条；`verify.py` 每语言 625 键、缺失 104（91 条 `ChangelogSheet` 硬编码，含 2.19.0 更新日志 4 条 + 7 条 `AmllTtmlClient` 正则 + 6 条 `ReleaseNotes` 关键字，均非运行时文案）；2.19.1 更新日志再新增 2 条后 `extracted.json` 为 700 条、缺失 106（93 条 `ChangelogSheet` 硬编码）、模板 / 换行 / 片段 / 占位符错误 0。 |
 | 测试 | 新增 `PlayerActionButtonsTest`（16 项：默认 5 个、编解码、去重截断、替换互换、移除 / 添加 / 恢复默认、拖动 move、可用动作、`playbackActionRowMetrics` 在 360dp / 320dp / 280dp / 250dp 与 0 个按钮时的自适应）；`BackupLogicTest` 11 → 15 项（`playerActionButtons` 往返、旧备份缺字段回退默认、空数组、未知 / 重复 / 超 5 清理、自定义顺序往返）。全量 `testDebugUnitTest` **656 项 / 59 个测试类 / 0 失败 / 0 错误 / 0 跳过**；`assembleRelease` 成功（同版本 2.18.2 / versionCode 63、同正式签名，产物 5,206,148 字节，未覆盖 `dist/` 已发布包）。 |
+
+### 6.12 2.19.1 修复：检查更新正文获取兜底
+
+| 模块 | 实现要点 |
+| --- | --- |
+| 兜底顺序 | `data/UpdateChecker.kt`：`fetchLatestRelease()` 先请求 GitHub API（取 `body`）；API 失败回退 `releases/latest` 跳转页取 tag / 版本；若正文仍为空，`withReleaseNotes()` 依次尝试：① 该 tag 下的 raw 发布说明文件（`releaseNotesRawUrl(tagName, version)` → `https://raw.githubusercontent.com/Sanye223/Melody-Player/<tag>/tools/release-notes/<version>.md`，参数为空返回 null）；② 抓取 `releaseUrl` 的 Release 页面 HTML，交给 `ReleaseNotesHtml.extractMarkdown` 提取正文并转成 Markdown；全部失败保持空串（弹层显示兜底说明）。`fetchText` 对非 200 / 网络异常 / 空响应返回 null，协程取消照常抛出。 |
+| HTML 页面兜底 | 新增 `data/ReleaseNotesHtml.kt`：找到第一个 `class` 含 `markdown-body` 的 `<div>`，按 `<div>` 嵌套深度取到配对的 `</div>`；把 `h1~h6` → `#` 标题、`li` → `-` 条目、`p` → 段落、`<br>` → 换行、`strong/b` → `**`、`em/i` → `*`、`code` → 反引号、`a href` → `[文字](链接)`、`img alt` → 文字；去掉其余标签并还原 HTML 实体（含数字实体）。已转换的块先暂存、再清理剩余标签，避免解码出的 `<` `>` 被误删。 |
+| 解析修正 | `data/ReleaseNotes.kt` 的 `cleanInline` 先用占位符保护行内代码内容，再清理粗体 / 斜体 / 链接，最后还原，`player_action_buttons` 这类含下划线或星号的代码不再被破坏。 |
+| 测试 | 新增 `ReleaseNotesHtmlTest`（8 项：真实结构页提取更新小节、只取 `markdown-body` 并停在配对闭合标签、嵌套 div 不截断、HTML 实体与小于号、粗体 / 斜体 / 行内代码、`<br>` 与有序列表、空页面 / 无容器、class 顺序无关）；`ReleaseNotesTest` 9 → 10 项（行内代码保护）；`UpdateCheckTest` 27 → 29 项（raw 地址拼接与空参数）；全量 `testDebugUnitTest` **667 项 / 60 个测试类 / 0 失败 / 0 跳过**。 |
 
 ## 7. 工程结构
 
@@ -682,7 +691,8 @@ app/src/main/java/com/melody/player/          # applicationId 与 namespace 都�
 │   ├── QueryText.kt             # 搜索词清洗：去括号说明、拆合唱歌手、生成精简候选
 │   ├── SettingsRepository.kt    # DataStore：主题 / 排序 / 歌曲信息 / 歌词字号间距偏移 / 扫描设置 / 检查更新 / 速度音调 / 均衡器 / 应用图标 / 上次底部标签 / 备份编解码；2.17.0：resume_playback（记住上次播放，默认开启）；2.19.0：player_action_buttons（播放页操作按钮）
 │   ├── UpdateChecker.kt         # GitHub Releases 最新版本查询、版本比较、24h 节流、JSON 解析
-│   ├── ReleaseNotes.kt          # 【2.18.2】GitHub Release 正文（Markdown）解析为更新弹层块列表
+│   ├── ReleaseNotes.kt          # 【2.18.2】GitHub Release 正文（Markdown）解析为更新弹层块列表；2.19.1：行内代码内容保护
+│   ├── ReleaseNotesHtml.kt      # 【2.19.1】Release 页面 HTML → Markdown（API 限流且 raw 不可用时的兜底）
 │   ├── PlayerActionButtons.kt   # 【2.19.0】播放页操作按钮：10 动作池、默认 5 个、0~5 槽位纯逻辑（sanitize / replace 互换 / removeAt / add / move / reset / encode / decode）
 │   ├── AppIconManager.kt        # 4 款应用图标 alias 切换（先建目标任务再禁用旧 alias，防闪退/重复任务）
 │   ├── BackupRepository.kt      # JSON 备份导出 / 读取 / 合并恢复 / 覆盖恢复
@@ -725,7 +735,7 @@ app/src/main/java/com/melody/player/          # applicationId 与 namespace 都�
 │       └── RetroColors.kt       # ★ 封面取色：accent / 渐变 / 迷你播放器底色
 └── util/                        # AudioPermission、Format（时长格式化）
 
-app/src/test/java/com/melody/player/          # 共 656 项 / 59 个测试类，见第 9 节
+app/src/test/java/com/melody/player/          # 共 667 项 / 60 个测试类，见第 9 节
 ├── LyricsLogicTest.kt           # LRC 解析 / 定位 / 在线候选排序（12 项）
 ├── QqMusicLogicTest.kt          # QQ 联想搜索 / 单曲详情 JSON / 实体还原 / 选歌（14 项）
 ├── QueryTextTest.kt             # 搜索词清洗与精简候选（7 项）
@@ -769,8 +779,9 @@ app/src/test/java/com/melody/player/          # 共 656 项 / 59 个测试类，
 ├── PlaybackModeTest.kt          # 播放模式推导与循环顺序（3 项）
 ├── KaraokeLyricLogicTest.kt     # 逐字渲染首帧与升级状态逻辑（2 项）
 ├── LyricLayoutSpecTest.kt       # 歌词字号 / 行高 / 间距规格（4 项）
-├── UpdateCheckTest.kt           # 版本比较 / 24h 自动检查节流 / GitHub Release JSON 与跳转页解析（27 项）
-├── ReleaseNotesTest.kt          # 【2.18.2】Release 正文抽取更新小节、行内 Markdown 清理与边界容错（9 项）
+├── UpdateCheckTest.kt           # 版本比较 / 24h 自动检查节流 / GitHub Release JSON 与跳转页解析 / raw 发布说明地址（29 项）
+├── ReleaseNotesTest.kt          # 【2.18.2 新增 / 2.19.1 扩】Release 正文抽取更新小节、行内 Markdown 清理、行内代码保护与边界容错（10 项）
+├── ReleaseNotesHtmlTest.kt      # 【2.19.1】Release 页面 HTML 正文提取、嵌套 div、实体还原与更新弹窗块转换（8 项）
 └── PlayerActionButtonsTest.kt   # 【2.19.0】播放页操作按钮：默认 5 个、替换互换、增删移 / 排序 / 恢复默认、备份清理与窄屏间距度量（16 项）
 
 tools/
@@ -798,7 +809,7 @@ tools/
 
 ### 9.1 已完成的自动化验证
 
-全部用例：**656 项通过 / 0 失败 / 0 错误 / 0 跳过**（59 个测试类，含真实联网冒烟；断网或接口不可达时联网用例会自动跳过）。2.19.0 新增 `PlayerActionButtonsTest`（16 项）并把 `BackupLogicTest` 扩到 15 项（2.18.2 发布时为 636 项 / 58 类）；2.18.2 新增 `ReleaseNotesTest`（9 项）并把 `UpdateCheckTest` 扩到 27 项；2.18.0 新增 14 个逐字歌词 / 播放模式 / 布局相关测试类并扩充若干现有测试；2.17.0 发布时为 510 项 / 43 类；2.16.1 发布时为 472 项 / 42 类。
+全部用例：**667 项通过 / 0 失败 / 0 错误 / 0 跳过**（60 个测试类，含真实联网冒烟；断网或接口不可达时联网用例会自动跳过）。2.19.1 新增 `ReleaseNotesHtmlTest`（8 项）并把 `ReleaseNotesTest` 扩到 10 项、`UpdateCheckTest` 扩到 29 项（2.19.0 发布时为 656 项 / 59 类）；2.19.0 新增 `PlayerActionButtonsTest`（16 项）并把 `BackupLogicTest` 扩到 15 项（2.18.2 发布时为 636 项 / 58 类）；2.18.2 新增 `ReleaseNotesTest`（9 项）并把 `UpdateCheckTest` 扩到 27 项；2.18.0 新增 14 个逐字歌词 / 播放模式 / 布局相关测试类并扩充若干现有测试；2.17.0 发布时为 510 项 / 43 类；2.16.1 发布时为 472 项 / 42 类。
 
 | 项目 | 命令 | 结果 |
 | --- | --- | --- |
@@ -830,8 +841,9 @@ tools/
 | 12 主题映射 / 封面动效 / 轮播 / 雪花 / 模糊 / 圆形进度环角度换算 / 激活态跟随封面主色 | 同上（`PlaybackAppearanceLogicTest`） | 24 项通过 |
 | 桌面小组件快照与状态逻辑 | 同上（`WidgetLogicTest`） | 17 项通过 |
 | For you 首页聚合排序 | 同上（`ForYouSectionsTest`） | 3 项通过 |
-| 版本比较 / 24h 自动检查节流 / GitHub Release JSON 与跳转页解析（含 2.18.2 正文解析） | 同上（`UpdateCheckTest`） | 27 项通过 |
-| Release 正文只取更新小节、行内 Markdown 清理、CRLF / 空正文 / 附加小节容错 | 同上（`ReleaseNotesTest`） | 9 项通过 |
+| 版本比较 / 24h 自动检查节流 / GitHub Release JSON 与跳转页解析（含 2.18.2 正文解析、2.19.1 raw 发布说明地址拼接与空参数） | 同上（`UpdateCheckTest`） | 29 项通过 |
+| Release 正文只取更新小节、行内 Markdown 清理、行内代码下划线 / 星号保护、CRLF / 空正文 / 附加小节容错 | 同上（`ReleaseNotesTest`） | 10 项通过 |
+| Release 页面 HTML 兜底：提取 `markdown-body` 更新小节、嵌套 div 配对、实体还原、粗体 / 斜体 / 行内代码 / 链接 / 换行与列表还原 | 同上（`ReleaseNotesHtmlTest`） | 8 项通过 |
 | 队列拖拽手势 / 边缘自动滚动 / 折叠态随滚动展开 | 同上（`QueueGestureTest`） | 12 项通过 |
 | 歌单详情拖动排序：手柄命中曲目下标（跳过头部 / 缺失提示 / 底部提示）、越界不命中、自动滚动后被拖浮层位置换算、浮层夹在视口内（贴住上 / 下边缘、滚到顶 / 底回到槽位） | 同上（`PlaylistReorderTest`） | 10 项通过 |
 | 4 款应用图标 alias 与预览资源 | 同上（`AppIconTest`） | 3 项通过 |

@@ -98,6 +98,14 @@ class ReleaseNotesTest {
     }
 
     @Test
+    fun `行内代码里的下划线与星号不被当作格式标记`() {
+        assertEquals(
+            "支持 player_action_buttons 与 a*b*c 持久化",
+            ReleaseNotesParser.cleanInline("支持 `player_action_buttons` 与 `a*b*c` 持久化"),
+        )
+    }
+
+    @Test
     fun `没有更新小节时保留正文并排除附加小节`() {
         val body = """
             开头简介
