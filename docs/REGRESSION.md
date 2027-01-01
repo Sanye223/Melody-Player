@@ -339,3 +339,36 @@
 - [x] 模拟器（MuMu Android 15，`127.0.0.1:16384`）发布后验证：重装 2.19.0 正式包（versionCode 64）并授权后，`adb install -r` 覆盖安装 2.19.1 成功（`versionCode=65` / `versionName=2.19.1` / `lastUpdateTime=2027-01-01 05:12:51`），首次启动自动弹出更新日志含「v2.19.1」与两条改动（截图 `exports\release-2.19.1\01-changelog.png`、UI 层级 `01-changelog.xml`）
 - [ ] 真机 / 逐语言 UI 实测（弹层文案与兜底说明由静态校验 + 单测覆盖，模拟器仅验证中文界面）
 - 说明：2.18.2 / 2.19.0 旧版本客户端仍使用旧代码，在 API 被限流时仍会显示兜底说明；安装 2.19.1 后恢复
+
+## 20. 2.20.0 新功能：艺术家图片（自定义 + 在线 QQ 音乐 / 网易云音乐）与关于页赞赏
+
+> 本节对应 2.20.0（versionCode 66，本地构建，**未提交 / 未推送 / 未发布**）。上游 RetroMusicPlayer 的方案是「自定义艺术家图片（`CustomArtistImageUtil`）+ 在线检索（Glide `ArtistImage` → Deezer）+ 无图回退专辑封面」；因 Deezer 在国内网络不可达，本项目把在线源换成 **QQ 音乐（主）→ 网易云音乐（兜底）**，并保留「自定义图 → 在线缓存 → 首张专辑封面」降级链。关于页同时新增「赞赏」入口（支付宝 / 微信支付收款二维码海报，纯离线展示）。
+
+### 20.1 检查清单
+
+- [ ] 首页「最多播放的艺术家 / 最近播放的艺术家」、艺术家列表（6 种网格样式）、收听统计的艺术家网格与艺术家详情页显示同一张艺术家图片；没有艺术家图时回退到首张专辑封面（不空白、不闪烁）
+- [ ] 艺术家详情页右上角菜单：无自定义图时仅「设置艺术家图片」；选图保存后提示「已设置艺术家图片」，菜单变为「更换艺术家图片」「移除自定义图片」；移除后恢复在线图 / 专辑封面并提示「已移除自定义图片」
+- [ ] 自定义图片走系统 Photo Picker（无需存储权限），自动缩放到最长边 1024px 并压缩保存到 `filesDir/artist-images/custom/`；杀掉进程重启后仍显示自定义图；不写入备份 JSON
+- [ ] 在线获取：没有自定义图时按艺术家名查 QQ 音乐，QQ 不可用 / 无匹配再查网易云音乐；命中后列表与详情页同步显示（重启后走本地缓存不再联网）
+- [ ] 中文名（蔡依林、陈慧琳）、合作名（「蔡依林、周杰伦」取主艺术家）可命中；「未知艺术家 / 群星 / Various Artists」不发请求；匹配不到时回退首张专辑封面
+- [ ] 设置 → 媒体库「在线艺术家图片」开关默认开启；关闭后杀进程重进不再发起艺术家图片请求，已缓存图与自定义图照常显示；重新打开后对未缓存的艺术家继续按需获取
+- [ ] 备份导出 / 恢复包含 `onlineArtistImages`；旧备份缺字段按开启处理
+- [ ] 关于页在「项目链接」与「隐私说明」之间有「赞赏」分组与「赞赏作者」行；弹层标题「赞赏作者」，可切换「支付宝 / 微信支付」，两张海报清晰可扫；底部「打开支付宝或微信扫一扫」；遮罩 / 返回键 / 下滑可关闭；不发起网络请求、不记录点击
+- [ ] 关于页简介与隐私说明包含「在线艺术家图片」；7 套语言译文完整
+- [ ] 既有功能（播放、歌词、队列、更新、备份恢复）不回归
+
+### 20.2 验证记录
+
+- [x] `tools/release.ps1`（未发布）：全量单测 **684 项 / 62 个测试类 / 0 失败 / 0 错误 / 0 跳过**（2.19.1 基线 667/60；新增 `ArtistImageLogicTest` 13 项、`ArtistImageLiveTest` 3 项、`BackupLogicTest` 15 → 16 项）；`assembleRelease` **BUILD SUCCESSFUL**（2m11s）；产物 `MelodyPlayer/dist/Melody-Player-2.20.0-release.apk`，5,398,764 字节，SHA256 `bac016f35e86630b4e176b45cbf9ba36b130637f6540e2c38fbf9cc48566b215`，`build==dist` 哈希一致；`aapt2` 显示 `com.melody.player` versionCode 66 / versionName 2.20.0；`apksigner` 证书 `CN=Melody Player, O=Melody, C=CN`，SHA-256 `05d51831…` 与 2.19.1 一致；mapping 归档 `backup/mappings/Melody-Player-2.20.0-mapping.txt.gz`，4,906,369 字节，SHA256 `99be5b32c2a0a1e50f3aa3e7a83d4a6caaac47028688dfae4703001fedc2e036`
+- [x] 宿主机联网实测：QQ 音乐 smartbox 搜索 `周杰伦` / `陈慧琳` / `蔡依林` 返回 `data.singer.itemlist[]`，`https://y.gtimg.cn/music/photo_new/T001R500x500M000<mid>.jpg` 返回 HTTP 200 图片；网易云 `interface.music.163.com/api/search/get/`（`type=100`）返回 `result.artists[]`（含 `alias`、`picUrl`），`picUrl?param=500y500` 返回 200 图片；`ArtistImageLiveTest` 3 项真实联网通过
+- [x] 模拟器（MuMu Android 15，`127.0.0.1:16384`，1080×2400）覆盖安装 `2.19.1 → 2.20.0` 成功（versionCode 66 / versionName 2.20.0），首次启动自动弹出 2.20.0 更新日志（`exports/artist-images-2.20.0/00-home.png`）
+- [x] 模拟器艺术家页真实联网：`蔡依林` 显示 QQ 音乐红色蛇形头饰写真、`陈慧琳` 显示 QQ 音乐草帽写真（与 QQ 接口返回图一致），未命中的条目回退首张专辑封面（`02-artists.png`、`03-artists-reloaded.png`）
+- [x] 模拟器艺术家详情页：`陈慧琳` 头图显示同张在线艺术家图片（`10-artist-detail.png`）；右上角菜单显示「设置艺术家图片」（`11-artist-menu.png` / `.xml`）
+- [x] 模拟器自定义图片：点「设置艺术家图片」→ 系统 Photo Picker 选图 → 保存成功，头图立即换为所选图片，菜单变为「更换艺术家图片」「移除自定义图片」（`13-custom-image-applied.png`、`14-custom-menu.xml`）；点「移除自定义图片」→ Toast「已移除自定义图片」，头图恢复为在线图，菜单恢复「设置艺术家图片」（`15-custom-image-removed.png`、`16-menu-after-removal.xml`）
+- [x] 模拟器设置页：媒体库「封面」分组显示「在线专辑封面」与新增「在线艺术家图片」（默认 `checked=true`）；点击关闭后 `checked=false`，再点恢复 `true`（`05-library-settings.png`、`05-library-off.xml`、`05-library-on.xml`）；关于页简介 / 隐私说明已含艺术家图片（`06-about.xml`、`07-about-support.xml`）
+- [x] 模拟器关于页赞赏：关于页可滚动到「赞赏」分组与「赞赏作者」行；弹层显示标题、自愿说明、支付宝 / 微信支付胶囊、海报与底部提示；默认支付宝海报（`08-tip-sheet-alipay.png` / `.xml`，图片节点 `content-desc=支付宝赞赏码`）；点「微信支付」切换为微信海报（`09-tip-sheet-wechat.png` / `.xml`，`content-desc=微信支付赞赏码`）；返回键可关闭
+- [x] 本地重构修正后（`ArtistArt.kt` 同名卡片 `BUSY` 时轮询等待落盘）：最终包 `bac016f3…` 覆盖安装并 `pm clear` 清数据后，重新授权、首次进入艺术家页不切走等待约 12 秒，三张「蔡依林」卡片与「陈慧琳」均直接显示在线艺术家图片（`17-final-fresh-artists.png`）
+- [x] i18n：7 套 `assets/i18n/*.json` 各 **644** 键（2.19.1 基线 625 + 2.20.0 新增 19：艺术家图片 10 + 赞赏 9；关于页简介 / 隐私两条改写为新文案）；`extracted.json` 724 条；`verify.py` 缺失 111（98 条 `ChangelogSheet` 硬编码 + 7 条 `AmllTtmlClient` 正则 + 6 条 `ReleaseNotes` 关键字，均非运行时文案）、多余 31、模板 / 换行 / 片段 / 占位符错误 0；zh-TW 同形 84、ja 9（verify 退出码 1 为已知设计内缺失）
+- [ ] 真机验证：系统相册大图 / HEIC、国内移动网络下 QQ 音乐与网易云可达性、浅色主题下二维码海报对比度
+- [ ] 逐语言 UI 实测（7 套译文仅静态校验 + 单测；模拟器仅验证中文界面）
+- 说明：2.20.0 尚未提交、推送或发布；上述 APK / mapping 均为本地构建产物；自定义艺术家图片与在线艺术家图片缓存不进备份 JSON；`tools/amll-probe.ps1` / `tools/amll-probe-result.json` 仍未跟踪未入库

@@ -39,10 +39,22 @@ class ArtworkProvider : ContentProvider() {
 
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? {
         val ctx: Context = context ?: return null
-        val albumId = uri.lastPathSegment?.toLongOrNull() ?: return null
-        val bytes = ArtworkStore.artworkBytes(ctx, albumId) ?: return null
-
+        val segments = uri.pathSegments
         val dir = File(ctx.cacheDir, "artwork").apply { if (!exists()) mkdirs() }
+
+        // 艺术家图片：content://<authority>/artist/<key>（自定义图优先，其次在线缓存；不触发网络）
+        if (segments.firstOrNull() == "artist") {
+            val key = segments.getOrNull(1) ?: return null
+            val bytes = com.melody.player.data.artists.ArtistImageStore.cachedBytes(ctx, key) ?: return null
+            val target = File(dir, "stream_artist_$key.jpg")
+            target.writeBytes(bytes)
+            return ParcelFileDescriptor.open(target, ParcelFileDescriptor.MODE_READ_ONLY)
+        }
+
+        val albumId = segments.getOrNull(1)?.toLongOrNull()
+            ?: uri.lastPathSegment?.toLongOrNull()
+            ?: return null
+        val bytes = ArtworkStore.artworkBytes(ctx, albumId) ?: return null
         val target = File(dir, "stream_$albumId.jpg")
         target.writeBytes(bytes)
         return ParcelFileDescriptor.open(target, ParcelFileDescriptor.MODE_READ_ONLY)

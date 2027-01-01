@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.CircularProgressIndicator
@@ -58,6 +59,7 @@ import com.melody.player.data.SettingsRepository
 import com.melody.player.data.UpdateChecker
 import com.melody.player.data.UpdateInfo
 import com.melody.player.ui.NoInsets
+import com.melody.player.ui.components.SupportAuthorSheet
 import com.melody.player.ui.i18n.Text
 import kotlinx.coroutines.launch
 
@@ -145,6 +147,7 @@ fun AboutScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var checkState by remember { mutableStateOf(UpdateCheckUiState.IDLE) }
+    var showSupport by remember { mutableStateOf(false) }
 
     val hasNewVersion = UpdateChecker.isNewerVersion(
         BuildConfig.VERSION_NAME,
@@ -186,244 +189,260 @@ fun AboutScreen(
         }
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = NoInsets,
-        topBar = {
-            TopAppBar(
-                title = { Text("关于") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回")
-                    }
-                },
-            )
-        },
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .padding(padding)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            SettingsGroup {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(72.dp)
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(colorResource(R.color.ic_launcher_background)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Image(
-                            painter = painterResource(R.drawable.ic_launcher_foreground),
-                            contentDescription = "Melody Player",
-                            modifier = Modifier.size(72.dp),
-                        )
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        text = "Melody Player",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = "版本 ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        text = "本地音乐播放器 · 封面取色 · 仅在线歌词与封面按需联网，不上传音频文件。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
-
-            SettingsGroup {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { openUrl(REPO_URL) }
-                        .padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            contentWindowInsets = NoInsets,
+            topBar = {
+                TopAppBar(
+                    title = { Text("关于") },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回")
+                        }
+                    },
+                )
+            },
+        ) { padding ->
+            Column(
+                modifier = Modifier
+                    .padding(padding)
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                SettingsGroup {
                     Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Text("作者：Sanye223", style = MaterialTheme.typography.bodyMedium)
+                        Box(
+                            modifier = Modifier
+                                .size(72.dp)
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(colorResource(R.color.ic_launcher_background)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Image(
+                                painter = painterResource(R.drawable.ic_launcher_foreground),
+                                contentDescription = "Melody Player",
+                                modifier = Modifier.size(72.dp),
+                            )
+                        }
+                        Spacer(Modifier.height(12.dp))
                         Text(
-                            text = "Copyright © 2026 Sanye223",
+                            text = "Melody Player",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = "版本 ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        Text(
-                            text = "以 GPL-3.0 开源",
+                        Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = "本地音乐播放器 · 封面取色 · 仅在线歌词、封面与艺术家图片按需联网，不上传音频文件。",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
                         )
                     }
-                    Icon(
-                        imageVector = Icons.Rounded.ChevronRight,
-                        contentDescription = "打开 GitHub 仓库",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 }
-            }
 
-            SectionTitle("检查更新")
-
-            SettingsGroup {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(enabled = checkState != UpdateCheckUiState.CHECKING) {
-                            runUpdateCheck()
-                        }
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Refresh,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                    Spacer(Modifier.width(16.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("检查更新", style = MaterialTheme.typography.titleSmall)
-                        when {
-                            checkState == UpdateCheckUiState.CHECKING -> Text(
-                                text = "检查更新中…",
+                SettingsGroup {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { openUrl(REPO_URL) }
+                            .padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Text("作者：Sanye223", style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                text = "Copyright © 2026 Sanye223",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-
-                            checkState == UpdateCheckUiState.FAILED -> Text(
-                                text = "检查更新失败，请检查网络后重试",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error,
-                            )
-
-                            hasNewVersion -> Text(
-                                text = "发现新版本 $newVersionLabel",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-
-                            checkState == UpdateCheckUiState.UP_TO_DATE -> Text(
-                                text = "已是最新版本",
+                            Text(
+                                text = "以 GPL-3.0 开源",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                    }
-                    if (checkState == UpdateCheckUiState.CHECKING) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            strokeWidth = 2.dp,
-                        )
-                    } else {
                         Icon(
                             imageVector = Icons.Rounded.ChevronRight,
-                            contentDescription = "检查更新",
+                            contentDescription = "打开 GitHub 仓库",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
 
-                HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                )
+                SectionTitle("检查更新")
 
-                SwitchRow(
-                    icon = Icons.Rounded.Refresh,
-                    title = "自动检查更新",
-                    summary = "启动时每天最多检查一次；关闭后启动不会自动联网检查",
-                    checked = settings.autoCheckUpdates,
-                    onCheckedChange = onAutoCheckUpdates,
-                )
-            }
-
-            SectionTitle("项目链接")
-
-            SettingsGroup {
-                AboutActionRow(
-                    icon = Icons.Rounded.Code,
-                    title = "GitHub 仓库",
-                    onClick = { openUrl(REPO_URL) },
-                )
-                HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                )
-                AboutActionRow(
-                    icon = Icons.Rounded.History,
-                    title = "更新日志",
-                    onClick = onOpenChangelog,
-                )
-                HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                )
-                AboutActionRow(
-                    icon = Icons.Rounded.BugReport,
-                    title = "问题反馈",
-                    onClick = { openUrl(ISSUES_URL) },
-                )
-            }
-
-            SectionTitle("隐私说明")
-
-            SettingsGroup {
-                Text(
-                    text = "所有数据都保存在本机，不需要账号。除按需开启的在线歌词与在线封面，以及你主动触发的检查更新外，不会发送任何网络请求；不会上传音频文件或设备信息。",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(16.dp),
-                )
-            }
-
-            SectionTitle("开源许可")
-
-            SettingsGroup {
-                AboutActionRow(
-                    icon = Icons.Rounded.Description,
-                    title = "查看许可证",
-                    onClick = onOpenLicense,
-                )
-            }
-
-            SectionTitle("开源致谢")
-
-            SettingsGroup {
-                THIRD_PARTY_CREDITS.forEachIndexed { index, credit ->
-                    if (index > 0) {
-                        HorizontalDivider(
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant,
+                SettingsGroup {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = checkState != UpdateCheckUiState.CHECKING) {
+                                runUpdateCheck()
+                            }
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
                         )
+                        Spacer(Modifier.width(16.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("检查更新", style = MaterialTheme.typography.titleSmall)
+                            when {
+                                checkState == UpdateCheckUiState.CHECKING -> Text(
+                                    text = "检查更新中…",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+
+                                checkState == UpdateCheckUiState.FAILED -> Text(
+                                    text = "检查更新失败，请检查网络后重试",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+
+                                hasNewVersion -> Text(
+                                    text = "发现新版本 $newVersionLabel",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+
+                                checkState == UpdateCheckUiState.UP_TO_DATE -> Text(
+                                    text = "已是最新版本",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        if (checkState == UpdateCheckUiState.CHECKING) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp,
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.ChevronRight,
+                                contentDescription = "检查更新",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
-                    CreditRow(
-                        title = credit.title,
-                        summary = credit.summary,
-                        onClick = { openUrl(credit.url) },
+
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+
+                    SwitchRow(
+                        icon = Icons.Rounded.Refresh,
+                        title = "自动检查更新",
+                        summary = "启动时每天最多检查一次；关闭后启动不会自动联网检查",
+                        checked = settings.autoCheckUpdates,
+                        onCheckedChange = onAutoCheckUpdates,
                     )
                 }
-            }
 
-            Spacer(Modifier.height(16.dp))
+                SectionTitle("项目链接")
+
+                SettingsGroup {
+                    AboutActionRow(
+                        icon = Icons.Rounded.Code,
+                        title = "GitHub 仓库",
+                        onClick = { openUrl(REPO_URL) },
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+                    AboutActionRow(
+                        icon = Icons.Rounded.History,
+                        title = "更新日志",
+                        onClick = onOpenChangelog,
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+                    AboutActionRow(
+                        icon = Icons.Rounded.BugReport,
+                        title = "问题反馈",
+                        onClick = { openUrl(ISSUES_URL) },
+                    )
+                }
+
+                SectionTitle("赞赏")
+
+                SettingsGroup {
+                    AboutActionRow(
+                        icon = Icons.Rounded.Favorite,
+                        title = "赞赏作者",
+                        summary = "如果 Melody Player 对你有帮助，可以请作者喝杯咖啡",
+                        onClick = { showSupport = true },
+                    )
+                }
+
+                SectionTitle("隐私说明")
+
+                SettingsGroup {
+                Text(
+                    text = "所有数据都保存在本机，不需要账号。除按需开启的在线歌词、在线封面与在线艺术家图片，以及你主动触发的检查更新外，不会发送任何网络请求；不会上传音频文件或设备信息。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(16.dp),
+                    )
+                }
+
+                SectionTitle("开源许可")
+
+                SettingsGroup {
+                    AboutActionRow(
+                        icon = Icons.Rounded.Description,
+                        title = "查看许可证",
+                        onClick = onOpenLicense,
+                    )
+                }
+
+                SectionTitle("开源致谢")
+
+                SettingsGroup {
+                    THIRD_PARTY_CREDITS.forEachIndexed { index, credit ->
+                        if (index > 0) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant,
+                            )
+                        }
+                        CreditRow(
+                            title = credit.title,
+                            summary = credit.summary,
+                            onClick = { openUrl(credit.url) },
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(16.dp))
+            }
+        }
+        if (showSupport) {
+            SupportAuthorSheet(onDismiss = { showSupport = false })
         }
     }
 }
@@ -433,6 +452,7 @@ private fun AboutActionRow(
     icon: ImageVector,
     title: String,
     onClick: () -> Unit,
+    summary: String? = null,
 ) {
     Row(
         modifier = Modifier
@@ -447,11 +467,28 @@ private fun AboutActionRow(
             tint = MaterialTheme.colorScheme.primary,
         )
         Spacer(Modifier.width(16.dp))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            modifier = Modifier.weight(1f),
-        )
+        if (summary != null) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Text(
+                    text = summary,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.weight(1f),
+            )
+        }
         Icon(
             imageVector = Icons.Rounded.ChevronRight,
             contentDescription = "打开$title",

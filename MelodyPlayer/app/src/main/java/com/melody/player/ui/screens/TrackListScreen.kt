@@ -37,6 +37,7 @@ import com.melody.player.ui.LibraryUiState
 import com.melody.player.ui.NoInsets
 import com.melody.player.ui.PlayerActions
 import com.melody.player.ui.components.AlbumArt
+import com.melody.player.ui.components.ArtistArt
 import com.melody.player.ui.components.EmptyState
 import com.melody.player.ui.components.SongRow
 import androidx.compose.material.icons.rounded.MoreVert
@@ -345,8 +346,9 @@ fun TrackListScreen(
                                     .padding(2.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
-                                AlbumArt(
-                                    albumId = artist.tracks.firstOrNull()?.albumId ?: 0L,
+                                ArtistArt(
+                                    artistName = artist.name,
+                                    fallbackAlbumId = artist.tracks.firstOrNull()?.albumId ?: 0L,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .aspectRatio(1f),

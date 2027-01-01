@@ -11,7 +11,7 @@ class ChangelogSheetTest {
 
     @Test
     fun entriesAreOrderedNewestFirst() {
-        assertEquals("2.19.1", changelogEntries.first().version)
+        assertEquals("2.20.0", changelogEntries.first().version)
         val versions = changelogEntries.map { entry ->
             entry.version.substringBefore(" / ").split(".").map { it.toInt() }
         }

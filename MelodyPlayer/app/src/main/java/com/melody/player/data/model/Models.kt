@@ -40,7 +40,14 @@ data class Artist(
     val tracks: List<Track>,
     val albumCount: Int,
 ) {
-    val artworkUri: Uri? get() = tracks.firstOrNull()?.let { ArtworkUris.forAlbum(it.albumId) }
+    /**
+     * 艺术家图片（自定义图 > 在线缓存 > 专辑封面兜底由界面层的 ArtistArt 处理）。
+     * 这里返回的是艺术家图片专用 Uri，不再固定指向第一首曲目的专辑封面。
+     */
+    val artworkUri: Uri?
+        get() = ArtworkUris.forArtist(
+            com.melody.player.data.artists.ArtistImageKey.forName(name),
+        )
 }
 
 /** 一个逐字 / 逐词的音节（AMLL TTML 里的 span），时间单位毫秒。 */
@@ -230,5 +237,16 @@ object ArtworkUris {
     fun forAlbum(albumId: Long, version: Int = 0): Uri = Uri.parse(
         if (version <= 0) "content://$authority/album/$albumId"
         else "content://$authority/album/$albumId?v=$version"
+    )
+
+    /**
+     * 艺术家图片：content://<package>.artwork/artist/<key>。
+     *
+     * @param key [com.melody.player.data.artists.ArtistImageKey.forName] 生成的稳定键
+     * @param version 图片文件修改时间（毫秒）；图片变化后换掉 Coil 的缓存 key。
+     */
+    fun forArtist(key: String, version: Long = 0L): Uri = Uri.parse(
+        if (version <= 0L) "content://$authority/artist/$key"
+        else "content://$authority/artist/$key?v=$version"
     )
 }

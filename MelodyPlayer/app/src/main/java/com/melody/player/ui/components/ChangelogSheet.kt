@@ -33,6 +33,24 @@ internal data class ChangelogEntry(
 
 internal val changelogEntries: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "2.20.0",
+        date = "2027-01-02",
+        itemsZh = listOf(
+            "艺术家改用真正的艺术家图片：艺术家详情页右上角菜单可设置 / 更换 / 移除自定义图片，从相册选图后自动缩放压缩并保存在本机；首页、列表与详情页统一显示同一张艺术家图片",
+            "新增在线艺术家图片：没有自定义图片时，按艺术家名从 QQ 音乐 / 网易云音乐检索并缓存在本机（国内网络可直接访问，不依赖 Deezer）；只接受本名或别名完全一致，没有合格结果时回退到首张专辑封面",
+            "设置 → 媒体库新增「在线艺术家图片」开关（默认开启）；关闭后不再联网获取，已缓存的图片与自定义图片照常显示；开关随备份 JSON 导出 / 恢复（旧备份按开启处理）",
+            "在线图片带 7 天负缓存、并发上限 2、同一艺术家请求去重与容量淘汰；7 套语言新增 10 条艺术家图片相关译文",
+            "关于页新增「赞赏」入口：可通过支付宝或微信扫码自愿支持作者；赞赏完全自愿，不影响任何功能",
+        ),
+        itemsEn = listOf(
+            "Artists now use real artist images: the top-right menu on an artist page can set, change or remove a custom image; picked photos are scaled, compressed and saved on this device, and the same image is shown on the home page, artist lists and the artist page",
+            "Added online artist images: when no custom image is set, images are looked up by artist name from QQ Music / NetEase Cloud Music and cached on device (both directly reachable from mainland China, no Deezer dependency); only an exact name or alias match is accepted, otherwise the first album cover is used as fallback",
+            "Settings → Library gains an Online artist images switch (on by default); turning it off stops network lookups while cached and custom images keep showing; the switch is included in backup export / restore (older backups default to on)",
+            "Online images use a 7-day negative cache, at most 2 concurrent requests, per-artist request de-duplication and size-based eviction; 10 new artist-image strings are translated into 7 languages",
+            "The About page gains a Support entry: you can voluntarily tip the author by scanning the Alipay or WeChat QR code; tipping is completely voluntary and does not affect any features",
+        ),
+    ),
+    ChangelogEntry(
         version = "2.19.1",
         date = "2027-01-01",
         itemsZh = listOf(

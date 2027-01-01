@@ -4,7 +4,7 @@
 **视觉层完全按 [RetroMusicPlayer](https://github.com/RetroMusicPlayer/RetroMusicPlayer) 的设计语言重做**：
 配色由当前歌曲封面决定、整屏竖向渐变、通栏迷你播放器、紧凑网格。
 
-- 包名 `com.melody.player`，应用名「Melody Player」，版本 **2.19.1**，目录 `MelodyPlayer/`
+- 包名 `com.melody.player`，应用名「Melody Player」，版本 **2.20.0**，目录 `MelodyPlayer/`
 - 最低支持 **Android 7.0（API 24）**，目标 **Android 15（API 35）**
 - 这是项目当前**唯一**的版本。早期基于 Material Design 3 动态取色的「旋律」曾使用
   `com.melody.player`，1.6.2 版已移除；2.12 起 **Melody Player** 重新使用这个 applicationId。
@@ -90,13 +90,14 @@ Kotlin + Jetpack Compose 重新实现（原项目是 `compileSdk 36` + KSP/Realm
 | 歌曲 / 专辑 / 艺术家 / 歌单菜单 | 四页右上角为 RetroMusicPlayer 同款两级菜单：**网格大小 1~4、网格样式（6 种：正常 / 卡片 / 彩色卡片 / 圆形 / 图片 / 渐变图片）、排序、设置**；艺术家页多一项「显示专辑艺术家」（按专辑主艺术家聚合）；歌单页多一项「新建歌单」；For you 首页右上角是设置齿轮（不再有菜单） |
 | 专辑 | `LazyVerticalGrid` 固定列数（由歌曲/专辑菜单里的网格大小控制，默认 2 列），点击进入专辑详情；支持 6 种网格 / 卡片样式与按名称 / 艺术家 / 年份 / 添加日期 / 歌曲数排序 |
 | 艺术家 | 网格列表（默认圆形封面），列数与 6 种样式同专辑；支持名称正反序；「显示专辑艺术家」开启后按专辑主艺术家聚合显示 |
+| 艺术家图片 | 首页、艺术家列表、「最多播放 / 最近播放的艺术家」、统计艺术家网格与艺术家详情页统一显示艺术家本人图片（不再固定借用首曲专辑封面）：艺术家详情页右上角菜单可从相册设置 / 更换 / 移除自定义图片（自动缩放到最长边 1024px 并压缩保存到本机）；没有自定义图片时按艺术家名从 **QQ 音乐 → 网易云音乐** 在线检索并缓存（国内网络可达、只接受本名或别名完全一致），无合格结果回退首张专辑封面；可在 设置 → 媒体库 关闭「在线艺术家图片」（默认开启，随备份 JSON 导出 / 恢复，旧备份按开启处理） |
 | 网格样式 | 首页艺术家 / 首页专辑在设置页「网格样式」分组（5 种：圆形 / 彩色卡片 / 卡片 / 小卡片 / 方形卡片）；歌曲 / 专辑 / 艺术家 / 歌单的样式在各自右上角菜单；歌曲 1 列保持原列表，≥2 列显示卡片网格。For you 首页专辑默认「方形卡片」；旧数据升级到 schema 3 时若存过其它首页专辑样式，会一次性恢复默认（之后仍可在设置里改回） |
 | 歌曲操作 | 歌曲行与歌单曲目行的「更多」菜单：下一首播放、加入队列、添加到歌单、收藏、歌曲详情、跳到专辑 / 艺术家、分享文件 / 文字、设为铃声、从设备删除；歌曲详情弹窗读取媒体库 / 文件 / 音频参数并安全降级 |
 | 播放控制 | 播放 / 暂停 / 上一曲 / 下一曲 / 进度条拖动；播放页左下角播放模式按钮四态循环：顺序播放 → 列表循环 → 单曲循环 → 随机播放（图标与 Toast 同步）；迷你播放器左右滑动切上一曲 / 下一曲（三页跟手轮播：左滑下一首从右侧滑入，右滑上一首从左侧滑入，过阈值吸附、未过阈值回弹）；圆形主题进度环支持按住 / 拖动跳转（点环任意位置，播放中保持继续播放、暂停时保持暂停）；「我的音乐」随机播放为圆角纯图标按钮（无文字），颜色跟随当前播放歌曲封面主色（无播放时用主题主色），每次点击随机挑选第一首歌 |
 | 播放速度与音调 | 播放速度 0.5–2.0×（步进 0.05）与音调 -6~+6 半音，带快捷档；播放页操作行 Speed 按钮打开弹窗，设置首页「播放」入口也可调整；`PlaybackParameters(speed, semitonesToPitch)` 持久化 |
 | 均衡器 | 系统 5 段均衡器（60Hz / 230Hz / 910Hz / 3.6kHz / 14kHz），预设：平直 / 流行 / 摇滚 / 爵士 / 古典 / 人声 / 自定义；开关、预设弹窗、5 段滑杆、重置；不支持时静默降级 |
 | 应用图标 | 4 款 MD3 风格图标（浅蓝 / 紫色 / 深色 / 单色），设置 → 外观 → 应用图标预览切换；切换时先以目标 alias 新建任务再禁用旧 alias，直接在新图标下重开主界面 |
-| 备份与恢复 | 导出 / 恢复 JSON（`format=melody-backup`、`version=1`）：全部设置、歌单、收藏、播放统计（含每条事件的实际收听时长）、手动导入歌词；恢复时可合并（去重，同一事件取较大收听时长）或覆盖；不包含音乐文件、封面缓存与续播的播放现场（队列 / 进度等） |
+| 备份与恢复 | 导出 / 恢复 JSON（`format=melody-backup`、`version=1`）：全部设置、歌单、收藏、播放统计（含每条事件的实际收听时长）、手动导入歌词；恢复时可合并（去重，同一事件取较大收听时长）或覆盖；不包含音乐文件、封面 / 艺术家图片缓存、自定义艺术家图片与续播的播放现场（队列 / 进度等） |
 | 播放队列 | 播放页底部控制区最右为队列入口（替换原随机键），随机开关在队列面板标题栏；查看真实播放顺序、点选跳播、按住左侧 48dp 手柄拖动排序（被拖行浮层跟手、有对比色）、删除；**拖到列表上下边缘自动滚动（最高 1200px/s；被拖行浮层自动滚动途中贴住列表上 / 下边缘，不滚出视口）**；歌曲行菜单支持「下一首播放 / 加入播放队列」；随机播放重排真实队列，一轮不重复。MD3 标准弹层固定露出约 9 行、不再展开全屏；列表在 9 行区域内滚动；点遮罩 / 右上角 X / 返回键 / 按住手柄下拉 / 列表到顶继续下拉均可关闭 |
 | 续播 | 重新打开 App（含进程被杀 / 重启后）恢复上次歌曲、播放队列、进度、随机顺序与循环模式；停在原进度、不自动播放；曲库中已不存在的曲目自动跳过（当前曲被删时回退到其后第一首可用曲，否则最后一首可用曲）；设置 → 播放新增「记住上次播放」开关（默认开启）；播放现场不写入备份 JSON |
 | 歌单 | 自建歌单：新建 / 重命名 / 删除、添加 / 移出歌曲、拖动左侧手柄排序（与播放队列同为 44dp 触控区 / 24dp 图标 / 4dp 左内边距；**拖到列表下边缘 / 上边缘自动滚动：与播放队列共用 `autoScrollDelta`，72dp 边缘区、最高 1200px/s、越靠近边缘越快，长歌单可一拖到底 / 一拖到顶；被拖行绘制在列表上层浮层，浮层始终留在视口内（自动滚动时贴住上 / 下边缘，滚到顶 / 底后回到对应槽位），原行滚出视口回收也不丢手势；轻点手柄不误触，普通点歌 / 列表滑动不变**）；支持从歌单页菜单导入 M3U 新建歌单（重名加 `(2)` 等后缀）与详情页导出 UTF-8 M3U（`#EXTM3U` / `#EXTINF` 标题 + 艺术家 + 时长）；支持按歌单顺序播放全部或从某首播到末尾 |
@@ -118,6 +119,7 @@ Kotlin + Jetpack Compose 重新实现（原项目是 `compileSdk 36` + KSP/Realm
 | 通知栏 | 系统媒体控件显示封面、歌名 / 歌手、进度条、上一曲 / 播放暂停 / 下一曲，以及**随机播放**与**收藏当前歌曲**两个自定义按钮，图标状态与 App 内实时同步；通知栏小图标为应用自己的音符（Android 13+ 展开媒体卡片可见自定义按钮，折叠态 / 厂商系统由系统决定） |
 | 更新日志 | 关于页点击「更新日志」打开 MD3 标准底部弹层（默认 50% 屏高，上滑可展开至状态栏下沿且不覆盖状态栏；无右上角关闭按钮，点空白遮罩 / 返回键 / 按住手柄或列表下拉关闭；标题固定、内容可滚动），内容内置 2.18.2～2.6.1，支持中文 / 英文，不跳转 GitHub；更新或首次安装后第一次打开自动弹出更新日志，记录已读版本后不再重复弹 |
 | 检查更新 | 关于页手动检查或启动时自动检查（24 小时节流，可在关于页关闭）；手动检查发现新版本时弹出更新内容弹层（与更新日志同款 `Md3BottomSheet`，默认 50% 屏高、可上滑展开，只展示 GitHub Release 正文的「更新」小节，底部固定「前往下载」按钮打开 Release 页面；拿不到正文时显示兜底说明）；检查更新行仍显示「发现新版本 vX」，行内不再单独放下载按钮 |
+| 赞赏作者 | 关于页新增「赞赏」入口，点开同款 `Md3BottomSheet` 弹层可在支付宝 / 微信支付之间切换，展示对应的收款二维码海报（图片打包在 `res/drawable-nodpi/`）；纯离线展示，不发起网络请求、不记录点击；赞赏完全自愿、不影响任何功能 |
 | 睡眠定时 | 设置页或播放页选择 15 / 30 / 60 分钟后暂停、自定义 1~720 分钟后暂停、播完当前歌曲或播完当前队列后停止；停止前最后 10 秒渐弱淡出；播放页按钮未开启为空心、开启为实心，颜色与相邻按钮一致 |
 
 ## 2. 技术栈
@@ -672,6 +674,23 @@ FLAC、部分 WAV 的容器头里没有 `KEY_BIT_RATE`（无损是恒定质量 V
 | 解析修正 | `data/ReleaseNotes.kt` 的 `cleanInline` 先用占位符保护行内代码内容，再清理粗体 / 斜体 / 链接，最后还原，`player_action_buttons` 这类含下划线或星号的代码不再被破坏。 |
 | 测试 | 新增 `ReleaseNotesHtmlTest`（8 项：真实结构页提取更新小节、只取 `markdown-body` 并停在配对闭合标签、嵌套 div 不截断、HTML 实体与小于号、粗体 / 斜体 / 行内代码、`<br>` 与有序列表、空页面 / 无容器、class 顺序无关）；`ReleaseNotesTest` 9 → 10 项（行内代码保护）；`UpdateCheckTest` 27 → 29 项（raw 地址拼接与空参数）；全量 `testDebugUnitTest` **667 项 / 60 个测试类 / 0 失败 / 0 跳过**。 |
 
+### 6.13 2.20.0 改动：真正的艺术家图片、在线获取与关于页赞赏
+
+> 2.20.0（versionCode 66，本地构建产物，**尚未提交 / 推送 / 发布**）参考上游 RetroMusicPlayer 的「自定义艺术家图片 + 在线艺术家图片 + 回退专辑封面」模型；上游在线源是 Deezer，本项目改用国内网络可直接访问的 **QQ 音乐 → 网易云音乐**。全量单测 **684 项 / 62 个测试类 / 0 失败 / 0 跳过**。
+
+| 模块 | 实现要点 |
+| --- | --- |
+| 图片模型与路由 | `data/model/Models.kt`：`Artist.artworkUri` 从「首曲专辑封面」改为 `ArtworkUris.forArtist(ArtistImageKey.forName(name))`（`content://<pkg>.artwork/artist/<key>?v=<version>`）；`data/ArtworkProvider.kt` 的 `openFile` 按 `uri.pathSegments` 分流：`artist` 走 `ArtistImageStore.cachedBytes`（自定义优先、其次在线缓存）并写 `stream_artist_<key>.jpg`，其余仍走 `ArtworkStore.artworkBytes`（专辑 / 合成单曲专辑）。 |
+| 纯逻辑与本地键 | 新增 `data/artists/ArtistImageModels.kt`（纯 JVM）：`ArtistImageMatcher.normalize`（NFKD 去变音、小写、仅保留字母数字与汉字）、`nameVariants`（按 `/`、`&`、`、`、`,`、`;`、`feat.` / `ft.` / `featuring` / `with` 拆分并去括号说明）、`searchName`、`isSearchable`（排除未知艺术家 / Various Artists / 群星等占位名）、`matchScore`（本名 100、别名 95、其余 0，**不做包含匹配**）、`pickBest`（阈值 ≥90）；`ArtistImageUrls.qqPicUrl`（升 https、`R150x150` → `R500x500`，无 `pic` 时按 mid 拼 T001 地址）、`ncmPicUrl`（升 https、追加 `param=500y500`）；`ArtistImageKey.forName` 对归一化名字做 SHA-256 取前 8 字节（16 位 hex），列表艺术家与专辑艺术家共用同一键。 |
+| 在线检索 | 新增 `data/artists/ArtistImageClient.kt`：`fetchImage(artistName)` 先查 **QQ 音乐**（`GET c.y.qq.com/splcloud/fcgi-bin/smartbox_new.fcg?key=<kw>&format=json&g_tk=5381`，`Referer/Origin: https://y.qq.com/`，解析 `data.singer.itemlist[]` 的 `name / mid / pic`），再查 **网易云音乐**（`POST interface.music.163.com/api/search/get/`，form `s=<kw>&type=100&limit=10&offset=0`，`Referer/Origin: https://music.163.com/`，解析 `result.artists[]` 的 `name / picUrl|img1v1Url / alias[]`）；`pickBest` 命中后下载图片，只发艺术家名、不发送设备标识；connect 4s / read 6s，图片 2KB~8MB 且校验 JPEG / PNG / WebP 魔数。 |
+| 缓存与自定义图片 | 新增 `data/artists/ArtistImageStore.kt`：`filesDir/artist-images/custom/<key>.jpg`（用户相册选图，自动缩放到最长边 1024px、JPEG 88，临时文件 rename 覆盖）与 `filesDir/artist-images/online/<key>.jpg`（在线检索结果），`index.json` 记录来源 / 容量 / 最近访问与 7 天负缓存；在线缓存上限 32MB / 300 条、全局并发 2、同一艺术家 in-flight 去重、按最近访问淘汰（只淘汰 `online/`，不删自定义图片）；未知名字不联网直接判无匹配；网络失败记 `FAILED` 不写负缓存。 |
+| 界面接线 | 新增 `ui/components/ArtistArt.kt`：底层保留 `AlbumArt(fallbackAlbumId)` 作为占位 / 回退，有艺术家图片（`revision > 0`）时在其上叠 `AsyncImage(ArtworkUris.forArtist(key, revision))`；`LaunchedEffect(artistName, onlineEnabled)` 按开关触发 `ArtistImageStore.ensure`，命中后递增 version 绕过 Coil 旧缓存。`ui/components/GridCards.kt` 的 `GridCardData` 新增 `artistName`，11 处图片调用统一改走 `GridCardArt`（艺术家走 `ArtistArt`、专辑 / 歌曲仍走 `AlbumArt`）；`ui/screens/TrackListScreen.kt` 的「最多播放 / 最近播放的艺术家」网格与 `DetailScreens.kt` 的艺术家详情头图同步换用。 |
+| 自定义图片入口 | `ui/screens/DetailScreens.kt`：艺术家详情页顶栏新增 `MoreVert` 菜单——「设置艺术家图片 / 更换艺术家图片」用 `ActivityResultContracts.PickVisualMedia()` 从相册选图，保存成功 / 失败 / 移除均有 Toast（`已设置艺术家图片` / `图片读取失败` / `已移除自定义图片`）；「移除自定义图片」仅在已有自定义图时显示；`DetailHeader` 支持 `artistName` + `imageRevision` + `refreshToken`，自定义图变化后立即刷新。自定义图片不写入备份 JSON、不随系统清缓存丢失。 |
+| 设置与备份 | `SettingsRepository` 新增 `AppSettings.onlineArtistImages`（默认 `true`）、DataStore 键 `online_artist_images`、`setOnlineArtistImages`；`BackupRepository` 备份 JSON 新增字段 `onlineArtistImages`（旧备份缺字段按 `true` 处理）；`ui/LocalPlayer.kt` 新增 `LocalOnlineArtistImages`，`AppRoot` 注入当前设置，`SettingsScreen` 的 `LibrarySettingsScreen` 在「在线专辑封面」下方新增「在线艺术家图片」开关行（关闭后不再发起艺术家图片网络请求，已缓存 / 自定义图片照常显示）。 |
+| 关于页赞赏 | `ui/screens/AboutScreen.kt` 在「项目链接」与「隐私说明」之间新增「赞赏」分组与「赞赏作者」行（副标题：如果 Melody Player 对你有帮助，可以请作者喝杯咖啡）；点击弹出新增 `ui/components/SupportAuthorSheet.kt`（复用 `Md3BottomSheet`，默认露出约 78% 屏高、可上滑展开，标题 + 自愿说明 + 「支付宝 / 微信支付」等宽胶囊切换 + `ContentScale.Fit` 海报 + 底部「打开支付宝或微信扫一扫」提示）；二维码海报图片压缩后打包为 `app/src/main/res/drawable-nodpi/tip_alipay.jpg`（720×1080，约 100KB）与 `tip_wechat.jpg`（720×981，约 72KB）；纯离线展示、不发起网络请求、不记录点击、不影响任何功能。关于页简介与隐私说明同步补上「在线艺术家图片」。 |
+| 多语言与更新日志 | 7 套 `assets/i18n/*.json` 各 625 → **644** 键（2.20.0 共新增 19 条：艺术家图片相关 10 条 + 赞赏相关 9 条；关于页简介与隐私说明两条改写为新文案并保留原译文位置）；`tools/i18n/extracted.json` 由 700 → **724** 条（+19 界面 + 2 条改写替换原文 + 2.20.0 `ChangelogSheet` 中文 5 条，其中 1 条为赞赏）；`verify.py` 每语言 644 键、缺失 111（98 条 `ChangelogSheet` 硬编码 + 7 条 `AmllTtmlClient` 正则 + 6 条 `ReleaseNotes` 关键字，均非运行时文案）、多余 31、模板 / 换行 / 片段 / 占位符错误 0；zh-TW 同形 84、ja 9；`ChangelogSheet` 顶部新增 2.20.0 条目（中英各 5 条），`ChangelogSheetTest` 最新版本断言改为 `2.20.0`。 |
+| 测试与产物 | 新增 `ArtistImageLogicTest`（13 项：归一化 / 拆分合唱 / unknown 过滤 / 严格匹配 / 别名 / 拒绝包含匹配 / pickBest / 缓存键 / QQ 与网易云 URL 加工 / 两侧解析 / 图片校验）与 `ArtistImageLiveTest`（3 项，真实联网：周杰伦 QQ 命中、Jay Chou 网易云或别名命中、未知艺术家不发请求）；`BackupLogicTest` 15 → 16 项（在线艺术家图片开关往返与旧备份缺省开启）；全量 **684 项 / 62 类 / 0 失败 / 0 错误 / 0 跳过**。`tools/release.ps1` 构建 `MelodyPlayer/dist/Melody-Player-2.20.0-release.apk`（versionCode 66 / versionName 2.20.0）与 `backup/mappings/Melody-Player-2.20.0-mapping.txt.gz`。 |
+
 ## 7. 工程结构
 
 ```
@@ -683,7 +702,7 @@ app/src/main/java/com/melody/player/          # applicationId 与 namespace 都�
 │   ├── FileNameMeta.kt          # 无 ID3 时从文件名猜「歌名 - 艺术家」
 │   ├── ArtworkStore.kt          # 封面提取（loadThumbnail / 内嵌图片）+ 内存/磁盘缓存
 │   ├── TrackInfo.kt             # 格式/位深/码率/采样率解析（MediaExtractor + 文件头）+ LRU
-│   ├── ArtworkProvider.kt       # content://<pkg>.artwork/album/<id> 供 Coil 与通知使用
+│   ├── ArtworkProvider.kt       # content://<pkg>.artwork/album/<id>（专辑封面，供 Coil 与通知使用）与 /artist/<key>（艺术家图片，2.20.0）
 │   ├── LyricRepository.kt       # 歌词加载：手动 → 内存逐字 → 同名本地文件 → 内嵌 → 逐字缓存 → 行级快显 → 在线逐字/行级并行；parseAny 支持 TTML/YRC/QRC/KRC/增强 LRC/LRC + 磁盘缓存
 │   ├── ManualLyricsRepository.kt# 手动导入歌词校验/编码探测/落盘与删除（解析走 LyricRepository.parseAny）
 │   ├── PlaylistRepository.kt    # 自建歌单 DataStore(JSON) 持久化与曲目解析
@@ -709,6 +728,10 @@ app/src/main/java/com/melody/player/          # applicationId 与 namespace 都�
 │   │   ├── OnlineArtworkClient.kt # 封面检索（QQ → iTunes）、打分、下载与图片校验
 │   │   ├── OnlineArtworkStore.kt  # 磁盘缓存 + 负缓存 + 并发控制 + LRU
 │   │   └── ArtworkBackfill.kt     # 「补全缺失封面」批处理与进度
+│   ├── artists/
+│   │   ├── ArtistImageModels.kt   # 【2.20.0】艺术家图片纯逻辑：归一化 / 拆分 / 严格本名或别名匹配 / 缓存键 / QQ 与网易云图片地址加工
+│   │   ├── ArtistImageClient.kt   # 【2.20.0】在线艺术家图片：QQ 音乐 → 网易云音乐检索、下载与图片校验
+│   │   └── ArtistImageStore.kt    # 【2.20.0】自定义 / 在线艺术家图片落盘、索引、7 天负缓存、并发 2、LRU 淘汰
 │   └── model/Models.kt          # Track / Album / Artist / Lyrics
 ├── playback/
 │   ├── PlaybackService.kt       # MediaSessionService（媒体通知、通知栏随机/收藏按钮与自定义小图标、音频焦点、后台播放）
@@ -728,14 +751,14 @@ app/src/main/java/com/melody/player/          # applicationId 与 namespace 都�
 │   ├── LibraryViewModel.kt      # 媒体库状态
 │   ├── LyricsViewModel.kt       # 歌词加载状态（加载中 / 结果 / 来源 / 重试）
 │   ├── LyricsLocals.kt          # LocalLyricOffsetMs 歌词时间偏移
-│   ├── components/              # AlbumArt、MiniPlayer、Md3BottomSheet、QueueSheet、SongRow、PlaybackSpeedDialog、ChangelogSheet、UpdateAvailableSheet（2.18.2）、LyricsSearchSheet、KaraokeLyricText、LyricLayout、LyricFocusMotion、睡眠定时对话框（2.17.0：自定义分钟输入）、EqualizerDialog / PlayerActionMeta / TrackShare（2.19.0：播放页操作按钮）、空态/错误态
+│   ├── components/              # AlbumArt、ArtistArt（2.20.0 艺术家图片）、MiniPlayer、Md3BottomSheet、QueueSheet、SongRow、PlaybackSpeedDialog、ChangelogSheet、UpdateAvailableSheet（2.18.2）、SupportAuthorSheet（2.20.0 赞赏）、LyricsSearchSheet、KaraokeLyricText、LyricLayout、LyricFocusMotion、睡眠定时对话框（2.17.0：自定义分钟输入）、EqualizerDialog / PlayerActionMeta / TrackShare（2.19.0：播放页操作按钮）、空态/错误态
 │   ├── screens/                 # 歌曲、专辑、艺术家、歌单、详情、正在播放、设置（首页 + 分类子页）、播放设置、备份恢复、关于、许可证、播放页操作按钮自定义（2.19.0 PlaybackActionButtonsScreen）
 │   └── theme/
 │       ├── Theme.kt             # MD3 配色（取色失败时的兜底）+ 系统栏图标
 │       └── RetroColors.kt       # ★ 封面取色：accent / 渐变 / 迷你播放器底色
 └── util/                        # AudioPermission、Format（时长格式化）
 
-app/src/test/java/com/melody/player/          # 共 667 项 / 60 个测试类，见第 9 节
+app/src/test/java/com/melody/player/          # 共 684 项 / 62 个测试类，见第 9 节
 ├── LyricsLogicTest.kt           # LRC 解析 / 定位 / 在线候选排序（12 项）
 ├── QqMusicLogicTest.kt          # QQ 联想搜索 / 单曲详情 JSON / 实体还原 / 选歌（14 项）
 ├── QueryTextTest.kt             # 搜索词清洗与精简候选（7 项）
@@ -762,7 +785,7 @@ app/src/test/java/com/melody/player/          # 共 667 项 / 60 个测试类，
 ├── PlaylistReorderTest.kt       # 歌单拖动排序：手柄命中曲目下标、越界不命中、自动滚动后被拖浮层位置与视口夹取（10 项）
 ├── AppIconTest.kt               # 4 款应用图标 alias 与预览资源（3 项）
 ├── EqualizerPresetsTest.kt      # 5 段均衡器预设、增益、音调半音与频率换算（5 项）
-├── BackupLogicTest.kt           # 备份 JSON 编解码、校验、合并 / 覆盖恢复；2.17.0 续播开关往返；2.19.0：playerActionButtons 往返与旧备份回退（15 项）
+├── BackupLogicTest.kt           # 备份 JSON 编解码、校验、合并 / 覆盖恢复；2.17.0 续播开关往返；2.19.0：playerActionButtons 往返与旧备份回退；2.20.0：onlineArtistImages 往返与旧备份缺省开启（16 项）
 ├── NotificationControlsTest.kt  # 通知栏随机/收藏按钮状态与文案（5 项）
 ├── ChangelogSheetTest.kt        # 更新日志倒序、中英文条目完整、最新条目内容、自动弹窗判定（5 项）
 ├── AmllMatcherTest.kt           # AMLL 严格 / 宽松匹配、歌手与时长打分（12 项）
@@ -782,7 +805,9 @@ app/src/test/java/com/melody/player/          # 共 667 项 / 60 个测试类，
 ├── UpdateCheckTest.kt           # 版本比较 / 24h 自动检查节流 / GitHub Release JSON 与跳转页解析 / raw 发布说明地址（29 项）
 ├── ReleaseNotesTest.kt          # 【2.18.2 新增 / 2.19.1 扩】Release 正文抽取更新小节、行内 Markdown 清理、行内代码保护与边界容错（10 项）
 ├── ReleaseNotesHtmlTest.kt      # 【2.19.1】Release 页面 HTML 正文提取、嵌套 div、实体还原与更新弹窗块转换（8 项）
-└── PlayerActionButtonsTest.kt   # 【2.19.0】播放页操作按钮：默认 5 个、替换互换、增删移 / 排序 / 恢复默认、备份清理与窄屏间距度量（16 项）
+├── PlayerActionButtonsTest.kt   # 【2.19.0】播放页操作按钮：默认 5 个、替换互换、增删移 / 排序 / 恢复默认、备份清理与窄屏间距度量（16 项）
+├── ArtistImageLogicTest.kt      # 【2.20.0】艺术家图片纯逻辑：归一化 / 拆分 / 严格匹配 / pickBest / 缓存键 / QQ 与网易云 URL 加工 / 解析 / 图片校验（13 项）
+└── ArtistImageLiveTest.kt       # 【2.20.0】真实联网：周杰伦 QQ 命中、Jay Chou 网易云 / 别名命中、未知艺术家不发请求（3 项）
 
 tools/
 ├── verify_online_lyrics.sh      # 一键在真机上验证在线歌词（装机 + 授权 + 推音频）
@@ -796,12 +821,12 @@ tools/
 | --- | --- |
 | `READ_MEDIA_AUDIO`（13+）/ `READ_EXTERNAL_STORAGE`（≤12） | 扫描本地音频 |
 | `POST_NOTIFICATIONS`（13+） | 显示媒体播放通知 |
-| `INTERNET` | 用于在线歌词（AMLL Hub / 网易云 / QQ / 酷狗 / LRCLIB）、在线封面（QQ 音乐 / iTunes）与检查更新（GitHub Releases）；在线歌词与在线封面两个开关都关掉且未触发/开启检查更新时不发起任何网络请求（手动搜索歌词除外） |
+| `INTERNET` | 用于在线歌词（AMLL Hub / 网易云 / QQ / 酷狗 / LRCLIB）、在线封面（QQ 音乐 / iTunes）、在线艺术家图片（QQ 音乐 / 网易云音乐）与检查更新（GitHub Releases）；在线歌词、在线封面与在线艺术家图片三个开关都关掉且未触发/开启检查更新时不发起任何网络请求（手动搜索歌词除外） |
 | `FOREGROUND_SERVICE(_MEDIA_PLAYBACK)` | 后台播放 |
 | `WAKE_LOCK` | 息屏继续播放 |
 
-音频、封面、播放列表、设置与备份全部留在设备本地；外网只用于「在线歌词」「在线封面」与「检查更新」，
-用户在设置里把在线歌词与在线封面两个开关都关掉、且未手动检查或开启自动检查更新时，应用不发起任何网络请求。
+音频、封面、艺术家图片、播放列表、设置与备份全部留在设备本地；外网只用于「在线歌词」「在线封面」「在线艺术家图片」与「检查更新」（以及用户主动的歌词手动搜索）。
+用户在设置里把在线歌词、在线封面与在线艺术家图片三个开关都关掉、且未手动检查或开启自动检查更新时，应用不发起任何网络请求。
 自动检查更新默认开启，启动时每天最多一次，可在关于页关闭。
 
 
@@ -809,7 +834,7 @@ tools/
 
 ### 9.1 已完成的自动化验证
 
-全部用例：**667 项通过 / 0 失败 / 0 错误 / 0 跳过**（60 个测试类，含真实联网冒烟；断网或接口不可达时联网用例会自动跳过）。2.19.1 新增 `ReleaseNotesHtmlTest`（8 项）并把 `ReleaseNotesTest` 扩到 10 项、`UpdateCheckTest` 扩到 29 项（2.19.0 发布时为 656 项 / 59 类）；2.19.0 新增 `PlayerActionButtonsTest`（16 项）并把 `BackupLogicTest` 扩到 15 项（2.18.2 发布时为 636 项 / 58 类）；2.18.2 新增 `ReleaseNotesTest`（9 项）并把 `UpdateCheckTest` 扩到 27 项；2.18.0 新增 14 个逐字歌词 / 播放模式 / 布局相关测试类并扩充若干现有测试；2.17.0 发布时为 510 项 / 43 类；2.16.1 发布时为 472 项 / 42 类。
+全部用例：**684 项通过 / 0 失败 / 0 错误 / 0 跳过**（62 个测试类，含真实联网冒烟；断网或接口不可达时联网用例会自动跳过）。2.20.0 新增 `ArtistImageLogicTest`（13 项）与 `ArtistImageLiveTest`（3 项）并把 `BackupLogicTest` 扩到 16 项；2.19.1 新增 `ReleaseNotesHtmlTest`（8 项）并把 `ReleaseNotesTest` 扩到 10 项、`UpdateCheckTest` 扩到 29 项（2.19.0 发布时为 656 项 / 59 类）；2.19.0 新增 `PlayerActionButtonsTest`（16 项）并把 `BackupLogicTest` 扩到 15 项（2.18.2 发布时为 636 项 / 58 类）；2.18.2 新增 `ReleaseNotesTest`（9 项）并把 `UpdateCheckTest` 扩到 27 项；2.18.0 新增 14 个逐字歌词 / 播放模式 / 布局相关测试类并扩充若干现有测试；2.17.0 发布时为 510 项 / 43 类；2.16.1 发布时为 472 项 / 42 类。
 
 | 项目 | 命令 | 结果 |
 | --- | --- | --- |
@@ -848,12 +873,14 @@ tools/
 | 歌单详情拖动排序：手柄命中曲目下标（跳过头部 / 缺失提示 / 底部提示）、越界不命中、自动滚动后被拖浮层位置换算、浮层夹在视口内（贴住上 / 下边缘、滚到顶 / 底回到槽位） | 同上（`PlaylistReorderTest`） | 10 项通过 |
 | 4 款应用图标 alias 与预览资源 | 同上（`AppIconTest`） | 3 项通过 |
 | 5 段均衡器预设 / 增益 / 音调半音与频率换算 | 同上（`EqualizerPresetsTest`） | 5 项通过 |
-| 备份 JSON 编解码 / 校验 / 合并与覆盖恢复（2.17.0 续播开关往返；2.19.0：playerActionButtons 往返、旧备份缺字段回退、未知 / 重复 / 超 5 清理） | 同上（`BackupLogicTest`） | 15 项通过 |
+| 备份 JSON 编解码 / 校验 / 合并与覆盖恢复（2.17.0 续播开关往返；2.19.0：playerActionButtons 往返、旧备份缺字段回退、未知 / 重复 / 超 5 清理；2.20.0：onlineArtistImages 往返与旧备份缺省开启） | 同上（`BackupLogicTest`） | 16 项通过 |
+| 艺术家图片纯逻辑：归一化 / 拆分合唱 / 未知占位名过滤 / 严格本名与别名匹配 / 拒绝包含匹配 / pickBest / 缓存键 / QQ 与网易云 URL 加工与解析 / 图片魔数校验 | 同上（`ArtistImageLogicTest`） | 13 项通过 |
+| 艺术家图片真实联网：周杰伦 QQ 命中、Jay Chou 网易云 / 别名命中、未知艺术家不发请求 | 同上（`ArtistImageLiveTest`） | 3 项通过 |
 | 播放页操作按钮：默认 5 个、10 动作池、去重截断、替换互换、移除到 0 / 添加 / 恢复默认、拖动 move、`playbackActionRowMetrics` 在 360dp / 320dp / 280dp / 250dp 与 0 个按钮时的间距 / 留白自适应 | 同上（`PlayerActionButtonsTest`） | 16 项通过 |
 | 通知栏随机/收藏按钮状态与文案 | 同上（`NotificationControlsTest`） | 5 项通过 |
 | 更新日志倒序 / 中英文条目完整 / 最新条目内容 / 首次安装与更新自动弹窗判定 | 同上（`ChangelogSheetTest`） | 5 项通过 |
 | 位深解析（FLAC/WAV/AIFF）/ 码率估算 / 格式化 | 同上（`TrackInfoTest`） | 13 项通过 |
-| 真实 QQ / LRCLIB / 封面 / 用户反馈歌曲回归 | 同上（`LrclibLiveTest`、`OnlineArtworkLiveTest`、`ReportedSongLiveTest`） | 9 项通过 |
+| 真实 QQ / LRCLIB / 封面 / 艺术家图片 / 用户反馈歌曲回归 | 同上（`LrclibLiveTest`、`OnlineArtworkLiveTest`、`ReportedSongLiveTest`、`ArtistImageLiveTest`） | 12 项通过 |
 
 `LrclibLiveTest` / `ReportedSongLiveTest` 走的是**生产代码**（真实 HTTP → 候选排序 → 取词 →
 `LyricRepository.parseLrc`），只是把运行环境从 Android 换成了 JVM，因此能验证除「Compose 渲染」

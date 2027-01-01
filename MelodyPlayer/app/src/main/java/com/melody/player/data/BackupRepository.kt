@@ -101,6 +101,7 @@ object BackupRepository {
         put("sortOrder", s.sortOrder)
         put("onlineLyrics", s.onlineLyrics)
         put("onlineArtwork", s.onlineArtwork)
+        put("onlineArtistImages", s.onlineArtistImages)
         put("showTrackInfo", s.showTrackInfo)
         put("lyricFontScale", s.lyricFontScale.toDouble())
         put("lyricSpacing", s.lyricSpacing)
@@ -251,6 +252,7 @@ object BackupRepository {
             sortOrder = obj.optInt("sortOrder", defaults.sortOrder),
             onlineLyrics = obj.optBoolean("onlineLyrics", defaults.onlineLyrics),
             onlineArtwork = obj.optBoolean("onlineArtwork", defaults.onlineArtwork),
+            onlineArtistImages = obj.optBoolean("onlineArtistImages", defaults.onlineArtistImages),
             showTrackInfo = obj.optBoolean("showTrackInfo", defaults.showTrackInfo),
             lyricFontScale = obj.optDouble("lyricFontScale", defaults.lyricFontScale.toDouble())
                 .toFloat()

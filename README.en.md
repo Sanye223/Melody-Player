@@ -7,7 +7,7 @@
 An Android player that just wants your local music to sound good.
 
 ![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)
-![Version](https://img.shields.io/badge/version-2.19.1-1f6feb)
+![Version](https://img.shields.io/badge/version-2.20.0-1f6feb)
 ![Size](https://img.shields.io/badge/APK-~5.2%20MB-2ea043)
 [![Download](https://img.shields.io/github/v/release/Sanye223/Melody-Player?label=download&color=2ea043)](https://github.com/Sanye223/Melody-Player/releases/latest)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
@@ -41,6 +41,7 @@ No accounts, no ads, no analytics SDKs. Songs, playlists, favorites, settings an
 
 - Scans MP3 / FLAC / M4A / OGG / WAV / AIFF, with a minimum-duration filter and folder exclusions.
 - Dedicated pages for songs, albums, artists and playlists, with search, sorting, 1–4 column grids and several card styles.
+- Artists use real artist images: set, change or remove a custom image from the top-right menu on an artist page; without a custom image, artist images are looked up by artist name online from QQ Music / NetEase Cloud Music and cached on the device (both directly reachable from mainland China), falling back to the first album cover when nothing matches. Turn "Online artist images" off in Settings → Library.
 - Create, rename, delete and drag-reorder playlists; import and export M3U files.
 
 ### 🎤 Lyrics that keep up — word by word
@@ -81,10 +82,11 @@ No accounts, no ads, no analytics SDKs. Songs, playlists, favorites, settings an
 - **8 languages**: Simplified Chinese, Traditional Chinese, English, Japanese, Korean, Spanish, French and German, or follow the system language. Changes take effect immediately.
 - **Backup & restore**: export settings, playlists, favorites, play history, listening stats and manually imported lyrics as JSON; restore by merging or overwriting.
 - **Changelog and update check**: browse past releases in the About page; it also pops up once after an update or first install. Check for updates manually, or leave automatic checks on (at most once a day on launch, and can be turned off); it only contacts GitHub release information. When a manual check finds a new version, a sheet shows what's new with a Download now button at the bottom that opens that release page.
+- **Support the author**: the About page has a new Support entry where you can voluntarily tip the author by scanning the Alipay or WeChat QR code; the QR posters are shown offline, make no network requests and do not affect any features.
 
 ## Download and install
 
-Get the latest APK (currently version 2.19.1, about 5.2 MB) from [Releases](https://github.com/Sanye223/Melody-Player/releases/latest) and install it on your phone.
+Get the latest APK (currently version 2.20.0, about 5.2 MB) from [Releases](https://github.com/Sanye223/Melody-Player/releases/latest) and install it on your phone.
 
 - Requires **Android 7.0 or later**.
 - On first launch, allow access to "Music and audio" (storage permission on older Android versions); Android 13+ also asks for notification permission for the media playback notification.
@@ -96,19 +98,19 @@ Get the latest APK (currently version 2.19.1, about 5.2 MB) from [Releases](http
 - **No lyrics showing?** Make sure "Online lyrics" is on in Settings → Lyrics. You can also tap the search icon at the top right of the lyrics view to pick a candidate manually, or import a local lyric file.
 - **Lyrics out of sync?** Adjust "Lyric time offset" in Settings → Lyrics; a positive value makes lyrics appear later.
 - **Wrong cover for a song?** Embedded art is used first; when it's missing, online matching relies on song / album / artist names, so vaguely named files may not match. Turn online covers off or re-fetch covers in Settings → Library.
-- **Saving data?** Turn off "Online lyrics", "Online covers" and automatic update checks — after that the app won't go online on its own.
+- **Saving data?** Turn off "Online lyrics", "Online covers", "Online artist images" and automatic update checks — after that the app won't go online on its own.
 - **New phone?** Export a JSON backup in Settings → Backup & restore and import it on the new device; copy your music files yourself.
 
 ## Privacy
 
 - No sign-up or login, no accounts, no ads or analytics SDKs.
 - Audio files, play history, playlists, favorites, settings and backups stay on your device.
-- Song title / artist / album / duration are sent to lyric services only when online lyrics are enabled or you search for lyrics manually; corresponding song info is sent to cover services only when online covers are enabled; update checks only contact GitHub release information. Device identifiers, account details and listening history are never sent.
+- Song title / artist / album / duration are sent to lyric services only when online lyrics are enabled or you search for lyrics manually; corresponding song info is sent to cover services only when online covers are enabled; when online artist images are enabled, only the artist name is sent to QQ Music / NetEase Cloud Music to find artist images; update checks only contact GitHub release information. Device identifiers, account details and listening history are never sent.
 
 ## Known limitations
 
 - No tag editing, cross-device sync, Android Auto or full-screen immersive mode.
-- Online lyrics and covers rely on third-party public APIs, so they may fail if a service changes or the network is unavailable; lyric search occasionally returns covers or same-name tracks — check the artist and duration in the candidate list.
+- Online lyrics, covers and artist images rely on third-party public APIs, so they may fail if a service changes or the network is unavailable; artist images fall back to an album cover when nothing matches; lyric search occasionally returns covers or same-name tracks — check the artist and duration in the candidate list.
 - Word-by-word lyrics currently show the original lines only; translations, transliterations and backing vocals are not displayed yet.
 - Manually importing encrypted QQ QRC (QMC1) files is not supported; regular `.qrc` files, encrypted `.krc` files and decryptable online QRC / KRC work normally.
 - Widget controls rely on the app's playback session; if the system stops the app, the widget still shows the last song, but tapping a control will try to reopen the app.
@@ -153,6 +155,6 @@ The APK is written to `MelodyPlayer/app/build/outputs/apk/debug/app-debug.apk`. 
 
 <div align="center">
 
-<sub><code>com.melody.player</code> · v2.19.1</sub>
+<sub><code>com.melody.player</code> · v2.20.0</sub>
 
 </div>

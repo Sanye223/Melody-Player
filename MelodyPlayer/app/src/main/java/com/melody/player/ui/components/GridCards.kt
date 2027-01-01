@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -100,6 +101,8 @@ private data class GridCardData(
     val albumId: Long,
     val title: String,
     val subtitle: String,
+    /** 非空表示这是艺术家卡片：用 ArtistArt（自定义图 → 在线图 → albumId 对应专辑封面兜底）。 */
+    val artistName: String? = null,
 )
 
 private fun Album.toCardData(): GridCardData = GridCardData(
@@ -112,6 +115,7 @@ private fun Artist.toHomeCardData(): GridCardData = GridCardData(
     albumId = tracks.firstOrNull()?.albumId ?: 0L,
     title = name,
     subtitle = "$albumCount 张专辑",
+    artistName = name,
 )
 
 private fun Artist.toListCardData(): GridCardData = GridCardData(
@@ -119,6 +123,7 @@ private fun Artist.toListCardData(): GridCardData = GridCardData(
     title = name,
     // 列表页沿用原来列表行的信息量：专辑数 + 歌曲数。
     subtitle = "$albumCount 张专辑 · ${tracks.size} 首歌",
+    artistName = name,
 )
 
 // ---------------------------------------------------------------- 首页卡片（横向滚动）
@@ -191,8 +196,8 @@ private fun HomeGridCard(
                     .clickable(onClick = onClick)
                     .padding(10.dp),
             ) {
-                AlbumArt(
-                    albumId = data.albumId,
+                GridCardArt(
+                    data = data,
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f),
@@ -219,8 +224,8 @@ private fun HomeGridCard(
                     .clickable(onClick = onClick)
                     .padding(10.dp),
             ) {
-                AlbumArt(
-                    albumId = data.albumId,
+                GridCardArt(
+                    data = data,
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f),
@@ -247,8 +252,8 @@ private fun HomeGridCard(
                     .clickable(onClick = onClick)
                     .padding(6.dp),
             ) {
-                AlbumArt(
-                    albumId = data.albumId,
+                GridCardArt(
+                    data = data,
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f),
@@ -275,8 +280,8 @@ private fun HomeGridCard(
                     .padding(2.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                AlbumArt(
-                    albumId = data.albumId,
+                GridCardArt(
+                    data = data,
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f),
@@ -302,8 +307,8 @@ private fun HomeGridCard(
                     .clickable(onClick = onClick)
                     .padding(2.dp),
             ) {
-                AlbumArt(
-                    albumId = data.albumId,
+                GridCardArt(
+                    data = data,
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f),
@@ -447,8 +452,8 @@ private fun ListGridCard(
                     .clickable(onClick = onClick)
                     .padding(10.dp),
             ) {
-                AlbumArt(
-                    albumId = data.albumId,
+                GridCardArt(
+                    data = data,
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f),
@@ -476,8 +481,8 @@ private fun ListGridCard(
                     .clickable(onClick = onClick)
                     .padding(10.dp),
             ) {
-                AlbumArt(
-                    albumId = data.albumId,
+                GridCardArt(
+                    data = data,
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f),
@@ -504,8 +509,8 @@ private fun ListGridCard(
                     .padding(4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                AlbumArt(
-                    albumId = data.albumId,
+                GridCardArt(
+                    data = data,
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f),
@@ -532,8 +537,8 @@ private fun ListGridCard(
                     .clip(RoundedCornerShape(14.dp))
                     .clickable(onClick = onClick),
             ) {
-                AlbumArt(
-                    albumId = data.albumId,
+                GridCardArt(
+                    data = data,
                     modifier = Modifier.fillMaxSize(),
                     shape = RoundedCornerShape(14.dp),
                     iconFraction = iconFraction,
@@ -580,8 +585,8 @@ private fun ListGridCard(
                     .clip(shape)
                     .clickable(onClick = onClick),
             ) {
-                AlbumArt(
-                    albumId = data.albumId,
+                GridCardArt(
+                    data = data,
                     modifier = Modifier.fillMaxSize(),
                     shape = shape,
                     iconFraction = iconFraction,
@@ -624,8 +629,8 @@ private fun ListGridCard(
                     .clickable(onClick = onClick)
                     .padding(4.dp),
             ) {
-                AlbumArt(
-                    albumId = data.albumId,
+                GridCardArt(
+                    data = data,
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f),
@@ -644,6 +649,35 @@ private fun ListGridCard(
 }
 
 // ---------------------------------------------------------------- 共用小部件
+
+/**
+ * 卡片封面：艺术家卡片走 [ArtistArt]（自定义图 → 在线图 → 专辑封面兜底），
+ * 专辑 / 歌曲卡片保持 [AlbumArt]。
+ */
+@Composable
+private fun GridCardArt(
+    data: GridCardData,
+    modifier: Modifier,
+    shape: Shape,
+    iconFraction: Float,
+) {
+    if (data.artistName != null) {
+        ArtistArt(
+            artistName = data.artistName,
+            fallbackAlbumId = data.albumId,
+            modifier = modifier,
+            shape = shape,
+            iconFraction = iconFraction,
+        )
+    } else {
+        AlbumArt(
+            albumId = data.albumId,
+            modifier = modifier,
+            shape = shape,
+            iconFraction = iconFraction,
+        )
+    }
+}
 
 /** 卡片文字区：单行省略、不裁切，颜色 / 对齐由样式决定。 */
 @Composable

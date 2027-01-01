@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.FolderOff
 import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
@@ -1022,13 +1023,14 @@ fun LyricsSettingsScreen(
     }
 }
 
-/** 媒体库：在线封面与补全、重新扫描、最短时长与排除文件夹。 */
+/** 媒体库：在线封面 / 在线艺术家图片与补全、重新扫描、最短时长与排除文件夹。 */
 @Composable
 fun LibrarySettingsScreen(
     settings: AppSettings,
     songCount: Int,
     folders: List<String>,
     onOnlineArtwork: (Boolean) -> Unit,
+    onOnlineArtistImages: (Boolean) -> Unit,
     onMinDurationMs: (Long) -> Unit,
     onExcludedDirs: (Set<String>) -> Unit,
     onRescan: () -> Unit,
@@ -1073,6 +1075,38 @@ fun LibrarySettingsScreen(
                         Switch(
                             checked = settings.onlineArtwork,
                             onCheckedChange = onOnlineArtwork,
+                        )
+                    }
+
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onOnlineArtistImages(!settings.onlineArtistImages) }
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AccountCircle,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Spacer(Modifier.width(16.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("在线艺术家图片", style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                text = "没有自定义图片时，按艺术家名从 QQ 音乐 / 网易云音乐检索并缓存在本机",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = settings.onlineArtistImages,
+                            onCheckedChange = onOnlineArtistImages,
                         )
                     }
 

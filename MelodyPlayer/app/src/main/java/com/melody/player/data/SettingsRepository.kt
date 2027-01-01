@@ -22,6 +22,8 @@ data class AppSettings(
     val sortOrder: Int = MediaLibraryRepository.SORT_TITLE,
     val onlineLyrics: Boolean = true,
     val onlineArtwork: Boolean = true,
+    /** 是否允许按艺术家名联网获取艺术家图片（QQ 音乐 / 网易云音乐），默认开启。 */
+    val onlineArtistImages: Boolean = true,
     /** 是否在播放界面显示格式 / 比特率 / 采样率。 */
     val showTrackInfo: Boolean = true,
     /** 歌词字号缩放，默认 1.2（范围 0.8~2.8），即正文 16sp → 19.2sp。 */
@@ -280,6 +282,7 @@ object SettingsRepository {
         val SORT_ORDER = intPreferencesKey("sort_order")
         val ONLINE_LYRICS = booleanPreferencesKey("online_lyrics")
         val ONLINE_ARTWORK = booleanPreferencesKey("online_artwork")
+        val ONLINE_ARTIST_IMAGES = booleanPreferencesKey("online_artist_images")
         val SHOW_TRACK_INFO = booleanPreferencesKey("show_track_info")
         val LYRIC_FONT_SCALE = floatPreferencesKey("lyric_font_scale")
         val LYRIC_SPACING = intPreferencesKey("lyric_spacing")
@@ -481,6 +484,7 @@ object SettingsRepository {
                 sortOrder = prefs[Keys.SORT_ORDER] ?: MediaLibraryRepository.SORT_TITLE,
                 onlineLyrics = prefs[Keys.ONLINE_LYRICS] ?: true,
                 onlineArtwork = prefs[Keys.ONLINE_ARTWORK] ?: true,
+                onlineArtistImages = prefs[Keys.ONLINE_ARTIST_IMAGES] ?: true,
                 showTrackInfo = prefs[Keys.SHOW_TRACK_INFO] ?: true,
                 lyricFontScale = prefs[Keys.LYRIC_FONT_SCALE] ?: DEFAULT_LYRIC_FONT_SCALE,
                 lyricSpacing = prefs[Keys.LYRIC_SPACING] ?: DEFAULT_LYRIC_SPACING,
@@ -591,6 +595,11 @@ object SettingsRepository {
 
     suspend fun setOnlineArtwork(context: Context, enabled: Boolean) {
         context.settingsDataStore.edit { it[Keys.ONLINE_ARTWORK] = enabled }
+    }
+
+    /** 是否允许按艺术家名联网获取艺术家图片（默认开启）。 */
+    suspend fun setOnlineArtistImages(context: Context, enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.ONLINE_ARTIST_IMAGES] = enabled }
     }
 
     suspend fun setShowTrackInfo(context: Context, enabled: Boolean) {
@@ -860,6 +869,7 @@ object SettingsRepository {
             prefs[Keys.SORT_ORDER] = settings.sortOrder
             prefs[Keys.ONLINE_LYRICS] = settings.onlineLyrics
             prefs[Keys.ONLINE_ARTWORK] = settings.onlineArtwork
+            prefs[Keys.ONLINE_ARTIST_IMAGES] = settings.onlineArtistImages
             prefs[Keys.SHOW_TRACK_INFO] = settings.showTrackInfo
             prefs[Keys.LYRIC_FONT_SCALE] = settings.lyricFontScale.coerceIn(
                 MIN_LYRIC_FONT_SCALE, MAX_LYRIC_FONT_SCALE

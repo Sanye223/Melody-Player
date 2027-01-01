@@ -424,6 +424,7 @@ fun AppRoot(settings: AppSettings) {
         },
         LocalOnlineLyrics provides settings.onlineLyrics,
         LocalOnlineArtwork provides settings.onlineArtwork,
+        LocalOnlineArtistImages provides settings.onlineArtistImages,
         LocalShowTrackInfo provides settings.showTrackInfo,
         LocalLyricFontScale provides settings.lyricFontScale,
         LocalLyricSpacing provides settings.lyricSpacing,
@@ -969,6 +970,11 @@ fun AppRoot(settings: AppSettings) {
                                     folders = library.folders,
                                     onOnlineArtwork = { enabled ->
                                         scope.launch { SettingsRepository.setOnlineArtwork(context, enabled) }
+                                    },
+                                    onOnlineArtistImages = { enabled ->
+                                        scope.launch {
+                                            SettingsRepository.setOnlineArtistImages(context, enabled)
+                                        }
                                     },
                                     onMinDurationMs = { ms ->
                                         scope.launch { SettingsRepository.setMinDurationMs(context, ms) }

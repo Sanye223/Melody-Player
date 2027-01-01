@@ -175,6 +175,38 @@ class BackupLogicTest {
     }
 
     @Test
+    fun `在线艺术家图片开关随备份往返且旧备份缺省开启`() {
+        val data = sampleData().copy(settings = AppSettings(onlineArtistImages = false))
+        val encoded = BackupRepository.encode(data)
+        val root = JSONObject(encoded)
+        assertEquals(BackupRepository.FORMAT, root.getString("format"))
+        assertEquals(1, root.getInt("version"))
+        val exportedSettings = root.getJSONObject("settings")
+        assertTrue(exportedSettings.has("onlineArtistImages"))
+        assertFalse(exportedSettings.getBoolean("onlineArtistImages"))
+
+        val decoded = BackupRepository.decode(encoded)
+        assertNotNull(decoded)
+        assertFalse(decoded!!.settings.onlineArtistImages)
+        assertTrue(sampleData().settings.onlineArtistImages)
+
+        val enabled = BackupRepository.decode(
+            BackupRepository.encode(
+                sampleData().copy(settings = AppSettings(onlineArtistImages = true))
+            )
+        )
+        assertNotNull(enabled)
+        assertTrue(enabled!!.settings.onlineArtistImages)
+
+        // 旧版本备份没有这个字段时按默认（开启）处理
+        val legacy = BackupRepository.decode(
+            """{"format":"melody-backup","version":1,"settings":{"themeMode":2}}"""
+        )
+        assertNotNull(legacy)
+        assertTrue(legacy!!.settings.onlineArtistImages)
+    }
+
+    @Test
     fun `合并歌单同名合并曲目去重，不同名避开 ID 冲突`() {
         val existing = listOf(
             Playlist(id = 1, name = "深夜循环", trackIds = listOf(11, 22), createdAt = 100L),
