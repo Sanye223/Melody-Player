@@ -342,7 +342,7 @@
 
 ## 20. 2.20.0 新功能：艺术家图片（自定义 + 在线 QQ 音乐 / 网易云音乐）与关于页赞赏
 
-> 本节对应 2.20.0（versionCode 66，本地构建，**未提交 / 未推送 / 未发布**）。上游 RetroMusicPlayer 的方案是「自定义艺术家图片（`CustomArtistImageUtil`）+ 在线检索（Glide `ArtistImage` → Deezer）+ 无图回退专辑封面」；因 Deezer 在国内网络不可达，本项目把在线源换成 **QQ 音乐（主）→ 网易云音乐（兜底）**，并保留「自定义图 → 在线缓存 → 首张专辑封面」降级链。关于页同时新增「赞赏」入口（支付宝 / 微信支付收款二维码海报，纯离线展示）。
+> 本节对应 2.20.0（versionCode 66，已发布 v2.20.0，Release id `506677678`，commit `30515745`，tag `v2.20.0`）。上游 RetroMusicPlayer 的方案是「自定义艺术家图片（`CustomArtistImageUtil`）+ 在线检索（Glide `ArtistImage` → Deezer）+ 无图回退专辑封面」；因 Deezer 在国内网络不可达，本项目把在线源换成 **QQ 音乐（主）→ 网易云音乐（兜底）**，并保留「自定义图 → 在线缓存 → 首张专辑封面」降级链。关于页同时新增「赞赏」入口（支付宝 / 微信支付收款二维码海报，纯离线展示）。
 
 ### 20.1 检查清单
 
@@ -369,6 +369,7 @@
 - [x] 模拟器关于页赞赏：关于页可滚动到「赞赏」分组与「赞赏作者」行；弹层显示标题、自愿说明、支付宝 / 微信支付胶囊、海报与底部提示；默认支付宝海报（`08-tip-sheet-alipay.png` / `.xml`，图片节点 `content-desc=支付宝赞赏码`）；点「微信支付」切换为微信海报（`09-tip-sheet-wechat.png` / `.xml`，`content-desc=微信支付赞赏码`）；返回键可关闭
 - [x] 本地重构修正后（`ArtistArt.kt` 同名卡片 `BUSY` 时轮询等待落盘）：最终包 `bac016f3…` 覆盖安装并 `pm clear` 清数据后，重新授权、首次进入艺术家页不切走等待约 12 秒，三张「蔡依林」卡片与「陈慧琳」均直接显示在线艺术家图片（`17-final-fresh-artists.png`）
 - [x] i18n：7 套 `assets/i18n/*.json` 各 **644** 键（2.19.1 基线 625 + 2.20.0 新增 19：艺术家图片 10 + 赞赏 9；关于页简介 / 隐私两条改写为新文案）；`extracted.json` 724 条；`verify.py` 缺失 111（98 条 `ChangelogSheet` 硬编码 + 7 条 `AmllTtmlClient` 正则 + 6 条 `ReleaseNotes` 关键字，均非运行时文案）、多余 31、模板 / 换行 / 片段 / 占位符错误 0；zh-TW 同形 84、ja 9（verify 退出码 1 为已知设计内缺失）
+- [x] 发布核对（2027-01-02）：main / tag 已推送（`origin/main` = `30515745…`，tag 对象 `0b5b5ea1…` 指向 `30515745…`）；创建 Release `v2.20.0`（id `506677678`，非 draft / 非 prerelease，published_at `2027-01-01T16:44:10Z`，`releases/latest` 为 v2.20.0）；线上正文与 `tools/release-notes/2.20.0.md` 完全一致（1526 字符）；线上重新下载 APK 5,398,764 字节 SHA256 `bac016f3…`、mapping 4,906,369 字节 SHA256 `99be5b32…`，与本地一致
 - [ ] 真机验证：系统相册大图 / HEIC、国内移动网络下 QQ 音乐与网易云可达性、浅色主题下二维码海报对比度
 - [ ] 逐语言 UI 实测（7 套译文仅静态校验 + 单测；模拟器仅验证中文界面）
-- 说明：2.20.0 尚未提交、推送或发布；上述 APK / mapping 均为本地构建产物；自定义艺术家图片与在线艺术家图片缓存不进备份 JSON；`tools/amll-probe.ps1` / `tools/amll-probe-result.json` 仍未跟踪未入库
+- 说明：2.20.0 已提交、推送并发布（commit `30515745`，tag `v2.20.0`，Release id `506677678`）；APK / mapping 来自同一份构建；自定义艺术家图片与在线艺术家图片缓存不进备份 JSON；`tools/amll-probe.ps1` / `tools/amll-probe-result.json` 仍未跟踪未入库
